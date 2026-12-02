@@ -37,6 +37,35 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
     ],
   };
 
+  Future<void> addRoom() async {
+    final roomName = await Navigator.of(context).push<String>(
+      MaterialPageRoute(
+        builder: (context) => const AddRoomPage(),
+      ),
+    );
+
+    if (!mounted || roomName == null || roomName.isEmpty) {
+      return;
+    }
+
+    final alreadyExists = tasksByRoom.keys.any(
+      (room) => room.toLowerCase() == roomName.toLowerCase(),
+    );
+
+    if (alreadyExists) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('This room already exists.'),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
+      tasksByRoom[roomName] = [];
+    });
+  }
+
   Future<void> addTask(String roomName) async {
     String taskName = '';
 
@@ -104,7 +133,20 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text('Check off tasks when they are completed.'),
+          const Text(
+            'Check off tasks when they are completed.',
+          ),
+          const SizedBox(height: 16),
+
+          Align(
+            alignment: Alignment.centerLeft,
+            child: FilledButton.icon(
+              onPressed: addRoom,
+              icon: const Icon(Icons.add),
+              label: const Text('Add Room'),
+            ),
+          ),
+
           const SizedBox(height: 16),
 
           for (final room in tasksByRoom.entries)
@@ -148,6 +190,77 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
               ),
             ),
         ],
+      ),
+    );
+  }
+}
+
+class AddRoomPage extends StatefulWidget {
+  const AddRoomPage({super.key});
+
+  @override
+  State<AddRoomPage> createState() => _AddRoomPageState();
+}
+
+class _AddRoomPageState extends State<AddRoomPage> {
+  final TextEditingController _roomController =
+      TextEditingController();
+
+  void _saveRoom() {
+    final roomName = _roomController.text.trim();
+
+    if (roomName.isEmpty) {
+      return;
+    }
+
+    Navigator.of(context).pop(roomName);
+  }
+
+  @override
+  void dispose() {
+    _roomController.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(
+        title: const Text('Add Room'),
+      ),
+      body: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            const Text(
+              'Enter the name of the new room.',
+              style: TextStyle(fontSize: 18),
+            ),
+            const SizedBox(height: 16),
+
+            TextField(
+              controller: _roomController,
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              decoration: const InputDecoration(
+                labelText: 'Room name',
+                hintText: 'e.g. Bedroom',
+                border: OutlineInputBorder(),
+              ),
+              onSubmitted: (_) {
+                _saveRoom();
+              },
+            ),
+
+            const SizedBox(height: 24),
+
+            FilledButton(
+              onPressed: _saveRoom,
+              child: const Text('Save Room'),
+            ),
+          ],
+        ),
       ),
     );
   }
