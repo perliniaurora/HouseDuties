@@ -15,14 +15,17 @@ class ShoppingListPage extends StatefulWidget {
   const ShoppingListPage({super.key});
 
   @override
-  State<ShoppingListPage> createState() => _ShoppingListPageState();
+  State<ShoppingListPage> createState() =>
+      _ShoppingListPageState();
 }
 
 class _ShoppingListPageState extends State<ShoppingListPage> {
   final List<ShoppingItem> shoppingItems = [
-    ShoppingItem(name: 'Milk'),
-    ShoppingItem(name: 'Bread'),
-    ShoppingItem(name: 'Eggs'),
+    ShoppingItem(name: 'Dish soap'),
+    ShoppingItem(name: 'Sponges'),
+    ShoppingItem(name: 'Trash bags'),
+    ShoppingItem(name: 'Bathroom cleaner'),
+    ShoppingItem(name: 'Laundry detergent'),
   ];
 
   final TextEditingController _itemController =
@@ -69,7 +72,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
               padding: const EdgeInsets.all(16),
               children: [
                 const Text(
-                  'Shared shopping list',
+                  'Shared cleaning supplies list',
                   style: TextStyle(
                     fontSize: 24,
                     fontWeight: FontWeight.bold,
@@ -77,7 +80,7 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                 ),
                 const SizedBox(height: 8),
                 const Text(
-                  'Add groceries and check off purchased items.',
+                  'Keep track of cleaning products needed at home.',
                 ),
                 const SizedBox(height: 16),
 
@@ -118,8 +121,8 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                   child: TextField(
                     controller: _itemController,
                     decoration: const InputDecoration(
-                      labelText: 'New item',
-                      hintText: 'e.g. Pasta',
+                      labelText: 'New cleaning product',
+                      hintText: 'e.g. Glass cleaner',
                       border: OutlineInputBorder(),
                     ),
                     textInputAction: TextInputAction.done,
