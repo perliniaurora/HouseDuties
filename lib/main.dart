@@ -8,6 +8,7 @@ import 'screens/cleaning_tasks_page.dart';
 import 'screens/shopping_list_page.dart';
 import 'screens/weekly_schedule_page.dart';
 import 'screens/groups_page.dart';
+import 'screens/weather_page.dart';
 
 void main() {
   runApp(
@@ -230,14 +231,24 @@ class ActivitiesPage extends StatelessWidget {
         ),
 
         // WEATHER
-        const Card(
+        Card(
           child: ListTile(
-            leading: Icon(Icons.cloud_outlined),
-            title: Text('Weather'),
-            subtitle: Text(
+            leading: const Icon(Icons.cloud_outlined),
+            title: const Text('Weather'),
+            subtitle: const Text(
               'Check the forecast for your home',
             ),
-            trailing: Icon(Icons.chevron_right),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => WeatherPage(
+                    location: activeGroup?.location ?? '',
+                  ),
+                ),
+              );
+            },
           ),
         ),
       ],

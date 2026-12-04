@@ -126,3 +126,5 @@ app.*.symbols
 .idea/
 *.iml
 !pubspec.lock
+# OpenWeatherMap API key
+/dart_define.json
