@@ -1,41 +1,19 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class CleaningTask {
-  final String name;
-  bool isCompleted;
+import '../providers.dart';
 
-  CleaningTask({
-    required this.name,
-    this.isCompleted = false,
-  });
-}
-
-class CleaningTasksPage extends StatefulWidget {
+class CleaningTasksPage extends ConsumerStatefulWidget {
   const CleaningTasksPage({super.key});
 
   @override
-  State<CleaningTasksPage> createState() => _CleaningTasksPageState();
+  ConsumerState<CleaningTasksPage> createState() =>
+      _CleaningTasksPageState();
 }
 
-class _CleaningTasksPageState extends State<CleaningTasksPage> {
-  final Map<String, List<CleaningTask>> tasksByRoom = {
-    'Kitchen': [
-      CleaningTask(name: 'Wash the dishes'),
-      CleaningTask(name: 'Clean the stove'),
-      CleaningTask(name: 'Take out the trash'),
-    ],
-    'Bathroom': [
-      CleaningTask(name: 'Clean the sink'),
-      CleaningTask(name: 'Clean the shower'),
-      CleaningTask(name: 'Clean the toilet'),
-    ],
-    'Living Room': [
-      CleaningTask(name: 'Vacuum the floor'),
-      CleaningTask(name: 'Dust the furniture'),
-      CleaningTask(name: 'Tidy up the room'),
-    ],
-  };
+class _CleaningTasksPageState
+    extends ConsumerState<CleaningTasksPage> {
 
   Future<void> addRoom() async {
     final roomName = await Navigator.of(context).push<String>(
@@ -48,22 +26,24 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
       return;
     }
 
-    final alreadyExists = tasksByRoom.keys.any(
-      (room) => room.toLowerCase() == roomName.toLowerCase(),
-    );
+    final activeGroup =
+        ref.read(homeGroupsProvider).activeGroup;
 
-    if (alreadyExists) {
+    if (activeGroup == null) {
+      return;
+    }
+
+    final added = ref
+        .read(cleaningTasksProvider.notifier)
+        .addRoom(activeGroup, roomName);
+
+    if (!added) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('This room already exists.'),
         ),
       );
-      return;
     }
-
-    setState(() {
-      tasksByRoom[roomName] = [];
-    });
   }
 
   Future<void> addTask(String roomName) async {
@@ -109,15 +89,48 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
       return;
     }
 
-    setState(() {
-      tasksByRoom[roomName]!.add(
-        CleaningTask(name: newTask),
-      );
-    });
+    final activeGroup =
+        ref.read(homeGroupsProvider).activeGroup;
+
+    if (activeGroup == null) {
+      return;
+    }
+
+    ref.read(cleaningTasksProvider.notifier).addTask(
+          activeGroup,
+          roomName,
+          newTask,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
+    final activeGroup =
+        ref.watch(homeGroupsProvider).activeGroup;
+
+    final cleaningTasks = ref.watch(cleaningTasksProvider);
+
+    if (activeGroup == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Cleaning Tasks'),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Create or select a home group first.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final tasksByRoom =
+        cleaningTasks[activeGroup] ?? initialCleaningTasks();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Cleaning Tasks'),
@@ -165,14 +178,21 @@ class _CleaningTasksPageState extends State<CleaningTasksPage> {
                     ),
                   ),
 
-                  for (final task in room.value)
+                  for (int index = 0;
+                      index < room.value.length;
+                      index++)
                     CheckboxListTile(
-                      title: Text(task.name),
-                      value: task.isCompleted,
+                      title: Text(room.value[index].name),
+                      value: room.value[index].isCompleted,
                       onChanged: (bool? value) {
-                        setState(() {
-                          task.isCompleted = value ?? false;
-                        });
+                        ref
+                            .read(cleaningTasksProvider.notifier)
+                            .setTaskCompleted(
+                              activeGroup,
+                              room.key,
+                              index,
+                              value ?? false,
+                            );
                       },
                     ),
 

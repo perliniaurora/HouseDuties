@@ -1,32 +1,19 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class ShoppingItem {
-  final String name;
-  bool isBought;
+import '../providers.dart';
 
-  ShoppingItem({
-    required this.name,
-    this.isBought = false,
-  });
-}
-
-class ShoppingListPage extends StatefulWidget {
+class ShoppingListPage extends ConsumerStatefulWidget {
   const ShoppingListPage({super.key});
 
   @override
-  State<ShoppingListPage> createState() =>
+  ConsumerState<ShoppingListPage> createState() =>
       _ShoppingListPageState();
 }
 
-class _ShoppingListPageState extends State<ShoppingListPage> {
-  final List<ShoppingItem> shoppingItems = [
-    ShoppingItem(name: 'Dish soap'),
-    ShoppingItem(name: 'Sponges'),
-    ShoppingItem(name: 'Trash bags'),
-    ShoppingItem(name: 'Bathroom cleaner'),
-    ShoppingItem(name: 'Laundry detergent'),
-  ];
+class _ShoppingListPageState
+    extends ConsumerState<ShoppingListPage> {
 
   final TextEditingController _itemController =
       TextEditingController();
@@ -38,19 +25,33 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
       return;
     }
 
-    setState(() {
-      shoppingItems.add(
-        ShoppingItem(name: itemName),
-      );
-    });
+    final activeGroup =
+        ref.read(homeGroupsProvider).activeGroup;
+
+    if (activeGroup == null) {
+      return;
+    }
+
+    ref.read(shoppingListProvider.notifier).addItem(
+          activeGroup,
+          itemName,
+        );
 
     _itemController.clear();
   }
 
-  void removeItem(ShoppingItem item) {
-    setState(() {
-      shoppingItems.remove(item);
-    });
+  void removeItem(int itemIndex) {
+    final activeGroup =
+        ref.read(homeGroupsProvider).activeGroup;
+
+    if (activeGroup == null) {
+      return;
+    }
+
+    ref.read(shoppingListProvider.notifier).removeItem(
+          activeGroup,
+          itemIndex,
+        );
   }
 
   @override
@@ -61,6 +62,32 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final activeGroup =
+        ref.watch(homeGroupsProvider).activeGroup;
+
+    final shoppingList = ref.watch(shoppingListProvider);
+
+    if (activeGroup == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Shopping List'),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Create or select a home group first.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final shoppingItems =
+        shoppingList[activeGroup] ?? initialShoppingItems();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Shopping List'),
@@ -78,33 +105,45 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
+
                 const SizedBox(height: 8),
+
                 const Text(
                   'Keep track of cleaning products needed at home.',
                 ),
+
                 const SizedBox(height: 16),
 
-                for (final item in shoppingItems)
+                for (int index = 0;
+                    index < shoppingItems.length;
+                    index++)
                   Card(
                     child: CheckboxListTile(
                       title: Text(
-                        item.name,
+                        shoppingItems[index].name,
                         style: TextStyle(
-                          decoration: item.isBought
-                              ? TextDecoration.lineThrough
-                              : TextDecoration.none,
+                          decoration:
+                              shoppingItems[index].isBought
+                                  ? TextDecoration.lineThrough
+                                  : TextDecoration.none,
                         ),
                       ),
-                      value: item.isBought,
+                      value: shoppingItems[index].isBought,
                       onChanged: (bool? value) {
-                        setState(() {
-                          item.isBought = value ?? false;
-                        });
+                        ref
+                            .read(shoppingListProvider.notifier)
+                            .setItemBought(
+                              activeGroup,
+                              index,
+                              value ?? false,
+                            );
                       },
                       secondary: IconButton(
-                        icon: const Icon(Icons.delete_outline),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                        ),
                         onPressed: () {
-                          removeItem(item);
+                          removeItem(index);
                         },
                       ),
                     ),
@@ -131,7 +170,9 @@ class _ShoppingListPageState extends State<ShoppingListPage> {
                     },
                   ),
                 ),
+
                 const SizedBox(width: 8),
+
                 IconButton.filled(
                   onPressed: addItem,
                   icon: const Icon(Icons.add),

@@ -1,44 +1,41 @@
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-class CleaningShift {
-  final String task;
-  final String assignedTo;
-  bool isCompleted;
+import '../providers.dart';
 
-  CleaningShift({
-    required this.task,
-    required this.assignedTo,
-    this.isCompleted = false,
-  });
-}
-
-class WeeklySchedulePage extends StatefulWidget {
+class WeeklySchedulePage extends ConsumerStatefulWidget {
   const WeeklySchedulePage({super.key});
 
   @override
-  State<WeeklySchedulePage> createState() =>
+  ConsumerState<WeeklySchedulePage> createState() =>
       _WeeklySchedulePageState();
 }
 
 class _WeeklySchedulePageState
-    extends State<WeeklySchedulePage> {
-
-  final Map<String, List<CleaningShift>> shiftsByDay = {
-    'Monday': [],
-    'Tuesday': [],
-    'Wednesday': [],
-    'Thursday': [],
-    'Friday': [],
-    'Saturday': [],
-    'Sunday': [],
-  };
+    extends ConsumerState<WeeklySchedulePage> {
 
   Future<void> addShift(String day) async {
+    final activeGroup =
+        ref.read(homeGroupsProvider).activeGroup;
+
+    if (activeGroup == null) {
+      return;
+    }
+
+    // Read the cleaning tasks of the active home group.
+    final cleaningTasks = ref.read(cleaningTasksProvider);
+
+    final tasksByRoom =
+        cleaningTasks[activeGroup] ?? initialCleaningTasks();
+
     final newShift = await Navigator.of(context)
         .push<CleaningShift>(
       MaterialPageRoute(
-        builder: (context) => AddShiftPage(day: day),
+        builder: (context) => AddShiftPage(
+          day: day,
+          tasksByRoom: tasksByRoom,
+        ),
       ),
     );
 
@@ -46,13 +43,42 @@ class _WeeklySchedulePageState
       return;
     }
 
-    setState(() {
-      shiftsByDay[day]!.add(newShift);
-    });
+    ref.read(weeklyScheduleProvider.notifier).addShift(
+          activeGroup,
+          day,
+          newShift,
+        );
   }
 
   @override
   Widget build(BuildContext context) {
+    final activeGroup =
+        ref.watch(homeGroupsProvider).activeGroup;
+
+    final weeklySchedule =
+        ref.watch(weeklyScheduleProvider);
+
+    if (activeGroup == null) {
+      return Scaffold(
+        appBar: AppBar(
+          title: const Text('Weekly Schedule'),
+        ),
+        body: const Center(
+          child: Padding(
+            padding: EdgeInsets.all(24),
+            child: Text(
+              'Create or select a home group first.',
+              textAlign: TextAlign.center,
+              style: TextStyle(fontSize: 18),
+            ),
+          ),
+        ),
+      );
+    }
+
+    final shiftsByDay =
+        weeklySchedule[activeGroup] ?? initialWeeklySchedule();
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Weekly Schedule'),
@@ -90,18 +116,27 @@ class _WeeklySchedulePageState
                     ),
                   ),
 
-                  for (final shift in day.value)
+                  for (int index = 0;
+                      index < day.value.length;
+                      index++)
                     CheckboxListTile(
-                      title: Text(shift.task),
-                      subtitle: Text(
-                        'Assigned to: ${shift.assignedTo}',
+                      title: Text(
+                        day.value[index].task,
                       ),
-                      value: shift.isCompleted,
+                      subtitle: Text(
+                        '${day.value[index].room}\n'
+                        'Assigned to: ${day.value[index].assignedTo}',
+                      ),
+                      value: day.value[index].isCompleted,
                       onChanged: (bool? value) {
-                        setState(() {
-                          shift.isCompleted =
-                              value ?? false;
-                        });
+                        ref
+                            .read(weeklyScheduleProvider.notifier)
+                            .setShiftCompleted(
+                              activeGroup,
+                              day.key,
+                              index,
+                              value ?? false,
+                            );
                       },
                     ),
 
@@ -136,10 +171,12 @@ class _WeeklySchedulePageState
 
 class AddShiftPage extends StatefulWidget {
   final String day;
+  final Map<String, List<CleaningTask>> tasksByRoom;
 
   const AddShiftPage({
     super.key,
     required this.day,
+    required this.tasksByRoom,
   });
 
   @override
@@ -148,22 +185,43 @@ class AddShiftPage extends StatefulWidget {
 }
 
 class _AddShiftPageState extends State<AddShiftPage> {
-  final TextEditingController _taskController =
-      TextEditingController();
-
   final TextEditingController _roommateController =
       TextEditingController();
 
-  void saveShift() {
-    final task = _taskController.text.trim();
-    final roommate = _roommateController.text.trim();
+  int? selectedTaskIndex;
 
-    if (task.isEmpty || roommate.isEmpty) {
+  // Collect the existing cleaning tasks from all rooms.
+  List<MapEntry<String, String>> get availableTasks {
+    return [
+      for (final room in widget.tasksByRoom.entries)
+        for (final task in room.value)
+          MapEntry(room.key, task.name),
+    ];
+  }
+
+  void saveShift() {
+    final tasks = availableTasks;
+    final roommate = _roommateController.text.trim();
+    final index = selectedTaskIndex;
+
+    if (index == null ||
+        index >= tasks.length ||
+        roommate.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Select a cleaning task and enter a roommate.',
+          ),
+        ),
+      );
       return;
     }
 
+    final selectedTask = tasks[index];
+
     final newShift = CleaningShift(
-      task: task,
+      task: selectedTask.value,
+      room: selectedTask.key,
       assignedTo: roommate,
     );
 
@@ -172,60 +230,90 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
   @override
   void dispose() {
-    _taskController.dispose();
     _roommateController.dispose();
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
+    final tasks = availableTasks;
+
     return Scaffold(
       appBar: AppBar(
         title: Text('Add Shift - ${widget.day}'),
       ),
-      body: Padding(
+      body: ListView(
         padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment:
-              CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Create a cleaning shift',
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.bold,
+        children: [
+          const Text(
+            'Create a cleaning shift',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // SELECT AN EXISTING CLEANING TASK
+          DropdownButtonFormField<int>(
+            initialValue: selectedTaskIndex,
+            isExpanded: true,
+            decoration: const InputDecoration(
+              labelText: 'Cleaning task',
+              border: OutlineInputBorder(),
+            ),
+            hint: const Text('Select a task'),
+            items: [
+              for (int index = 0;
+                  index < tasks.length;
+                  index++)
+                DropdownMenuItem<int>(
+                  value: index,
+                  child: Text(
+                    '${tasks[index].value} (${tasks[index].key})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+            ],
+            onChanged: tasks.isEmpty
+                ? null
+                : (value) {
+                    setState(() {
+                      selectedTaskIndex = value;
+                    });
+                  },
+          ),
+
+          if (tasks.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'No cleaning tasks available. '
+                'Add a task in Cleaning Tasks first.',
               ),
             ),
-            const SizedBox(height: 24),
 
-            TextField(
-              controller: _taskController,
-              decoration: const InputDecoration(
-                labelText: 'Cleaning task',
-                hintText: 'e.g. Clean the kitchen',
-                border: OutlineInputBorder(),
-              ),
+          const SizedBox(height: 16),
+
+          // ASSIGN THE SHIFT TO A ROOMMATE
+          TextField(
+            controller: _roommateController,
+            decoration: const InputDecoration(
+              labelText: 'Assigned to',
+              hintText: 'e.g. Aurora',
+              border: OutlineInputBorder(),
             ),
+          ),
 
-            const SizedBox(height: 16),
+          const SizedBox(height: 24),
 
-            TextField(
-              controller: _roommateController,
-              decoration: const InputDecoration(
-                labelText: 'Assigned to',
-                hintText: 'e.g. Aurora',
-                border: OutlineInputBorder(),
-              ),
-            ),
-
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: saveShift,
-              child: const Text('Save Shift'),
-            ),
-          ],
-        ),
+          FilledButton(
+            onPressed: saveShift,
+            child: const Text('Save Shift'),
+          ),
+        ],
       ),
     );
   }
