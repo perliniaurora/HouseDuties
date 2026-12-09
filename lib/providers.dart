@@ -1,15 +1,42 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import 'storage.dart';
+
+// LAB 5 - Storage provider
+final storageProvider = Provider<AppStorage>((ref) {
+  throw UnimplementedError('storageProvider is set in main()');
+});
+
 // HOME GROUP MODEL
 class HomeGroup {
+  final String id;
   final String name;
   final String location;
 
   const HomeGroup({
+    this.id = '',
     required this.name,
     required this.location,
   });
+
+  // LAB 5: object -> JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'name': name,
+      'location': location,
+    };
+  }
+
+  // LAB 5: JSON -> object
+  factory HomeGroup.fromJson(Map<String, dynamic> json) {
+    return HomeGroup(
+      id: json['id'] as String? ?? '',
+      name: json['name'] as String? ?? '',
+      location: json['location'] as String? ?? '',
+    );
+  }
 }
 
 // HOME GROUPS STATE
@@ -21,12 +48,59 @@ class HomeGroupsState {
     required this.groups,
     required this.activeGroup,
   });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'groups': groups.map((group) => group.toJson()).toList(),
+      'activeGroupId': activeGroup?.id,
+    };
+  }
+
+  factory HomeGroupsState.fromJson(Map<String, dynamic> json) {
+    final savedGroups = json['groups'] as List<dynamic>? ?? [];
+
+    final groups = savedGroups
+        .map((item) =>
+            HomeGroup.fromJson(item as Map<String, dynamic>))
+        .toList();
+
+    final activeId = json['activeGroupId'] as String?;
+
+    HomeGroup? activeGroup;
+
+    for (final group in groups) {
+      if (group.id == activeId) {
+        activeGroup = group;
+        break;
+      }
+    }
+
+    return HomeGroupsState(
+      groups: groups,
+      activeGroup: activeGroup,
+    );
+  }
 }
 
 // HOME GROUPS NOTIFIER
 class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
   @override
   HomeGroupsState build() {
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save every state change
+    listenSelf(
+      (previous, next) =>
+          storage.write('homeGroups', next.toJson()),
+    );
+
+    // LAB 5: restore saved state
+    final saved = storage.read('homeGroups');
+
+    if (saved is Map<String, dynamic>) {
+      return HomeGroupsState.fromJson(saved);
+    }
+
     return const HomeGroupsState(
       groups: [],
       activeGroup: null,
@@ -42,6 +116,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
     }
 
     final newGroup = HomeGroup(
+      id: DateTime.now().microsecondsSinceEpoch.toString(),
       name: groupName,
       location: groupLocation,
     );
@@ -85,6 +160,22 @@ class CleaningTask {
       isCompleted: isCompleted ?? this.isCompleted,
     );
   }
+
+  // LAB 5: object -> JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'isCompleted': isCompleted,
+    };
+  }
+
+  // LAB 5: JSON -> object
+  factory CleaningTask.fromJson(Map<String, dynamic> json) {
+    return CleaningTask(
+      name: json['name'] as String? ?? '',
+      isCompleted: json['isCompleted'] as bool? ?? false,
+    );
+  }
 }
 
 // INITIAL CLEANING TASKS
@@ -113,7 +204,65 @@ class CleaningTasksNotifier extends Notifier<
     Map<HomeGroup, Map<String, List<CleaningTask>>>> {
   @override
   Map<HomeGroup, Map<String, List<CleaningTask>>> build() {
-    return {};
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save whenever the state changes
+    listenSelf((previous, next) {
+      final json = <String, dynamic>{};
+
+      for (final entry in next.entries) {
+        if (entry.key.id.isEmpty) continue;
+
+        json[entry.key.id] = {
+          for (final room in entry.value.entries)
+            room.key: room.value
+                .map((task) => task.toJson())
+                .toList(),
+        };
+      }
+
+      storage.write('cleaningTasks', json);
+    });
+
+    // LAB 5: restore the saved state
+    final saved = storage.read('cleaningTasks');
+
+    if (saved is! Map<String, dynamic>) {
+      return {};
+    }
+
+    final groups = ref.read(homeGroupsProvider).groups;
+
+    final restored =
+        <HomeGroup, Map<String, List<CleaningTask>>>{};
+
+    for (final group in groups) {
+      final savedRooms = saved[group.id];
+
+      if (savedRooms is! Map<String, dynamic>) {
+        continue;
+      }
+
+      final rooms = <String, List<CleaningTask>>{};
+
+      for (final room in savedRooms.entries) {
+        final savedTasks = room.value;
+
+        if (savedTasks is! List<dynamic>) {
+          continue;
+        }
+
+        rooms[room.key] = [
+          for (final task in savedTasks)
+            if (task is Map<String, dynamic>)
+              CleaningTask.fromJson(task),
+        ];
+      }
+
+      restored[group] = rooms;
+    }
+
+    return restored;
   }
 
   Map<String, List<CleaningTask>> roomsFor(HomeGroup group) {
@@ -235,6 +384,22 @@ class ShoppingItem {
       isBought: isBought ?? this.isBought,
     );
   }
+
+  // LAB 5: object -> JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'isBought': isBought,
+    };
+  }
+
+  // LAB 5: JSON -> object
+  factory ShoppingItem.fromJson(Map<String, dynamic> json) {
+    return ShoppingItem(
+      name: json['name'] as String? ?? '',
+      isBought: json['isBought'] as bool? ?? false,
+    );
+  }
 }
 
 // INITIAL SHOPPING LIST
@@ -254,7 +419,48 @@ class ShoppingListNotifier
 
   @override
   Map<HomeGroup, List<ShoppingItem>> build() {
-    return {};
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save whenever the state changes
+    listenSelf((previous, next) {
+      final json = <String, dynamic>{};
+
+      for (final entry in next.entries) {
+        if (entry.key.id.isEmpty) continue;
+
+        json[entry.key.id] = entry.value
+            .map((item) => item.toJson())
+            .toList();
+      }
+
+      storage.write('shoppingList', json);
+    });
+
+    // LAB 5: restore the saved state
+    final saved = storage.read('shoppingList');
+
+    if (saved is! Map<String, dynamic>) {
+      return {};
+    }
+
+    final groups = ref.read(homeGroupsProvider).groups;
+    final restored = <HomeGroup, List<ShoppingItem>>{};
+
+    for (final group in groups) {
+      final savedItems = saved[group.id];
+
+      if (savedItems is! List<dynamic>) {
+        continue;
+      }
+
+      restored[group] = [
+        for (final item in savedItems)
+          if (item is Map<String, dynamic>)
+            ShoppingItem.fromJson(item),
+      ];
+    }
+
+    return restored;
   }
 
   List<ShoppingItem> itemsFor(HomeGroup group) {
@@ -354,6 +560,26 @@ class CleaningShift {
       isCompleted: isCompleted ?? this.isCompleted,
     );
   }
+
+  // LAB 5: object -> JSON
+  Map<String, dynamic> toJson() {
+    return {
+      'task': task,
+      'room': room,
+      'assignedTo': assignedTo,
+      'isCompleted': isCompleted,
+    };
+  }
+
+  // LAB 5: JSON -> object
+  factory CleaningShift.fromJson(Map<String, dynamic> json) {
+    return CleaningShift(
+      task: json['task'] as String? ?? '',
+      room: json['room'] as String? ?? '',
+      assignedTo: json['assignedTo'] as String? ?? '',
+      isCompleted: json['isCompleted'] as bool? ?? false,
+    );
+  }
 }
 
 // INITIAL WEEKLY SCHEDULE
@@ -375,7 +601,65 @@ class WeeklyScheduleNotifier extends Notifier<
 
   @override
   Map<HomeGroup, Map<String, List<CleaningShift>>> build() {
-    return {};
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save whenever the state changes
+    listenSelf((previous, next) {
+      final json = <String, dynamic>{};
+
+      for (final entry in next.entries) {
+        if (entry.key.id.isEmpty) continue;
+
+        json[entry.key.id] = {
+          for (final day in entry.value.entries)
+            day.key: day.value
+                .map((shift) => shift.toJson())
+                .toList(),
+        };
+      }
+
+      storage.write('weeklySchedule', json);
+    });
+
+    // LAB 5: restore the saved state
+    final saved = storage.read('weeklySchedule');
+
+    if (saved is! Map<String, dynamic>) {
+      return {};
+    }
+
+    final groups = ref.read(homeGroupsProvider).groups;
+
+    final restored =
+        <HomeGroup, Map<String, List<CleaningShift>>>{};
+
+    for (final group in groups) {
+      final savedDays = saved[group.id];
+
+      if (savedDays is! Map<String, dynamic>) {
+        continue;
+      }
+
+      final schedule = <String, List<CleaningShift>>{};
+
+      for (final day in savedDays.entries) {
+        final savedShifts = day.value;
+
+        if (savedShifts is! List<dynamic>) {
+          continue;
+        }
+
+        schedule[day.key] = [
+          for (final shift in savedShifts)
+            if (shift is Map<String, dynamic>)
+              CleaningShift.fromJson(shift),
+        ];
+      }
+
+      restored[group] = schedule;
+    }
+
+    return restored;
   }
 
   Map<String, List<CleaningShift>> shiftsFor(
