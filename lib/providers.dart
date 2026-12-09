@@ -1,6 +1,7 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+/*
 // HOME GROUP MODEL
 class HomeGroup {
   final String name;
@@ -10,6 +11,28 @@ class HomeGroup {
     required this.name,
     required this.location,
   });
+}*/
+
+// HOME GROUP MODEL
+class HomeGroup {
+  final String name;
+  final String location;
+
+  const HomeGroup({
+    required this.name,
+    required this.location,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HomeGroup &&
+          runtimeType == other.runtimeType &&
+          name == other.name &&
+          location == other.location;
+
+  @override
+  int get hashCode => Object.hash(name, location);
 }
 
 // HOME GROUPS STATE
