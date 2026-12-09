@@ -9,6 +9,7 @@ import 'screens/cleaning_tasks_page.dart';
 import 'screens/shopping_list_page.dart';
 import 'screens/weekly_schedule_page.dart';
 import 'screens/groups_page.dart';
+import 'screens/account_page.dart';
 import 'screens/weather_page.dart';
 
 Future<void> main() async {
@@ -82,12 +83,7 @@ class _MyHomePageState
             onOpenGroups: openGroups,
           ),
           const GroupsPage(),
-          const Center(
-            child: Text('Friends - Coming soon'),
-          ),
-          const Center(
-            child: Text('Account - Coming soon'),
-          ),
+          const AccountPage(),
         ],
       ),
 
@@ -108,11 +104,6 @@ class _MyHomePageState
             icon: Icon(Icons.groups_outlined),
             selectedIcon: Icon(Icons.groups),
             label: 'Groups',
-          ),
-          NavigationDestination(
-            icon: Icon(Icons.person_add_outlined),
-            selectedIcon: Icon(Icons.person_add),
-            label: 'Friends',
           ),
           NavigationDestination(
             icon: Icon(Icons.account_circle_outlined),

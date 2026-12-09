@@ -1,5 +1,6 @@
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'notifications.dart';
 
 import 'storage.dart';
 
@@ -7,6 +8,11 @@ import 'storage.dart';
 final storageProvider = Provider<AppStorage>((ref) {
   throw UnimplementedError('storageProvider is set in main()');
 });
+
+// LAB 5 - Notifications service
+final reminderServiceProvider = Provider<ReminderService>(
+  (ref) => ReminderService(),
+);
 
 // HOME GROUP MODEL
 class HomeGroup {
@@ -729,4 +735,275 @@ final weeklyScheduleProvider = NotifierProvider<
     WeeklyScheduleNotifier,
     Map<HomeGroup, Map<String, List<CleaningShift>>>>(
   WeeklyScheduleNotifier.new,
+);
+
+// ROOMMATES - LAB 4 AND LAB 5
+class RoommatesNotifier extends Notifier<Map<String, List<String>>> {
+  @override
+  Map<String, List<String>> build() {
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save changes to the JSON file
+    listenSelf((previous, next) {
+      storage.write('roommates', next);
+    });
+
+    // LAB 5: restore saved roommates
+    final saved = storage.read('roommates');
+
+    if (saved is! Map<String, dynamic>) {
+      return {};
+    }
+
+    final restored = <String, List<String>>{};
+
+    for (final entry in saved.entries) {
+      if (entry.value is List<dynamic>) {
+        restored[entry.key] =
+            (entry.value as List<dynamic>).whereType<String>().toList();
+      }
+    }
+
+    return restored;
+  }
+
+  bool addRoommate(HomeGroup group, String roommateName) {
+    final name = roommateName.trim();
+
+    if (name.isEmpty || group.id.isEmpty) {
+      return false;
+    }
+
+    final current = state[group.id] ?? const <String>[];
+
+    if (current.any(
+      (member) => member.toLowerCase() == name.toLowerCase(),
+    )) {
+      return false;
+    }
+
+    state = {
+      ...state,
+      group.id: [...current, name],
+    };
+
+    return true;
+  }
+
+  void removeRoommate(HomeGroup group, String roommateName) {
+    final current = state[group.id] ?? const <String>[];
+
+    state = {
+      ...state,
+      group.id: current
+          .where((member) => member != roommateName)
+          .toList(),
+    };
+  }
+}
+
+final roommatesProvider =
+    NotifierProvider<RoommatesNotifier, Map<String, List<String>>>(
+  RoommatesNotifier.new,
+);
+
+// ACCOUNT PROFILE - LAB 4 AND LAB 5
+class AccountProfile {
+  final String name;
+  final String email;
+
+  const AccountProfile({
+    this.name = '',
+    this.email = '',
+  });
+
+  Map<String, dynamic> toJson() {
+    return {
+      'name': name,
+      'email': email,
+    };
+  }
+
+  factory AccountProfile.fromJson(Map<String, dynamic> json) {
+    return AccountProfile(
+      name: json['name'] as String? ?? '',
+      email: json['email'] as String? ?? '',
+    );
+  }
+}
+
+class AccountProfileNotifier extends Notifier<AccountProfile> {
+  @override
+  AccountProfile build() {
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: save changes
+    listenSelf((previous, next) {
+      storage.write('accountProfile', next.toJson());
+    });
+
+    // LAB 5: restore saved data
+    final saved = storage.read('accountProfile');
+
+    if (saved is Map<String, dynamic>) {
+      return AccountProfile.fromJson(saved);
+    }
+
+    return const AccountProfile();
+  }
+
+  void updateProfile(String name, String email) {
+    state = AccountProfile(
+      name: name.trim(),
+      email: email.trim(),
+    );
+  }
+}
+
+final accountProfileProvider =
+    NotifierProvider<AccountProfileNotifier, AccountProfile>(
+  AccountProfileNotifier.new,
+);
+
+// DAILY REMINDER SETTINGS - LAB 5
+class ReminderSettings {
+  final bool reminder;
+
+  const ReminderSettings({
+    this.reminder = false,
+  });
+
+  ReminderSettings copyWith({bool? reminder}) {
+    return ReminderSettings(
+      reminder: reminder ?? this.reminder,
+    );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {'reminder': reminder};
+  }
+
+  factory ReminderSettings.fromJson(Map<String, dynamic> json) {
+    return ReminderSettings(
+      reminder: json['reminder'] as bool? ?? false,
+    );
+  }
+}
+
+class ReminderSettingsNotifier extends Notifier<ReminderSettings> {
+  @override
+  ReminderSettings build() {
+    final storage = ref.watch(storageProvider);
+
+    // LAB 5: persist changes
+    listenSelf(
+      (previous, next) =>
+          storage.write('reminderSettings', next.toJson()),
+    );
+
+    final saved = storage.read('reminderSettings');
+
+    if (saved is Map<String, dynamic>) {
+      return ReminderSettings.fromJson(saved);
+    }
+
+    return const ReminderSettings();
+  }
+
+  // LAB 5: request permission, schedule or cancel
+  Future<bool> setReminder(
+    bool on, {
+    required String title,
+    required String body,
+    required String confirmation,
+  }) async {
+    final reminders = ref.read(reminderServiceProvider);
+
+    if (on) {
+      if (!await reminders.requestPermission()) {
+        return false;
+      }
+
+      await reminders.scheduleDaily(
+        title: title,
+        body: body,
+      );
+
+      await reminders.showNow(
+        title: title,
+        body: confirmation,
+      );
+    } else {
+      await reminders.cancel();
+    }
+
+    state = state.copyWith(reminder: on);
+    await refreshWeeklyCleaningReminders();
+    return true;
+  }
+
+  // Refresh weekly notifications for the current local profile.
+  Future<void> refreshWeeklyCleaningReminders() async {
+    final reminders = ref.read(reminderServiceProvider);
+
+    if (!state.reminder) {
+      await reminders.updateWeeklyReminders({});
+      return;
+    }
+
+    final profileName =
+        ref.read(accountProfileProvider).name.trim().toLowerCase();
+
+    final groups = ref.read(homeGroupsProvider).groups;
+    final schedules = ref.read(weeklyScheduleProvider);
+
+    const weekdays = [
+      'Monday',
+      'Tuesday',
+      'Wednesday',
+      'Thursday',
+      'Friday',
+      'Saturday',
+      'Sunday',
+    ];
+
+    final messages = <int, String>{};
+
+    if (profileName.isNotEmpty) {
+      for (var index = 0; index < weekdays.length; index++) {
+        final tasks = <String>[];
+
+        for (final group in groups) {
+          final shifts =
+              schedules[group]?[weekdays[index]] ??
+              const <CleaningShift>[];
+
+          for (final shift in shifts) {
+            if (shift.isCompleted ||
+                shift.assignedTo.trim().toLowerCase() !=
+                    profileName) {
+              continue;
+            }
+
+            tasks.add(
+              '${shift.task} (${shift.room}, ${group.name})',
+            );
+          }
+        }
+
+        if (tasks.isNotEmpty) {
+          messages[index + 1] =
+              'Your cleaning tasks: ${tasks.join(', ')}';
+        }
+      }
+    }
+
+    await reminders.updateWeeklyReminders(messages);
+  }
+
+}
+
+final reminderSettingsProvider =
+    NotifierProvider<ReminderSettingsNotifier, ReminderSettings>(
+  ReminderSettingsNotifier.new,
 );
