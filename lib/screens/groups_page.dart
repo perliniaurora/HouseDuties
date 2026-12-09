@@ -55,6 +55,64 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     widget.onGroupSelected?.call(group);
   }
 
+  // Manage roommates using Flutter dialogs and Riverpod
+  Future<void> showAddRoommateDialog(HomeGroup group) async {
+    String roommateName = '';
+
+    final name = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: Text('Add roommate to ${group.name}'),
+          content: TextField(
+            textCapitalization: TextCapitalization.words,
+            onChanged: (value) {
+              roommateName = value;
+            },
+            decoration: const InputDecoration(
+              labelText: 'Roommate name',
+              border: OutlineInputBorder(),
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop();
+              },
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              onPressed: () {
+                Navigator.of(dialogContext).pop(
+                  roommateName.trim(),
+                );
+              },
+              child: const Text('Add'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || name == null) {
+      return;
+    }
+
+    final added = ref
+        .read(roommatesProvider.notifier)
+        .addRoommate(group, name);
+
+    if (!added) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Enter a valid, unique roommate name.',
+          ),
+        ),
+      );
+    }
+  }
+
   void showAddGroupDialog() {
     _nameController.clear();
     _locationController.clear();
@@ -113,6 +171,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
   @override
   Widget build(BuildContext context) {
     final groupsState = ref.watch(homeGroupsProvider);
+    final roommates = ref.watch(roommatesProvider);
 
     final groups = groupsState.groups;
     final selectedGroup = groupsState.activeGroup;
@@ -159,16 +218,62 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
 
         for (final group in groups)
           Card(
-            child: ListTile(
-              leading: const Icon(Icons.home_outlined),
-              title: Text(group.name),
-              subtitle: Text(group.location),
-              trailing: selectedGroup == group
-                  ? const Icon(Icons.check_circle)
-                  : null,
-              onTap: () {
-                selectGroup(group);
-              },
+            child: Column(
+              children: [
+                ListTile(
+                  leading: const Icon(Icons.home_outlined),
+                  title: Text(group.name),
+                  subtitle: Text(group.location),
+                  trailing: selectedGroup == group
+                      ? const Icon(Icons.check_circle)
+                      : null,
+                  onTap: () {
+                    selectGroup(group);
+                  },
+                ),
+                Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                  ),
+                  child: Row(
+                    mainAxisAlignment:
+                        MainAxisAlignment.spaceBetween,
+                    children: [
+                      Text(
+                        '${roommates[group.id]?.length ?? 0} roommates',
+                      ),
+                      TextButton.icon(
+                        onPressed: () {
+                          showAddRoommateDialog(group);
+                        },
+                        icon: const Icon(
+                          Icons.person_add_outlined,
+                        ),
+                        label: const Text('Add roommate'),
+                      ),
+                    ],
+                  ),
+                ),
+                for (final name
+                    in roommates[group.id] ?? const <String>[])
+                  ListTile(
+                    leading: const Icon(
+                      Icons.person_outline,
+                    ),
+                    title: Text(name),
+                    trailing: IconButton(
+                      tooltip: 'Remove roommate',
+                      icon: const Icon(
+                        Icons.person_remove_outlined,
+                      ),
+                      onPressed: () {
+                        ref
+                            .read(roommatesProvider.notifier)
+                            .removeRoommate(group, name);
+                      },
+                    ),
+                  ),
+              ],
             ),
           ),
 

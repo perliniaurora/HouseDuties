@@ -15,6 +15,28 @@ class WeeklySchedulePage extends ConsumerStatefulWidget {
 class _WeeklySchedulePageState
     extends ConsumerState<WeeklySchedulePage> {
 
+  Future<void> _refreshReminders() async {
+    if (!ref.read(reminderSettingsProvider).reminder) {
+      return;
+    }
+
+    try {
+      await ref
+          .read(reminderSettingsProvider.notifier)
+          .refreshWeeklyCleaningReminders();
+    } catch (error) {
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Shift saved, but reminders could not be updated.',
+          ),
+        ),
+      );
+    }
+  }
+
   Future<void> addShift(String day) async {
     final activeGroup =
         ref.read(homeGroupsProvider).activeGroup;
@@ -29,12 +51,17 @@ class _WeeklySchedulePageState
     final tasksByRoom =
         cleaningTasks[activeGroup] ?? initialCleaningTasks();
 
+    final roommates =
+        ref.read(roommatesProvider)[activeGroup.id] ??
+            const <String>[];
+
     final newShift = await Navigator.of(context)
         .push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: day,
           tasksByRoom: tasksByRoom,
+          roommates: roommates,
         ),
       ),
     );
@@ -48,6 +75,8 @@ class _WeeklySchedulePageState
           day,
           newShift,
         );
+
+    await _refreshReminders();
   }
 
   @override
@@ -128,7 +157,7 @@ class _WeeklySchedulePageState
                         'Assigned to: ${day.value[index].assignedTo}',
                       ),
                       value: day.value[index].isCompleted,
-                      onChanged: (bool? value) {
+                      onChanged: (bool? value) async {
                         ref
                             .read(weeklyScheduleProvider.notifier)
                             .setShiftCompleted(
@@ -137,6 +166,8 @@ class _WeeklySchedulePageState
                               index,
                               value ?? false,
                             );
+
+                        await _refreshReminders();
                       },
                     ),
 
@@ -172,11 +203,13 @@ class _WeeklySchedulePageState
 class AddShiftPage extends StatefulWidget {
   final String day;
   final Map<String, List<CleaningTask>> tasksByRoom;
+  final List<String> roommates;
 
   const AddShiftPage({
     super.key,
     required this.day,
     required this.tasksByRoom,
+    required this.roommates,
   });
 
   @override
@@ -185,9 +218,7 @@ class AddShiftPage extends StatefulWidget {
 }
 
 class _AddShiftPageState extends State<AddShiftPage> {
-  final TextEditingController _roommateController =
-      TextEditingController();
-
+  String? selectedRoommate;
   int? selectedTaskIndex;
 
   // Collect the existing cleaning tasks from all rooms.
@@ -201,12 +232,12 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
   void saveShift() {
     final tasks = availableTasks;
-    final roommate = _roommateController.text.trim();
+    final roommate = selectedRoommate;
     final index = selectedTaskIndex;
 
     if (index == null ||
         index >= tasks.length ||
-        roommate.isEmpty) {
+        roommate == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text(
@@ -226,12 +257,6 @@ class _AddShiftPageState extends State<AddShiftPage> {
     );
 
     Navigator.of(context).pop(newShift);
-  }
-
-  @override
-  void dispose() {
-    _roommateController.dispose();
-    super.dispose();
   }
 
   @override
@@ -298,14 +323,38 @@ class _AddShiftPageState extends State<AddShiftPage> {
           const SizedBox(height: 16),
 
           // ASSIGN THE SHIFT TO A ROOMMATE
-          TextField(
-            controller: _roommateController,
+          DropdownButtonFormField<String>(
+            initialValue: selectedRoommate,
+            isExpanded: true,
             decoration: const InputDecoration(
               labelText: 'Assigned to',
-              hintText: 'e.g. Aurora',
               border: OutlineInputBorder(),
             ),
+            hint: const Text('Select a roommate'),
+            items: [
+              for (final roommate in widget.roommates)
+                DropdownMenuItem<String>(
+                  value: roommate,
+                  child: Text(roommate),
+                ),
+            ],
+            onChanged: widget.roommates.isEmpty
+                ? null
+                : (value) {
+                    setState(() {
+                      selectedRoommate = value;
+                    });
+                  },
           ),
+
+          if (widget.roommates.isEmpty)
+            const Padding(
+              padding: EdgeInsets.only(top: 8),
+              child: Text(
+                'No roommates available. '
+                'Add a roommate in Groups first.',
+              ),
+            ),
 
           const SizedBox(height: 24),
 
