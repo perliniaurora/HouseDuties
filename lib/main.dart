@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
+import 'storage.dart';
 
 import 'screens/cleaning_tasks_page.dart';
 import 'screens/shopping_list_page.dart';
@@ -11,10 +12,18 @@ import 'screens/weekly_schedule_page.dart';
 import 'screens/groups_page.dart';
 import 'screens/weather_page.dart';
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final storage = await AppStorage.open();
+
   runApp(
-    const ProviderScope(
-      child: MyApp(),
+    ProviderScope(
+      retry: (retryCount, error) => null,
+      overrides: [
+        storageProvider.overrideWithValue(storage),
+      ],
+      child: const MyApp(),
     ),
   );
 }
