@@ -264,7 +264,9 @@ import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'providers.dart';
+import 'storage.dart';
 
+import 'screens/account_page.dart';
 import 'screens/cleaning_tasks_page.dart';
 import 'screens/shopping_list_page.dart';
 import 'screens/weekly_schedule_page.dart';
@@ -284,10 +286,18 @@ class AppScrollBehavior extends MaterialScrollBehavior {
       };
 }
 
-void main() {
+Future<void> main() async {
+  WidgetsFlutterBinding.ensureInitialized();
+
+  final storage = await AppStorage.open();
+
   runApp(
-    const ProviderScope(
-      child: MyApp(),
+    ProviderScope(
+      retry: (retryCount, error) => null,
+      overrides: [
+        storageProvider.overrideWithValue(storage),
+      ],
+      child: const MyApp(),
     ),
   );
 }
@@ -342,7 +352,7 @@ class _MyHomePageState
 
   void openAccount() {
     setState(() {
-      selectedIndex = 3;
+      selectedIndex = 2;
     });
   }
 
@@ -368,12 +378,7 @@ class _MyHomePageState
   ),
 ),
             const GroupsPage(),
-            const Center(
-              child: Text('Friends - Coming soon'),
-            ),
-            const Center(
-              child: Text('Account - Coming soon'),
-            ),
+            const AccountPage(),
           ],
         ),
       ),
@@ -406,11 +411,6 @@ class _MyHomePageState
                 icon: Icon(Icons.groups_outlined),
                 selectedIcon: Icon(Icons.groups, color: Colors.white),
                 label: 'Groups',
-              ),
-              NavigationDestination(
-                icon: Icon(Icons.person_add_outlined),
-                selectedIcon: Icon(Icons.person_add, color: Colors.white),
-                label: 'Friends',
               ),
               NavigationDestination(
                 icon: Icon(Icons.account_circle_outlined),
