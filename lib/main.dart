@@ -344,6 +344,14 @@ class _MyHomePageState
     extends ConsumerState<MyHomePage> {
   int selectedIndex = 0;
 
+  final ScrollController _activitiesController = ScrollController();
+
+  @override
+  void dispose() {
+    _activitiesController.dispose();
+    super.dispose();
+  }
+
   void openGroups() {
     setState(() {
       selectedIndex = 1;
@@ -369,12 +377,14 @@ class _MyHomePageState
           index: selectedIndex,
           children: [
             Scrollbar(
+  controller: _activitiesController,
   thumbVisibility: true,
   interactive: true,
   child: ActivitiesPage(
     activeGroup: activeGroup,
     onOpenGroups: openGroups,
     onOpenAccount: openAccount,
+    scrollController: _activitiesController,
   ),
 ),
             const GroupsPage(),
@@ -429,18 +439,21 @@ class ActivitiesPage extends StatelessWidget {
   final HomeGroup? activeGroup;
   final VoidCallback onOpenGroups;
   final VoidCallback onOpenAccount;
+  final ScrollController scrollController;
 
   const ActivitiesPage({
     super.key,
     required this.activeGroup,
     required this.onOpenGroups,
     required this.onOpenAccount,
+    required this.scrollController,
   });
 
   @override
   Widget build(BuildContext context) {
     return ListView(
-      primary: true,
+      controller: scrollController,
+      primary: false,
       physics: const AlwaysScrollableScrollPhysics(
         parent: BouncingScrollPhysics(),
       ),
@@ -574,6 +587,7 @@ class ActivitiesPage extends StatelessWidget {
         const SizedBox(height: 14),
 
         GridView.count(
+          primary: false,
           crossAxisCount: 2,
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),

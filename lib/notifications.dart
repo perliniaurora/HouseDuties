@@ -20,7 +20,21 @@ class ReminderService {
     tz_data.initializeTimeZones();
 
     final zone = await FlutterTimezone.getLocalTimezone();
-    tz.setLocalLocation(tz.getLocation(zone.identifier));
+    final zoneId = zone.identifier;
+
+    // Handle equivalent UTC/GMT identifiers.
+    if (zoneId == 'GMT' ||
+        zoneId == 'UTC' ||
+        zoneId == 'Etc/UTC' ||
+        zoneId == 'Etc/GMT') {
+      tz.setLocalLocation(tz.UTC);
+    } else {
+      tz.setLocalLocation(tz.getLocation(zoneId));
+    }
+
+    debugPrint(
+      'HouseDuties timezone: $zoneId -> ${tz.local.name}',
+    );
 
     await _plugin.initialize(
       settings: const InitializationSettings(
