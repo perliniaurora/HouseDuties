@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "96664554215",
+    "project_id": "houseduties-e920b",
+    "storage_bucket": "houseduties-e920b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:96664554215:android:be3b9d09f91ba1d0fd3042",
+        "android_client_info": {
+          "package_name": "com.example.house_duties"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBreZUhCofFYPlwiQH2OjV1z8MoRYY4CaY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -1,4 +1,3 @@
-
 /*
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -262,9 +261,11 @@ class ActivitiesPage extends StatelessWidget {
 import 'package:flutter/material.dart';
 import 'package:flutter/gestures.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:firebase_core/firebase_core.dart';
 
+import 'firebase_options.dart';
+import 'auth_gate.dart';
 import 'providers.dart';
-import 'storage.dart';
 
 import 'screens/account_page.dart';
 import 'screens/cleaning_tasks_page.dart';
@@ -289,21 +290,31 @@ class AppScrollBehavior extends MaterialScrollBehavior {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
-  final storage = await AppStorage.open();
+  await Firebase.initializeApp(
+    options: DefaultFirebaseOptions.currentPlatform,
+  );
 
+  // LAB 4: Riverpod manages the application state.
+  // Local storage is now loaded separately for each authenticated user
+  // inside AuthGate.
   runApp(
     ProviderScope(
       retry: (retryCount, error) => null,
-      overrides: [
-        storageProvider.overrideWithValue(storage),
-      ],
-      child: const MyApp(),
+      child: AuthGate(
+        appBuilder: (home) => MyApp(home: home),
+        home: const MyHomePage(),
+      ),
     ),
   );
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final Widget home;
+
+  const MyApp({
+    super.key,
+    this.home = const MyHomePage(),
+  });
 
   static const Color creamBg = Color(0xFFF6F1E8);
   static const Color cardBg = Color(0xFFFAF7F2);
@@ -327,7 +338,7 @@ class MyApp extends StatelessWidget {
         ),
         useMaterial3: true,
       ),
-      home: const MyHomePage(),
+      home: home,
     );
   }
 }
@@ -377,16 +388,16 @@ class _MyHomePageState
           index: selectedIndex,
           children: [
             Scrollbar(
-  controller: _activitiesController,
-  thumbVisibility: true,
-  interactive: true,
-  child: ActivitiesPage(
-    activeGroup: activeGroup,
-    onOpenGroups: openGroups,
-    onOpenAccount: openAccount,
-    scrollController: _activitiesController,
-  ),
-),
+              controller: _activitiesController,
+              thumbVisibility: true,
+              interactive: true,
+              child: ActivitiesPage(
+                activeGroup: activeGroup,
+                onOpenGroups: openGroups,
+                onOpenAccount: openAccount,
+                scrollController: _activitiesController,
+              ),
+            ),
             const GroupsPage(),
             const AccountPage(),
           ],

@@ -10,10 +10,26 @@ class AppStorage {
 
   AppStorage(this._file, this._data);
 
+  // LAB 5: open the original local storage file.
   static Future<AppStorage> open() async {
     final folder = await getApplicationDocumentsDirectory();
     final file = File('${folder.path}/house_duties.json');
     debugPrint('Storage: ${file.path}');
+    return load(file);
+  }
+
+  // Open a separate local storage file for each Firebase user.
+  static Future<AppStorage> openForUser(String uid) async {
+    final folder = await getApplicationDocumentsDirectory();
+
+    final safeUid = base64Url.encode(utf8.encode(uid));
+
+    final file = File(
+      '${folder.path}/house_duties_$safeUid.json',
+    );
+
+    debugPrint('Storage: opened authenticated user storage');
+
     return load(file);
   }
 
