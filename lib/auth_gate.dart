@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -90,6 +92,7 @@ class _UserSessionState extends State<_UserSession> {
   late Future<void> _initialization;
 
   ProviderContainer? _container;
+  Timer? _weeklyRefreshTimer;
 
   @override
   void initState() {
@@ -236,6 +239,36 @@ class _UserSessionState extends State<_UserSession> {
       }
 
       _container = container;
+
+      // Refresh local reminders when shared schedules change.
+      container.listen<GroupScheduleMap>(
+        weeklyScheduleProvider,
+        (previous, next) {
+          _weeklyRefreshTimer?.cancel();
+
+          _weeklyRefreshTimer = Timer(
+            const Duration(milliseconds: 300),
+            () async {
+              if (!mounted || !identical(_container, container)) {
+                return;
+              }
+
+              if (!container.read(reminderSettingsProvider).reminder) {
+                return;
+              }
+
+              try {
+                await container
+                    .read(reminderSettingsProvider.notifier)
+                    .refreshWeeklyCleaningReminders();
+              } catch (error) {
+                debugPrint('Weekly reminder refresh failed: $error');
+              }
+            },
+          );
+        },
+        fireImmediately: true,
+      );
     } catch (error) {
       container.dispose();
       rethrow;
@@ -245,6 +278,7 @@ class _UserSessionState extends State<_UserSession> {
   @override
   void dispose() {
     // Remove the previous user's Riverpod state from memory.
+    _weeklyRefreshTimer?.cancel();
     _container?.dispose();
 
     super.dispose();

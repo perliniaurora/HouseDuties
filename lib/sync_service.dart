@@ -41,6 +41,7 @@ class GroupSyncService {
     String? creatorDisplayName,
   }) async {
     final docRef = _groupsCol.doc();
+
     final initialRoommates = <String>[
       if (creatorDisplayName != null &&
           creatorDisplayName.trim().isNotEmpty)
@@ -73,44 +74,21 @@ class GroupSyncService {
     );
   }
 
-/*
+  // Join a group without reading its private data first.
+  // Firestore Security Rules validate the membership update.
   Future<bool> joinGroupById({
     required String groupId,
     required String uid,
     String? displayName,
   }) async {
     final trimmedId = groupId.trim();
-    if (trimmedId.isEmpty) return false;
 
-    final docRef = _groupDoc(trimmedId);
-    final snap = await docRef.get();
-    if (!snap.exists) return false;
-
-    final updates = <String, dynamic>{
-      'memberUids': FieldValue.arrayUnion([uid]),
-      'updatedAt': FieldValue.serverTimestamp(),
-    };
-
-    if (displayName != null && displayName.trim().isNotEmpty) {
-      updates['roommates'] = FieldValue.arrayUnion([displayName.trim()]);
+    if (trimmedId.isEmpty || trimmedId.contains('/')) {
+      return false;
     }
-
-    await docRef.update(updates);
-    return true;
-  }*/
-
-  Future<bool> joinGroupById({
-    required String groupId,
-    required String uid,
-    String? displayName,
-  }) async {
-    final trimmedId = groupId.trim();
-    if (trimmedId.isEmpty) return false;
 
     try {
       final docRef = _groupDoc(trimmedId);
-      final snap = await docRef.get();
-      if (!snap.exists) return false;
 
       final updates = <String, dynamic>{
         'memberUids': FieldValue.arrayUnion([uid]),
@@ -118,22 +96,26 @@ class GroupSyncService {
       };
 
       if (displayName != null && displayName.trim().isNotEmpty) {
-        updates['roommates'] = FieldValue.arrayUnion([displayName.trim()]);
+        updates['roommates'] =
+            FieldValue.arrayUnion([displayName.trim()]);
       }
 
       await docRef.update(updates);
+
       return true;
     } catch (_) {
       return false;
     }
   }
-  
 
   Stream<List<String>> watchRoommates(String groupId) {
     return _groupDoc(groupId).snapshots().map((snap) {
       final data = snap.data();
+
       if (data == null) return const <String>[];
+
       final list = data['roommates'] as List<dynamic>? ?? const [];
+
       return list.whereType<String>().toList();
     });
   }
@@ -154,13 +136,16 @@ class GroupSyncService {
     return _groupDoc(groupId).snapshots().map((snap) {
       final data = snap.data();
       final rawRooms = data?['cleaningTasks'];
+
       if (rawRooms is! Map<String, dynamic>) {
         return initialCleaningTasks();
       }
 
       final result = <String, List<CleaningTask>>{};
+
       for (final roomEntry in rawRooms.entries) {
         final rawTasks = roomEntry.value;
+
         if (rawTasks is! List<dynamic>) continue;
 
         result[roomEntry.key] = [
@@ -173,6 +158,7 @@ class GroupSyncService {
               ),
         ];
       }
+
       return result;
     });
   }
@@ -198,6 +184,7 @@ class GroupSyncService {
     return _groupDoc(groupId).snapshots().map((snap) {
       final data = snap.data();
       final rawItems = data?['shoppingList'];
+
       if (rawItems is! List<dynamic>) {
         return initialShoppingItems();
       }
@@ -207,7 +194,9 @@ class GroupSyncService {
           if (item is Map<String, dynamic>)
             ShoppingItem.fromJson(item)
           else if (item is Map)
-            ShoppingItem.fromJson(Map<String, dynamic>.from(item)),
+            ShoppingItem.fromJson(
+              Map<String, dynamic>.from(item),
+            ),
       ];
     });
   }
@@ -228,14 +217,18 @@ class GroupSyncService {
     return _groupDoc(groupId).snapshots().map((snap) {
       final data = snap.data();
       final rawDays = data?['weeklySchedule'];
+
       if (rawDays is! Map<String, dynamic>) {
         return initialWeeklySchedule();
       }
 
       final schedule = initialWeeklySchedule();
+
       for (final dayEntry in rawDays.entries) {
         if (!schedule.containsKey(dayEntry.key)) continue;
+
         final rawShifts = dayEntry.value;
+
         if (rawShifts is! List<dynamic>) continue;
 
         schedule[dayEntry.key] = [
@@ -248,6 +241,7 @@ class GroupSyncService {
               ),
         ];
       }
+
       return schedule;
     });
   }

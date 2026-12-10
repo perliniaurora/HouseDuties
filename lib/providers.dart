@@ -1041,6 +1041,7 @@ final reminderSettingsProvider =
 
 
 import 'dart:async';
+import 'package:flutter/foundation.dart' show debugPrint;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -1686,28 +1687,55 @@ WeeklyShiftsMap initialWeeklySchedule() {
 
 // WEEKLY SCHEDULE NOTIFIER (sincronizzato per gruppo attivo)
 class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
-  StreamSubscription<WeeklyShiftsMap>? _sub;
-
   @override
   GroupScheduleMap build() {
-    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
+    // Listen to changes in group membership, not group selection.
+    ref.watch(homeGroupsProvider.select((value) {
+      final ids = value.groups
+          .map((group) => group.id)
+          .where((id) => id.isNotEmpty)
+          .toList()
+        ..sort();
+
+      return ids.join(',');
+    }));
+
+    final groups = ref.read(homeGroupsProvider).groups;
     final sync = ref.watch(syncServiceProvider);
 
-    _sub?.cancel();
+    final subscriptions =
+        <StreamSubscription<WeeklyShiftsMap>>[];
 
-    if (activeGroup == null || activeGroup.id.isEmpty) {
-      return {};
+    var disposed = false;
+
+    for (final group in groups) {
+      if (group.id.isEmpty) continue;
+
+      final subscription =
+          sync.watchWeeklySchedule(group.id).listen(
+        (schedule) {
+          if (disposed) return;
+
+          state = {
+            ...state,
+            group: schedule,
+          };
+        },
+        onError: (Object error, StackTrace stackTrace) {
+          if (disposed) return;
+          debugPrint('Weekly schedule sync error: $error');
+        },
+      );
+
+      subscriptions.add(subscription);
     }
 
-    _sub = sync.watchWeeklySchedule(activeGroup.id).listen((schedule) {
-      state = {
-        ...state,
-        activeGroup: schedule,
-      };
-    });
-
     ref.onDispose(() {
-      _sub?.cancel();
+      disposed = true;
+
+      for (final subscription in subscriptions) {
+        unawaited(subscription.cancel());
+      }
     });
 
     return {};
