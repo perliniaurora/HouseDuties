@@ -154,6 +154,7 @@ class _UserSessionState extends State<_UserSession> {
       return;
     }
 
+/*
     // LAB 5: restore local data for the authenticated user.
     final storage = await AppStorage.openForUser(uid);
 
@@ -164,6 +165,24 @@ class _UserSessionState extends State<_UserSession> {
       retry: (retryCount, error) => null,
       overrides: [
         storageProvider.overrideWithValue(storage),
+      ],
+    );
+    */
+
+
+
+    // LAB 5: restore local data for the authenticated user.
+    final storage = await AppStorage.openForUser(uid);
+
+    if (!mounted) return;
+
+    // Keep Riverpod state independent for each user.
+    final container = ProviderContainer(
+      retry: (retryCount, error) => null,
+      overrides: [
+        storageProvider.overrideWithValue(storage),
+        currentUserIdProvider.overrideWithValue(uid),
+        currentUserDisplayNameProvider.overrideWithValue(widget.name.trim()),
       ],
     );
 
