@@ -8,6 +8,25 @@ import 'package:timezone/timezone.dart' as tz;
 class ReminderService {
   static const _dailyId = 1;
   static const _confirmId = 2;
+  static const weatherId = 108;
+
+  static const _rainFirstId = 200;
+  static const _rainLastId = 219;
+
+  static Future<void> _rainQueue = Future<void>.value();
+
+  Future<void> _enqueueRain(
+    Future<void> Function() work,
+  ) {
+    final next = _rainQueue.then((_) => work());
+
+    _rainQueue = next.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
+
+    return next;
+  }
   static const hour = 8;
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -112,22 +131,96 @@ class ReminderService {
   }
 
   Future<void> showNow({
+    int id = _confirmId,
     required String title,
     required String body,
   }) async {
     await _start();
 
     await _plugin.show(
-      id: _confirmId,
+      id: id,
       title: title,
       body: body,
       notificationDetails: _details,
     );
   }
 
+  // Independent, non-recurring rain notifications.
+  Future<void> updateGeneralRainAlerts(
+    Map<int, ({DateTime at, String body})> alerts,
+  ) {
+    return _enqueueRain(() async {
+      await _start();
+
+      final pending = await _plugin.pendingNotificationRequests();
+
+      for (final request in pending) {
+        if (request.id >= _rainFirstId &&
+            request.id <= _rainLastId) {
+          await _plugin.cancel(id: request.id);
+        }
+      }
+
+      final scheduledIds = <int>[];
+
+      for (final entry in alerts.entries) {
+        if (entry.key < _rainFirstId ||
+            entry.key > _rainLastId) {
+          continue;
+        }
+
+        final date = tz.TZDateTime.from(
+          entry.value.at,
+          tz.local,
+        );
+
+        if (!date.isAfter(tz.TZDateTime.now(tz.local))) {
+          continue;
+        }
+
+        await _plugin.zonedSchedule(
+          id: entry.key,
+          title: 'HouseDuties - Rain alert',
+          body: entry.value.body,
+          scheduledDate: date,
+          notificationDetails: const NotificationDetails(
+            android: AndroidNotificationDetails(
+              'weather_alerts',
+              'Weather alerts',
+            ),
+            iOS: DarwinNotificationDetails(),
+          ),
+          androidScheduleMode:
+              AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+
+        scheduledIds.add(entry.key);
+      }
+
+      debugPrint(
+        'HouseDuties general rain alerts scheduled: $scheduledIds',
+      );
+    });
+  }
+
+  Future<void> cancelGeneralRainAlerts() {
+    return _enqueueRain(() async {
+      await _start();
+
+      await _plugin.cancel(id: weatherId);
+
+      for (var id = _rainFirstId; id <= _rainLastId; id++) {
+        await _plugin.cancel(id: id);
+      }
+
+      debugPrint('HouseDuties general rain alerts cancelled');
+    });
+  }
+
   Future<void> cancel() async {
     await _start();
     await _plugin.cancel(id: _dailyId);
+
   }
 
   // Weekly cleaning reminders - one notification per weekday.

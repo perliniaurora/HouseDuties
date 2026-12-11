@@ -88,15 +88,37 @@ class _UserSession extends StatefulWidget {
   State<_UserSession> createState() => _UserSessionState();
 }
 
-class _UserSessionState extends State<_UserSession> {
+class _UserSessionState extends State<_UserSession>
+    with WidgetsBindingObserver {
   late Future<void> _initialization;
 
   ProviderContainer? _container;
   Timer? _weeklyRefreshTimer;
+  Timer? _weatherRefreshTimer;
+
+  void _refreshWeather() {
+    if (!mounted) return;
+
+    final container = _container;
+
+    if (container == null) return;
+
+    container
+        .read(reminderSettingsProvider.notifier)
+        .refreshWeatherAlerts();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _refreshWeather();
+    }
+  }
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
 
     _initialization = _prepareSession();
   }
@@ -146,6 +168,7 @@ class _UserSessionState extends State<_UserSession> {
     final reminders = ReminderService();
 
     await reminders.cancel();
+    await reminders.cancelGeneralRainAlerts();
     await reminders.updateWeeklyReminders({});
 
     if (!mounted) return;
@@ -240,6 +263,32 @@ class _UserSessionState extends State<_UserSession> {
 
       _container = container;
 
+      // Refresh weather alerts when home locations change.
+      container.listen<String>(
+        homeGroupsProvider.select((value) {
+          final locations = value.groups
+              .where((group) => group.id.isNotEmpty)
+              .map((group) =>
+                  '${group.id}:${group.location}')
+              .toList()
+            ..sort();
+
+          return locations.join('|');
+        }),
+        (previous, next) {
+          _refreshWeather();
+        },
+        fireImmediately: true,
+      );
+
+      // Refresh forecasts while the app is running.
+      _weatherRefreshTimer?.cancel();
+
+      _weatherRefreshTimer = Timer.periodic(
+        const Duration(minutes: 15),
+        (_) => _refreshWeather(),
+      );
+
       // Refresh local reminders when shared schedules change.
       container.listen<GroupScheduleMap>(
         weeklyScheduleProvider,
@@ -279,6 +328,8 @@ class _UserSessionState extends State<_UserSession> {
   void dispose() {
     // Remove the previous user's Riverpod state from memory.
     _weeklyRefreshTimer?.cancel();
+    WidgetsBinding.instance.removeObserver(this);
+    _weatherRefreshTimer?.cancel();
     _container?.dispose();
 
     super.dispose();

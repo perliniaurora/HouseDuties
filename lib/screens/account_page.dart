@@ -182,6 +182,50 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
+  Future<void> _toggleWeatherAlerts(bool enabled) async {
+    if (_busy) return;
+
+    setState(() {
+      _updatingReminder = true;
+    });
+
+    try {
+      final allowed = await ref
+          .read(reminderSettingsProvider.notifier)
+          .setWeatherAlerts(enabled);
+
+      if (!mounted) return;
+
+      if (!allowed) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Notification permission was not granted.',
+            ),
+          ),
+        );
+      }
+    } catch (error) {
+      debugPrint('WEATHER ALERT ERROR: $error');
+
+      if (!mounted) return;
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'Could not update weather alerts.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _updatingReminder = false;
+        });
+      }
+    }
+  }
+
   // Ask for confirmation before signing out.
   Future<void> _logout() async {
     if (_busy) return;
@@ -224,6 +268,10 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
       // Cancel notifications belonging to the current session.
       // Keep the user's saved reminder preference unchanged.
+      await ref
+          .read(reminderSettingsProvider.notifier)
+          .stopWeatherAlertsForSession();
+
       await reminders.cancel();
       await reminders.updateWeeklyReminders({});
 
@@ -232,6 +280,11 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       // AuthGate automatically returns to the login screen.
       await authService.logout();
     } catch (error, stackTrace) {
+      if (mounted) {
+        ref.read(reminderSettingsProvider.notifier)
+            .resumeWeatherAlertsForSession();
+      }
+
       debugPrint('LOGOUT ERROR: $error');
       debugPrintStack(stackTrace: stackTrace);
 
@@ -462,6 +515,22 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             onChanged: _busy
                 ? null
                 : _toggleReminder,
+          ),
+        ),
+
+        const SizedBox(height: 28),
+
+        Card(
+          child: SwitchListTile.adaptive(
+            secondary: const Icon(Icons.cloud_outlined),
+            title: const Text('Weather alerts'),
+            subtitle: const Text(
+              'Rain warnings for your home locations',
+            ),
+            value: reminder.weatherAlerts,
+            onChanged: _busy
+                ? null
+                : _toggleWeatherAlerts,
           ),
         ),
 
