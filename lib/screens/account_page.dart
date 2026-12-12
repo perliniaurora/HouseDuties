@@ -1,8 +1,10 @@
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../auth_providers.dart';
+import '../main.dart';
 import '../providers.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
@@ -24,6 +26,238 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
   bool get _busy =>
       _updatingReminder || _savingProfile || _loggingOut;
+
+  static const Map<String, Color> _avatarColors = {
+    'sage': MyApp.sageAccent,
+    'terracotta': Color(0xFFC27A63),
+    'ochre': Color(0xFFC99B4E),
+    'slate': Color(0xFF6B859E),
+    'plum': Color(0xFF8C6D8A),
+  };
+
+  static const Map<String, IconData> _avatarIcons = {
+    'leaf': Icons.eco_outlined,
+    'coffee': Icons.coffee_outlined,
+    'home': Icons.home_outlined,
+    'sparkles': Icons.auto_awesome_outlined,
+    'pet': Icons.pets_outlined,
+    'star': Icons.star_outline,
+    'sun': Icons.wb_sunny_outlined,
+  };
+
+  ({Color color, IconData? icon, String colorKey, String iconKey})
+      _parseAvatar(String? photoUrl) {
+    if (photoUrl != null && photoUrl.startsWith('avatar:')) {
+      final parts = photoUrl.split(':');
+      if (parts.length == 3) {
+        final cKey = _avatarColors.containsKey(parts[1]) ? parts[1] : 'sage';
+        final iKey = parts[2];
+        return (
+          color: _avatarColors[cKey]!,
+          icon: _avatarIcons[iKey],
+          colorKey: cKey,
+          iconKey: iKey,
+        );
+      }
+    }
+    return (
+      color: MyApp.sageAccent,
+      icon: null,
+      colorKey: 'sage',
+      iconKey: 'initials',
+    );
+  }
+
+  Future<void> _showAvatarPickerDialog(User user, String initials) async {
+    if (_busy) return;
+
+    final current = _parseAvatar(user.photoURL);
+    String selectedColor = current.colorKey;
+    String selectedIcon = current.iconKey;
+    bool saving = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !saving,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            final previewColor = _avatarColors[selectedColor]!;
+            final previewIcon = _avatarIcons[selectedIcon];
+
+            Future<void> saveAvatar() async {
+              if (saving) return;
+              setDialogState(() => saving = true);
+
+              try {
+                final code = 'avatar:$selectedColor:$selectedIcon';
+                await ref.read(authServiceProvider).updateAvatar(code);
+
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+
+                if (!mounted) return;
+                setState(() {});
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(content: Text('Avatar updated.')),
+                );
+              } catch (_) {
+                setDialogState(() => saving = false);
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Could not update avatar. Please try again.'),
+                  ),
+                );
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: MyApp.cardBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Choose avatar',
+                style: TextStyle(color: MyApp.inkDark),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  CircleAvatar(
+                    radius: 36,
+                    backgroundColor: previewColor,
+                    foregroundColor: Colors.white,
+                    child: previewIcon != null
+                        ? Icon(previewIcon, size: 34)
+                        : Text(
+                            initials.isEmpty ? '?' : initials,
+                            style: const TextStyle(
+                              fontSize: 24,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                  ),
+                  const SizedBox(height: 18),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Color',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: MyApp.inkMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Row(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                    children: _avatarColors.entries.map((entry) {
+                      final isSelected = selectedColor == entry.key;
+                      return GestureDetector(
+                        onTap: saving
+                            ? null
+                            : () => setDialogState(
+                                () => selectedColor = entry.key,
+                              ),
+                        child: Container(
+                          width: 36,
+                          height: 36,
+                          decoration: BoxDecoration(
+                            color: entry.value,
+                            shape: BoxShape.circle,
+                            border: Border.all(
+                              color: isSelected
+                                  ? MyApp.inkDark
+                                  : Colors.transparent,
+                              width: 2.5,
+                            ),
+                          ),
+                          child: isSelected
+                              ? const Icon(
+                                  Icons.check,
+                                  size: 18,
+                                  color: Colors.white,
+                                )
+                              : null,
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                  const SizedBox(height: 18),
+                  const Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text(
+                      'Style',
+                      style: TextStyle(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: MyApp.inkMuted,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 8,
+                    children: [
+                      _AvatarOptionChip(
+                        selected: selectedIcon == 'initials',
+                        onTap: saving
+                            ? null
+                            : () => setDialogState(
+                                () => selectedIcon = 'initials',
+                              ),
+                        child: Text(
+                          initials.isEmpty ? 'AB' : initials,
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.bold,
+                            color: MyApp.inkDark,
+                          ),
+                        ),
+                      ),
+                      ..._avatarIcons.entries.map((entry) {
+                        return _AvatarOptionChip(
+                          selected: selectedIcon == entry.key,
+                          onTap: saving
+                              ? null
+                              : () => setDialogState(
+                                  () => selectedIcon = entry.key,
+                                ),
+                          child: Icon(
+                            entry.value,
+                            size: 20,
+                            color: MyApp.inkDark,
+                          ),
+                        );
+                      }),
+                    ],
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: saving
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MyApp.sageAccent,
+                  ),
+                  onPressed: saving ? null : saveAvatar,
+                  child: Text(saving ? 'Saving...' : 'Save'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+  }
 
   // Update the authenticated user's profile.
   Future<void> _saveProfile() async {
@@ -226,6 +460,283 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
+  Future<void> _showChangePasswordDialog() async {
+    if (_busy) return;
+
+    final user = ref.read(authServiceProvider).currentUser;
+    if (user == null || user.email == null || user.email!.isEmpty) {
+      return;
+    }
+
+    final currentPasswordController = TextEditingController();
+    final newPasswordController = TextEditingController();
+    final confirmPasswordController = TextEditingController();
+    final dialogFormKey = GlobalKey<FormState>();
+    bool submitting = false;
+    String? errorText;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: !submitting,
+      builder: (dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> submit() async {
+              if (submitting) return;
+              if (!dialogFormKey.currentState!.validate()) return;
+
+              setDialogState(() {
+                submitting = true;
+                errorText = null;
+              });
+
+              try {
+                final authService = ref.read(authServiceProvider);
+                await authService.reauthenticate(
+                  currentPasswordController.text,
+                );
+                await authService.updatePassword(
+                  newPasswordController.text,
+                );
+
+                if (!dialogContext.mounted) return;
+                Navigator.of(dialogContext).pop();
+
+                if (!mounted) return;
+                ScaffoldMessenger.of(this.context).showSnackBar(
+                  const SnackBar(
+                    content: Text('Password updated successfully.'),
+                  ),
+                );
+              } on FirebaseAuthException catch (e) {
+                setDialogState(() {
+                  submitting = false;
+                  errorText = e.code == 'wrong-password' ||
+                          e.code == 'invalid-credential'
+                      ? 'Current password is incorrect.'
+                      : 'Could not update password (${e.code}).';
+                });
+              } catch (_) {
+                setDialogState(() {
+                  submitting = false;
+                  errorText = 'Something went wrong. Please try again.';
+                });
+              }
+            }
+
+            return AlertDialog(
+              backgroundColor: MyApp.cardBg,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+              ),
+              title: const Text(
+                'Change password',
+                style: TextStyle(color: MyApp.inkDark),
+              ),
+              content: Form(
+                key: dialogFormKey,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    TextFormField(
+                      controller: currentPasswordController,
+                      obscureText: true,
+                      enabled: !submitting,
+                      textInputAction: TextInputAction.next,
+                      decoration: _fieldDecoration(
+                        labelText: 'Current password',
+                        prefixIcon: Icons.lock_outline,
+                      ),
+                      validator: (v) => (v == null || v.isEmpty)
+                          ? 'Enter current password'
+                          : null,
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: newPasswordController,
+                      obscureText: true,
+                      enabled: !submitting,
+                      textInputAction: TextInputAction.next,
+                      decoration: _fieldDecoration(
+                        labelText: 'New password',
+                        prefixIcon: Icons.password_outlined,
+                      ),
+                      validator: (v) {
+                        if (v == null || v.length < 6) {
+                          return 'At least 6 characters';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: confirmPasswordController,
+                      obscureText: true,
+                      enabled: !submitting,
+                      textInputAction: TextInputAction.done,
+                      onFieldSubmitted: (_) => submit(),
+                      decoration: _fieldDecoration(
+                        labelText: 'Confirm new password',
+                        prefixIcon: Icons.password_outlined,
+                      ),
+                      validator: (v) {
+                        if (v != newPasswordController.text) {
+                          return 'Passwords do not match';
+                        }
+                        return null;
+                      },
+                    ),
+                    if (errorText != null) ...[
+                      const SizedBox(height: 10),
+                      Text(
+                        errorText!,
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Colors.red,
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: submitting
+                      ? null
+                      : () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Cancel'),
+                ),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MyApp.sageAccent,
+                  ),
+                  onPressed: submitting ? null : submit,
+                  child: Text(submitting ? 'Updating...' : 'Update'),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    currentPasswordController.dispose();
+    newPasswordController.dispose();
+    confirmPasswordController.dispose();
+  }
+
+  Future<void> _deleteAccount() async {
+    if (_busy) return;
+
+    final user = ref.read(authServiceProvider).currentUser;
+    if (user == null) return;
+
+    final passwordController = TextEditingController();
+    bool confirmDelete = false;
+
+    final proceed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: MyApp.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Delete account',
+            style: TextStyle(color: MyApp.inkDark),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                'This permanently deletes your account and signs you out. '
+                'This action cannot be undone.',
+                style: TextStyle(color: MyApp.inkMuted),
+              ),
+              if (user.email != null && user.email!.isNotEmpty) ...[
+                const SizedBox(height: 14),
+                TextField(
+                  controller: passwordController,
+                  obscureText: true,
+                  decoration: _fieldDecoration(
+                    labelText: 'Current password',
+                    prefixIcon: Icons.lock_outline,
+                  ),
+                ),
+              ],
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.of(dialogContext).pop(false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              onPressed: () {
+                confirmDelete = true;
+                Navigator.of(dialogContext).pop(true);
+              },
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    final password = passwordController.text;
+    passwordController.dispose();
+
+    if (!mounted || proceed != true || !confirmDelete || _busy) return;
+
+    setState(() {
+      _loggingOut = true;
+    });
+
+    try {
+      final authService = ref.read(authServiceProvider);
+      final reminders = ref.read(reminderServiceProvider);
+
+      if (user.email != null && user.email!.isNotEmpty) {
+        await authService.reauthenticate(password);
+      }
+
+      await ref
+          .read(reminderSettingsProvider.notifier)
+          .stopWeatherAlertsForSession();
+      await reminders.cancel();
+      await reminders.updateWeeklyReminders({});
+
+      await authService.deleteAccount();
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      final msg = error.code == 'wrong-password' ||
+              error.code == 'invalid-credential'
+          ? 'Incorrect password. Account was not deleted.'
+          : 'Could not delete account (${error.code}).';
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(msg)),
+      );
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete account. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) {
+        setState(() {
+          _loggingOut = false;
+        });
+      }
+    }
+  }
+
   // Ask for confirmation before signing out.
   Future<void> _logout() async {
     if (_busy) return;
@@ -234,9 +745,17 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          title: const Text('Log out'),
+          backgroundColor: MyApp.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Log out',
+            style: TextStyle(color: MyApp.inkDark),
+          ),
           content: const Text(
             'Are you sure you want to log out of HouseDuties?',
+            style: TextStyle(color: MyApp.inkMuted),
           ),
           actions: [
             TextButton(
@@ -246,6 +765,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
               onPressed: () {
                 Navigator.pop(context, true);
               },
@@ -281,7 +803,8 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       await authService.logout();
     } catch (error, stackTrace) {
       if (mounted) {
-        ref.read(reminderSettingsProvider.notifier)
+        ref
+            .read(reminderSettingsProvider.notifier)
             .resumeWeatherAlertsForSession();
       }
 
@@ -306,6 +829,40 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     }
   }
 
+  InputDecoration _fieldDecoration({
+    required String labelText,
+    required IconData prefixIcon,
+    IconData? suffixIcon,
+    String? helperText,
+  }) {
+    return InputDecoration(
+      labelText: labelText,
+      helperText: helperText,
+      helperStyle: const TextStyle(color: MyApp.inkMuted),
+      prefixIcon: Icon(prefixIcon, color: MyApp.sageAccent),
+      suffixIcon: suffixIcon == null
+          ? null
+          : Icon(suffixIcon, color: MyApp.inkMuted),
+      filled: true,
+      fillColor: MyApp.creamBg,
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: MyApp.cardBorder),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(color: MyApp.cardBorder),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(14),
+        borderSide: const BorderSide(
+          color: MyApp.sageAccent,
+          width: 1.5,
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final authState = ref.watch(authStateProvider);
@@ -313,9 +870,6 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
     final user = authState.asData?.value ??
         ref.read(authServiceProvider).currentUser;
-
-    final theme = Theme.of(context);
-    final colors = theme.colorScheme;
 
     final name = user?.displayName?.trim() ?? '';
     final email = user?.email ?? '';
@@ -328,272 +882,501 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             .map((part) => part[0].toUpperCase())
             .join();
 
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 24, 20, 32),
-      children: [
-        Text(
-          'My Account',
-          style: theme.textTheme.headlineMedium?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Your personal space in HouseDuties',
-          style: TextStyle(color: colors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 28),
+    final avatar = _parseAvatar(user?.photoURL);
 
-        // ACCOUNT SUMMARY
-        Container(
-          padding: const EdgeInsets.all(22),
-          decoration: BoxDecoration(
-            color: colors.primaryContainer,
-            borderRadius: BorderRadius.circular(24),
+    return ColoredBox(
+      color: MyApp.creamBg,
+      child: ListView(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+        children: [
+          const Text(
+            'My Account',
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.bold,
+              color: MyApp.inkDark,
+            ),
           ),
-          child: Row(
-            children: [
-              CircleAvatar(
-                radius: 32,
-                backgroundColor: colors.primary,
-                foregroundColor: colors.onPrimary,
-                child: name.isEmpty
-                    ? const Icon(Icons.person_outline, size: 32)
-                    : Text(
-                        initials,
-                        style: const TextStyle(
-                          fontSize: 22,
-                          fontWeight: FontWeight.bold,
-                        ),
-                      ),
-              ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      name.isEmpty ? 'Welcome!' : name,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 5),
-                    Text(
-                      email,
-                      style: TextStyle(
-                        color: colors.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
+          const SizedBox(height: 6),
+          const Text(
+            'Your personal space in HouseDuties.',
+            style: TextStyle(
+              fontSize: 15,
+              color: MyApp.inkMuted,
+            ),
           ),
-        ),
+          const SizedBox(height: 18),
 
-        const SizedBox(height: 30),
-
-        // PERSONAL DETAILS
-        Text(
-          'Personal details',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 6),
-        Text(
-          'Update your personal information.',
-          style: TextStyle(color: colors.onSurfaceVariant),
-        ),
-        const SizedBox(height: 16),
-
-        Card(
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(22),
-            side: BorderSide(color: colors.outlineVariant),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.all(20),
-            child: Form(
-              key: _formKey,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
+          // ACCOUNT SUMMARY CARD
+          Card(
+            color: MyApp.cardBg,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: MyApp.cardBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Row(
                 children: [
-                  TextFormField(
-                    key: ValueKey('name-$name'),
-                    initialValue: name,
-                    enabled: !_busy,
-                    textCapitalization:
-                        TextCapitalization.words,
-                    decoration: const InputDecoration(
-                      labelText: 'Name',
-                      prefixIcon: Icon(Icons.person_outline),
-                      border: OutlineInputBorder(),
-                    ),
-                    validator: (value) {
-                      if (value == null ||
-                          value.trim().isEmpty) {
-                        return 'Enter your name';
-                      }
-
-                      return null;
-                    },
-                    onSaved: (value) {
-                      _name = value!.trim();
-                    },
-                  ),
-
-                  const SizedBox(height: 18),
-
-                  TextFormField(
-                    key: ValueKey('email-$email'),
-                    initialValue: email,
-                    readOnly: true,
-                    keyboardType: TextInputType.emailAddress,
-                    decoration: const InputDecoration(
-                      labelText: 'Email',
-                      prefixIcon: Icon(Icons.mail_outline),
-                      suffixIcon: Icon(Icons.lock_outline),
-                      border: OutlineInputBorder(),
-                      helperText: 'Your account email address',
-                    ),
-                  ),
-
-                  const SizedBox(height: 24),
-
-                  FilledButton.icon(
-                    onPressed: _busy ? null : _saveProfile,
-                    icon: _savingProfile
-                        ? const SizedBox(
-                            height: 18,
-                            width: 18,
-                            child: CircularProgressIndicator(
-                              strokeWidth: 2,
+                  GestureDetector(
+                    onTap: user == null
+                        ? null
+                        : () => _showAvatarPickerDialog(user, initials),
+                    child: Stack(
+                      children: [
+                        CircleAvatar(
+                          radius: 30,
+                          backgroundColor: avatar.color,
+                          foregroundColor: Colors.white,
+                          child: avatar.icon != null
+                              ? Icon(avatar.icon, size: 30)
+                              : name.isEmpty
+                                  ? const Icon(Icons.person_outline, size: 30)
+                                  : Text(
+                                      initials,
+                                      style: const TextStyle(
+                                        fontSize: 20,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                        ),
+                        Positioned(
+                          right: 0,
+                          bottom: 0,
+                          child: Container(
+                            padding: const EdgeInsets.all(4),
+                            decoration: BoxDecoration(
+                              color: MyApp.cardBg,
+                              shape: BoxShape.circle,
+                              border: Border.all(color: MyApp.cardBorder),
                             ),
-                          )
-                        : const Icon(Icons.save_outlined),
-                    label: Text(
-                      _savingProfile
-                          ? 'Saving...'
-                          : 'Save changes',
+                            child: const Icon(
+                              Icons.edit_outlined,
+                              size: 13,
+                              color: MyApp.inkDark,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    style: FilledButton.styleFrom(
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 16,
-                      ),
+                  ),
+                  const SizedBox(width: 16),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          name.isEmpty ? 'Welcome!' : name,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: MyApp.inkDark,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Text(
+                          email,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: MyApp.inkMuted,
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ],
               ),
             ),
           ),
-        ),
 
-        const SizedBox(height: 20),
+          const SizedBox(height: 24),
 
-        // NOTIFICATIONS - LAB 5
-        Text(
-          'Notifications',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        Card(
-          child: SwitchListTile.adaptive(
-            secondary: const Icon(
-              Icons.notifications_outlined,
-            ),
-            title: const Text('Daily reminders'),
-            subtitle: const Text(
-              'Every day at 8:00 AM',
-            ),
-            value: reminder.reminder,
-            onChanged: _busy
-                ? null
-                : _toggleReminder,
-          ),
-        ),
-
-        const SizedBox(height: 28),
-
-        Card(
-          child: SwitchListTile.adaptive(
-            secondary: const Icon(Icons.cloud_outlined),
-            title: const Text('Weather alerts'),
-            subtitle: const Text(
-              'Rain warnings for your home locations',
-            ),
-            value: reminder.weatherAlerts,
-            onChanged: _busy
-                ? null
-                : _toggleWeatherAlerts,
-          ),
-        ),
-
-        const SizedBox(height: 28),
-
-        // ACCOUNT SESSION
-        Text(
-          'Account',
-          style: theme.textTheme.titleLarge?.copyWith(
-            fontWeight: FontWeight.bold,
-          ),
-        ),
-        const SizedBox(height: 12),
-
-        OutlinedButton.icon(
-          onPressed: _busy ? null : _logout,
-          icon: _loggingOut
-              ? const SizedBox(
-                  height: 18,
-                  width: 18,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                  ),
-                )
-              : const Icon(Icons.logout),
-          label: Text(
-            _loggingOut
-                ? 'Logging out...'
-                : 'Log out',
-          ),
-          style: OutlinedButton.styleFrom(
-            foregroundColor: colors.error,
-            side: BorderSide(color: colors.error),
-            padding: const EdgeInsets.symmetric(
-              vertical: 16,
+          // PERSONAL DETAILS
+          const Text(
+            'Personal details',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: MyApp.inkDark,
             ),
           ),
-        ),
-
-        const SizedBox(height: 20),
-
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Icon(
-              Icons.info_outline,
-              size: 18,
-              color: colors.onSurfaceVariant,
+          const SizedBox(height: 4),
+          const Text(
+            'Update your personal information.',
+            style: TextStyle(
+              fontSize: 14,
+              color: MyApp.inkMuted,
             ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: Text(
-                'Your account is managed through Firebase '
-                'Authentication. Your local data and preferences '
-                'are stored separately for each account.',
-                style: theme.textTheme.bodySmall?.copyWith(
-                  color: colors.onSurfaceVariant,
+          ),
+          const SizedBox(height: 12),
+
+          Card(
+            color: MyApp.cardBg,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: MyApp.cardBorder),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.all(20),
+              child: Form(
+                key: _formKey,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    TextFormField(
+                      key: ValueKey('name-$name'),
+                      initialValue: name,
+                      enabled: !_busy,
+                      textCapitalization:
+                          TextCapitalization.words,
+                      decoration: _fieldDecoration(
+                        labelText: 'Name',
+                        prefixIcon: Icons.person_outline,
+                      ),
+                      validator: (value) {
+                        if (value == null ||
+                            value.trim().isEmpty) {
+                          return 'Enter your name';
+                        }
+
+                        return null;
+                      },
+                      onSaved: (value) {
+                        _name = value!.trim();
+                      },
+                    ),
+
+                    const SizedBox(height: 16),
+
+                    TextFormField(
+                      key: ValueKey('email-$email'),
+                      initialValue: email,
+                      readOnly: true,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: _fieldDecoration(
+                        labelText: 'Email',
+                        prefixIcon: Icons.mail_outline,
+                        suffixIcon: Icons.lock_outline,
+                        helperText: 'Your account email address',
+                      ),
+                    ),
+
+                    const SizedBox(height: 20),
+
+                    FilledButton.icon(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: MyApp.sageAccent,
+                        foregroundColor: Colors.white,
+                        padding: const EdgeInsets.symmetric(
+                          vertical: 14,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: _busy ? null : _saveProfile,
+                      icon: _savingProfile
+                          ? const SizedBox(
+                              height: 18,
+                              width: 18,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                color: Colors.white,
+                              ),
+                            )
+                          : const Icon(Icons.save_outlined, size: 20),
+                      label: Text(
+                        _savingProfile
+                            ? 'Saving...'
+                            : 'Save changes',
+                        style: const TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-          ],
+          ),
+
+          const SizedBox(height: 24),
+
+          // NOTIFICATIONS - LAB 5
+          const Text(
+            'Notifications',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: MyApp.inkDark,
+            ),
+          ),
+          const SizedBox(height: 4),
+          const Text(
+            'Manage daily chore reminders and rain alerts.',
+            style: TextStyle(
+              fontSize: 14,
+              color: MyApp.inkMuted,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          Card(
+            color: MyApp.cardBg,
+            elevation: 0,
+            margin: EdgeInsets.zero,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+              side: const BorderSide(color: MyApp.cardBorder),
+            ),
+            child: Column(
+              children: [
+                SwitchListTile.adaptive(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 4,
+                  ),
+                  activeTrackColor: MyApp.sageAccent,
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEDE8DF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.notifications_outlined,
+                      size: 20,
+                      color: MyApp.sageAccent,
+                    ),
+                  ),
+                  title: const Text(
+                    'Daily reminders',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: MyApp.inkDark,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Every day at 8:00 AM',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: MyApp.inkMuted,
+                    ),
+                  ),
+                  value: reminder.reminder,
+                  onChanged: _busy
+                      ? null
+                      : _toggleReminder,
+                ),
+                const Divider(
+                  height: 1,
+                  indent: 16,
+                  endIndent: 16,
+                  color: MyApp.cardBorder,
+                ),
+                SwitchListTile.adaptive(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 18,
+                    vertical: 4,
+                  ),
+                  activeTrackColor: MyApp.sageAccent,
+                  secondary: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFEDE8DF),
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    child: const Icon(
+                      Icons.cloud_outlined,
+                      size: 20,
+                      color: MyApp.sageAccent,
+                    ),
+                  ),
+                  title: const Text(
+                    'Weather alerts',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                      color: MyApp.inkDark,
+                    ),
+                  ),
+                  subtitle: const Text(
+                    'Rain warnings for your home locations',
+                    style: TextStyle(
+                      fontSize: 13,
+                      color: MyApp.inkMuted,
+                    ),
+                  ),
+                  value: reminder.weatherAlerts,
+                  onChanged: _busy
+                      ? null
+                      : _toggleWeatherAlerts,
+                ),
+              ],
+            ),
+          ),
+
+          const SizedBox(height: 24),
+
+          // ACCOUNT & SECURITY
+          const Text(
+            'Account',
+            style: TextStyle(
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+              color: MyApp.inkDark,
+            ),
+          ),
+          const SizedBox(height: 12),
+
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _showChangePasswordDialog,
+            icon: const Icon(
+              Icons.key_outlined,
+              size: 20,
+              color: MyApp.sageAccent,
+            ),
+            label: const Text(
+              'Change password',
+              style: TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: MyApp.cardBg,
+              foregroundColor: MyApp.inkDark,
+              side: const BorderSide(color: MyApp.cardBorder),
+              padding: const EdgeInsets.symmetric(
+                vertical: 14,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 10),
+
+          OutlinedButton.icon(
+            onPressed: _busy ? null : _logout,
+            icon: _loggingOut
+                ? const SizedBox(
+                    height: 18,
+                    width: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.red,
+                    ),
+                  )
+                : const Icon(Icons.logout, size: 20),
+            label: Text(
+              _loggingOut
+                  ? 'Logging out...'
+                  : 'Log out',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: OutlinedButton.styleFrom(
+              backgroundColor: MyApp.cardBg,
+              foregroundColor: Colors.red,
+              side: const BorderSide(color: Colors.red),
+              padding: const EdgeInsets.symmetric(
+                vertical: 14,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+          ),
+
+          const SizedBox(height: 8),
+
+          TextButton.icon(
+            onPressed: _busy ? null : _deleteAccount,
+            icon: const Icon(Icons.delete_forever_outlined, size: 20),
+            label: const Text(
+              'Delete account permanently',
+              style: TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            style: TextButton.styleFrom(
+              foregroundColor: Colors.red,
+              padding: const EdgeInsets.symmetric(vertical: 12),
+            ),
+          ),
+
+          const SizedBox(height: 14),
+
+          const Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Icon(
+                Icons.info_outline,
+                size: 18,
+                color: MyApp.inkMuted,
+              ),
+              SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  'Your account is managed through Firebase '
+                  'Authentication. Your local data and preferences '
+                  'are stored separately for each account.',
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: MyApp.inkMuted,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _AvatarOptionChip extends StatelessWidget {
+  final bool selected;
+  final VoidCallback? onTap;
+  final Widget child;
+
+  const _AvatarOptionChip({
+    required this.selected,
+    required this.onTap,
+    required this.child,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(12),
+      onTap: onTap,
+      child: Container(
+        width: 42,
+        height: 42,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: selected ? const Color(0xFFDDF0E2) : MyApp.creamBg,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(
+            color: selected ? MyApp.sageAccent : MyApp.cardBorder,
+            width: selected ? 1.5 : 1,
+          ),
         ),
-      ],
+        child: child,
+      ),
     );
   }
 }

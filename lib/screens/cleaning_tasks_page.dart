@@ -1,9 +1,16 @@
 
-/*
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../main.dart';
 import '../providers.dart';
+
+enum _RoomMenuAction {
+  deleteTasks,
+  renameRoom,
+  deleteRoom,
+}
 
 class CleaningTasksPage extends ConsumerStatefulWidget {
   const CleaningTasksPage({super.key});
@@ -15,322 +22,6 @@ class CleaningTasksPage extends ConsumerStatefulWidget {
 
 class _CleaningTasksPageState
     extends ConsumerState<CleaningTasksPage> {
-
-  Future<void> addRoom() async {
-    final roomName = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (context) => const AddRoomPage(),
-      ),
-    );
-
-    if (!mounted || roomName == null || roomName.isEmpty) {
-      return;
-    }
-
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
-
-    if (activeGroup == null) {
-      return;
-    }
-
-    final added = ref
-        .read(cleaningTasksProvider.notifier)
-        .addRoom(activeGroup, roomName);
-
-    if (!added) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This room already exists.'),
-        ),
-      );
-    }
-  }
-
-  Future<void> addTask(String roomName) async {
-    String taskName = '';
-
-    final newTask = await showDialog<String>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text('Add task to $roomName'),
-          content: TextField(
-            autofocus: true,
-            decoration: const InputDecoration(
-              labelText: 'Task name',
-              hintText: 'e.g. Clean the fridge',
-            ),
-            onChanged: (value) {
-              taskName = value;
-            },
-            onSubmitted: (value) {
-              Navigator.pop(dialogContext, value.trim());
-            },
-          ),
-          actions: [
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-              },
-              child: const Text('Cancel'),
-            ),
-            FilledButton(
-              onPressed: () {
-                Navigator.pop(dialogContext, taskName.trim());
-              },
-              child: const Text('Add'),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (!mounted || newTask == null || newTask.isEmpty) {
-      return;
-    }
-
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
-
-    if (activeGroup == null) {
-      return;
-    }
-
-    ref.read(cleaningTasksProvider.notifier).addTask(
-          activeGroup,
-          roomName,
-          newTask,
-        );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final activeGroup =
-        ref.watch(homeGroupsProvider).activeGroup;
-
-    final cleaningTasks = ref.watch(cleaningTasksProvider);
-
-    if (activeGroup == null) {
-      return Scaffold(
-        appBar: AppBar(
-          title: const Text('Cleaning Tasks'),
-        ),
-        body: const Center(
-          child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Create or select a home group first.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
-            ),
-          ),
-        ),
-      );
-    }
-
-    final tasksByRoom =
-        cleaningTasks[activeGroup] ?? initialCleaningTasks();
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Cleaning Tasks'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          const Text(
-            'Tasks by room',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.bold,
-            ),
-          ),
-          const SizedBox(height: 8),
-          const Text(
-            'Check off tasks when they are completed.',
-          ),
-          const SizedBox(height: 16),
-
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              onPressed: addRoom,
-              icon: const Icon(Icons.add),
-              label: const Text('Add Room'),
-            ),
-          ),
-
-          const SizedBox(height: 16),
-
-          for (final room in tasksByRoom.entries)
-            Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
-                      room.key,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  for (int index = 0;
-                      index < room.value.length;
-                      index++)
-                    CheckboxListTile(
-                      title: Text(room.value[index].name),
-                      value: room.value[index].isCompleted,
-                      onChanged: (bool? value) {
-                        ref
-                            .read(cleaningTasksProvider.notifier)
-                            .setTaskCompleted(
-                              activeGroup,
-                              room.key,
-                              index,
-                              value ?? false,
-                            );
-                      },
-                    ),
-
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        addTask(room.key);
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Task'),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-        ],
-      ),
-    );
-  }
-}
-
-class AddRoomPage extends StatefulWidget {
-  const AddRoomPage({super.key});
-
-  @override
-  State<AddRoomPage> createState() => _AddRoomPageState();
-}
-
-class _AddRoomPageState extends State<AddRoomPage> {
-  final TextEditingController _roomController =
-      TextEditingController();
-
-  void _saveRoom() {
-    final roomName = _roomController.text.trim();
-
-    if (roomName.isEmpty) {
-      return;
-    }
-
-    Navigator.of(context).pop(roomName);
-  }
-
-  @override
-  void dispose() {
-    _roomController.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Add Room'),
-      ),
-      body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Enter the name of the new room.',
-              style: TextStyle(fontSize: 18),
-            ),
-            const SizedBox(height: 16),
-
-            TextField(
-              controller: _roomController,
-              autofocus: true,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Room name',
-                hintText: 'e.g. Bedroom',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (_) {
-                _saveRoom();
-              },
-            ),
-
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _saveRoom,
-              child: const Text('Save Room'),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-*/
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
-
-import '../providers.dart';
-
-class CleaningTasksPage extends ConsumerStatefulWidget {
-  const CleaningTasksPage({super.key});
-
-  @override
-  ConsumerState<CleaningTasksPage> createState() =>
-      _CleaningTasksPageState();
-}
-
-class _CleaningTasksPageState
-    extends ConsumerState<CleaningTasksPage> {
-
   Future<void> addRoom() async {
     final roomName = await Navigator.of(context).push<String>(
       MaterialPageRoute(
@@ -371,7 +62,14 @@ class _CleaningTasksPageState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          title: Text('Add task to $roomName'),
+          backgroundColor: MyApp.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: Text(
+            'Add task to $roomName',
+            style: const TextStyle(color: MyApp.inkDark),
+          ),
           content: TextField(
             autofocus: true,
             decoration: const InputDecoration(
@@ -393,6 +91,9 @@ class _CleaningTasksPageState
               child: const Text('Cancel'),
             ),
             FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: MyApp.sageAccent,
+              ),
               onPressed: () {
                 Navigator.pop(dialogContext, taskName.trim());
               },
@@ -421,6 +122,194 @@ class _CleaningTasksPageState
         );
   }
 
+  Future<void> _manageTasksModal(
+    HomeGroup activeGroup,
+    String roomName,
+  ) async {
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: MyApp.cardBg,
+      showDragHandle: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetContext) {
+        return Consumer(
+          builder: (context, sheetRef, _) {
+            final latestGroup =
+                sheetRef.watch(homeGroupsProvider).activeGroup ??
+                    activeGroup;
+            final roomsMap = sheetRef
+                    .watch(cleaningTasksProvider)[latestGroup] ??
+                initialCleaningTasks();
+            final tasks = roomsMap[roomName] ?? const <CleaningTask>[];
+
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Delete tasks — $roomName',
+                      style: const TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: MyApp.inkDark,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    const Text(
+                      'Tap the trash icon to remove a task from this room.',
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: MyApp.inkMuted,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (tasks.isEmpty)
+                      const Padding(
+                        padding: EdgeInsets.symmetric(vertical: 20),
+                        child: Text(
+                          'No tasks in this room yet.',
+                          style: TextStyle(color: MyApp.inkMuted),
+                        ),
+                      )
+                    else
+                      Flexible(
+                        child: ListView.separated(
+                          shrinkWrap: true,
+                          itemCount: tasks.length,
+                          separatorBuilder: (_, __) => const Divider(
+                            height: 1,
+                            color: MyApp.cardBorder,
+                          ),
+                          itemBuilder: (context, index) {
+                            final task = tasks[index];
+                            return ListTile(
+                              contentPadding: EdgeInsets.zero,
+                              title: Text(
+                                task.name,
+                                style: TextStyle(
+                                  color: task.isCompleted
+                                      ? MyApp.inkMuted
+                                      : MyApp.inkDark,
+                                  decoration: task.isCompleted
+                                      ? TextDecoration.lineThrough
+                                      : null,
+                                ),
+                              ),
+                              trailing: IconButton(
+                                tooltip: 'Delete task',
+                                icon: const Icon(
+                                  Icons.delete_outline,
+                                  color: Colors.red,
+                                ),
+                                onPressed: () {
+                                  sheetRef
+                                      .read(
+                                        cleaningTasksProvider
+                                            .notifier,
+                                      )
+                                      .deleteTask(
+                                        latestGroup,
+                                        roomName,
+                                        index,
+                                      );
+                                },
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<void> _renameRoomDialog(
+    HomeGroup activeGroup,
+    String currentRoomName,
+  ) async {
+    final newName = await showDialog<String>(
+      context: context,
+      builder: (dialogContext) {
+        return _RenameRoomDialog(initialName: currentRoomName);
+      },
+    );
+
+    if (!mounted ||
+        newName == null ||
+        newName.isEmpty ||
+        newName == currentRoomName) {
+      return;
+    }
+
+    final renamed = await ref
+        .read(cleaningTasksProvider.notifier)
+        .renameRoom(activeGroup, currentRoomName, newName);
+
+    if (!mounted) return;
+
+    if (!renamed) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not rename room (name already exists).'),
+        ),
+      );
+    }
+  }
+
+  Future<void> _confirmDeleteRoom(
+    HomeGroup activeGroup,
+    String roomName,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: MyApp.cardBg,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          title: const Text(
+            'Delete room',
+            style: TextStyle(color: MyApp.inkDark),
+          ),
+          content: Text(
+            'Remove "$roomName" and all its tasks?',
+            style: const TextStyle(color: MyApp.inkMuted),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(dialogContext, false),
+              child: const Text('Cancel'),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Colors.red,
+              ),
+              onPressed: () => Navigator.pop(dialogContext, true),
+              child: const Text('Delete'),
+            ),
+          ],
+        );
+      },
+    );
+
+    if (!mounted || confirmed != true) return;
+
+    await ref
+        .read(cleaningTasksProvider.notifier)
+        .deleteRoom(activeGroup, roomName);
+  }
+
   @override
   Widget build(BuildContext context) {
     final activeGroup =
@@ -430,105 +319,450 @@ class _CleaningTasksPageState
 
     if (activeGroup == null) {
       return Scaffold(
+        backgroundColor: MyApp.creamBg,
         appBar: AppBar(
-          title: const Text('Cleaning Tasks'),
+          backgroundColor: MyApp.creamBg,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: const Text(
+            'Cleaning Tasks',
+            style: TextStyle(
+              color: MyApp.inkDark,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
         ),
-        body: const Center(
+        body: Center(
           child: Padding(
-            padding: EdgeInsets.all(24),
-            child: Text(
-              'Create or select a home group first.',
-              textAlign: TextAlign.center,
-              style: TextStyle(fontSize: 18),
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              color: MyApp.cardBg,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: const BorderSide(color: MyApp.cardBorder),
+              ),
+              child: const Padding(
+                padding: EdgeInsets.all(24),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(
+                      Icons.cleaning_services_outlined,
+                      size: 44,
+                      color: MyApp.sageAccent,
+                    ),
+                    SizedBox(height: 12),
+                    Text(
+                      'No active home group',
+                      style: TextStyle(
+                        fontSize: 19,
+                        fontWeight: FontWeight.bold,
+                        color: MyApp.inkDark,
+                      ),
+                    ),
+                    SizedBox(height: 6),
+                    Text(
+                      'Create or select a home group first to organize cleaning tasks by room.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: MyApp.inkMuted,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             ),
           ),
         ),
       );
     }
 
-    final tasksByRoom =
+    final rawRooms =
         cleaningTasks[activeGroup] ?? initialCleaningTasks();
 
+    const preferredOrder = ['Kitchen', 'Bathroom', 'Living Room'];
+    final sortedKeys = rawRooms.keys.toList()
+      ..sort((a, b) {
+        final idxA = preferredOrder.indexOf(a);
+        final idxB = preferredOrder.indexOf(b);
+        if (idxA != -1 && idxB != -1) return idxA.compareTo(idxB);
+        if (idxA != -1) return -1;
+        if (idxB != -1) return 1;
+        return a.toLowerCase().compareTo(b.toLowerCase());
+      });
+
+    final tasksByRoom = <String, List<CleaningTask>>{
+      for (final key in sortedKeys) key: rawRooms[key]!,
+    };
+
     return Scaffold(
+      backgroundColor: MyApp.creamBg,
       appBar: AppBar(
-        title: const Text('Cleaning Tasks'),
+        backgroundColor: MyApp.creamBg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          'Cleaning Tasks',
+          style: TextStyle(
+            color: MyApp.inkDark,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       body: ListView(
-        padding: const EdgeInsets.all(16),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
           const Text(
             'Tasks by room',
             style: TextStyle(
-              fontSize: 24,
+              fontSize: 28,
               fontWeight: FontWeight.bold,
+              color: MyApp.inkDark,
             ),
           ),
-          const SizedBox(height: 8),
+          const SizedBox(height: 6),
           const Text(
             'Check off tasks when they are completed.',
+            style: TextStyle(
+              fontSize: 15,
+              color: MyApp.inkMuted,
+            ),
           ),
           const SizedBox(height: 16),
-
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
+              style: FilledButton.styleFrom(
+                backgroundColor: MyApp.sageAccent,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 12,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
               onPressed: addRoom,
-              icon: const Icon(Icons.add),
-              label: const Text('Add Room'),
+              icon: const Icon(Icons.add, size: 20),
+              label: const Text(
+                'Add Room',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
             ),
           ),
 
-          const SizedBox(height: 16),
+          const SizedBox(height: 18),
 
-          for (final room in tasksByRoom.entries)
-            Card(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Text(
+          for (final room in tasksByRoom.entries) ...[
+            _RoomCard(
+              roomName: room.key,
+              tasks: room.value,
+              onToggleTask: (index, value) {
+                ref
+                    .read(cleaningTasksProvider.notifier)
+                    .setTaskCompleted(
+                      activeGroup,
                       room.key,
-                      style: const TextStyle(
-                        fontSize: 20,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                  ),
-
-                  for (int index = 0;
-                      index < room.value.length;
-                      index++)
-                    CheckboxListTile(
-                      title: Text(room.value[index].name),
-                      value: room.value[index].isCompleted,
-                      onChanged: (bool? value) {
-                        ref
-                            .read(cleaningTasksProvider.notifier)
-                            .setTaskCompleted(
-                              activeGroup,
-                              room.key,
-                              index,
-                              value ?? false,
-                            );
-                      },
-                    ),
-
-                  Padding(
-                    padding: const EdgeInsets.all(8),
-                    child: TextButton.icon(
-                      onPressed: () {
-                        addTask(room.key);
-                      },
-                      icon: const Icon(Icons.add),
-                      label: const Text('Add Task'),
-                    ),
-                  ),
-                ],
-              ),
+                      index,
+                      value,
+                    );
+              },
+              onAddTask: () => addTask(room.key),
+              onMenuSelected: (action) {
+                switch (action) {
+                  case _RoomMenuAction.deleteTasks:
+                    _manageTasksModal(activeGroup, room.key);
+                  case _RoomMenuAction.renameRoom:
+                    _renameRoomDialog(activeGroup, room.key);
+                  case _RoomMenuAction.deleteRoom:
+                    _confirmDeleteRoom(activeGroup, room.key);
+                }
+              },
             ),
+            const SizedBox(height: 14),
+          ],
         ],
       ),
+    );
+  }
+}
+
+class _RoomCard extends StatelessWidget {
+  final String roomName;
+  final List<CleaningTask> tasks;
+  final void Function(int index, bool value) onToggleTask;
+  final VoidCallback onAddTask;
+  final void Function(_RoomMenuAction action) onMenuSelected;
+
+  const _RoomCard({
+    required this.roomName,
+    required this.tasks,
+    required this.onToggleTask,
+    required this.onAddTask,
+    required this.onMenuSelected,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final completedCount =
+        tasks.where((task) => task.isCompleted).length;
+    final allDone =
+        tasks.isNotEmpty && completedCount == tasks.length;
+
+    return Card(
+      color: MyApp.cardBg,
+      elevation: 0,
+      margin: EdgeInsets.zero,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+        side: const BorderSide(color: MyApp.cardBorder),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(18, 14, 8, 8),
+            child: Row(
+              children: [
+                Expanded(
+                  child: Row(
+                    children: [
+                      Flexible(
+                        child: Text(
+                          roomName,
+                          style: const TextStyle(
+                            fontSize: 20,
+                            fontWeight: FontWeight.bold,
+                            color: MyApp.inkDark,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        decoration: BoxDecoration(
+                          color: allDone
+                              ? const Color(0xFFDDF0E2)
+                              : const Color(0xFFEDE8DF),
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Text(
+                          tasks.isEmpty
+                              ? 'Empty'
+                              : '$completedCount/${tasks.length}',
+                          style: TextStyle(
+                            fontSize: 12,
+                            fontWeight: FontWeight.w600,
+                            color: allDone
+                                ? const Color(0xFF3E7A4D)
+                                : MyApp.inkMuted,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                PopupMenuButton<_RoomMenuAction>(
+                  icon: const Icon(
+                    Icons.more_vert,
+                    color: MyApp.inkMuted,
+                  ),
+                  color: MyApp.cardBg,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                    side: const BorderSide(color: MyApp.cardBorder),
+                  ),
+                  onSelected: onMenuSelected,
+                  itemBuilder: (context) => const [
+                    PopupMenuItem(
+                      value: _RoomMenuAction.deleteTasks,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.playlist_remove_outlined,
+                            size: 20,
+                            color: MyApp.inkDark,
+                          ),
+                          SizedBox(width: 10),
+                          Text('Delete tasks'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _RoomMenuAction.renameRoom,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.edit_outlined,
+                            size: 20,
+                            color: MyApp.inkDark,
+                          ),
+                          SizedBox(width: 10),
+                          Text('Rename room'),
+                        ],
+                      ),
+                    ),
+                    PopupMenuItem(
+                      value: _RoomMenuAction.deleteRoom,
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.delete_outline,
+                            size: 20,
+                            color: Colors.red,
+                          ),
+                          SizedBox(width: 10),
+                          Text(
+                            'Delete room',
+                            style: TextStyle(color: Colors.red),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+
+          if (tasks.isEmpty)
+            const Padding(
+              padding: EdgeInsets.fromLTRB(18, 4, 18, 10),
+              child: Text(
+                'No tasks yet. Tap "Add Task" below to create one.',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: MyApp.inkMuted,
+                ),
+              ),
+            )
+          else
+            for (int index = 0; index < tasks.length; index++)
+              CheckboxListTile(
+                controlAffinity: ListTileControlAffinity.leading,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 10),
+                activeColor: MyApp.sageAccent,
+                checkboxShape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(5),
+                ),
+                title: Text(
+                  tasks[index].name,
+                  strutStyle: const StrutStyle(
+                    fontSize: 16,
+                    height: 1.3,
+                    forceStrutHeight: true,
+                  ),
+                  style: TextStyle(
+                    fontSize: 16,
+                    height: 1.3,
+                    color: tasks[index].isCompleted
+                        ? MyApp.inkMuted
+                        : MyApp.inkDark,
+                    decoration: tasks[index].isCompleted
+                        ? TextDecoration.lineThrough
+                        : null,
+                    decorationColor: MyApp.inkMuted,
+                  ),
+                ),
+                value: tasks[index].isCompleted,
+                onChanged: (bool? value) {
+                  onToggleTask(index, value ?? false);
+                },
+              ),
+
+          const Divider(
+            height: 1,
+            indent: 16,
+            endIndent: 16,
+            color: MyApp.cardBorder,
+          ),
+
+          Padding(
+            padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
+            child: TextButton.icon(
+              style: TextButton.styleFrom(
+                foregroundColor: MyApp.sageAccent,
+              ),
+              onPressed: onAddTask,
+              icon: const Icon(Icons.add, size: 19),
+              label: const Text(
+                'Add Task',
+                style: TextStyle(fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _RenameRoomDialog extends StatefulWidget {
+  final String initialName;
+
+  const _RenameRoomDialog({required this.initialName});
+
+  @override
+  State<_RenameRoomDialog> createState() => _RenameRoomDialogState();
+}
+
+class _RenameRoomDialogState extends State<_RenameRoomDialog> {
+  late final TextEditingController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = TextEditingController(text: widget.initialName);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: MyApp.cardBg,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      title: const Text(
+        'Rename room',
+        style: TextStyle(color: MyApp.inkDark),
+      ),
+      content: TextField(
+        controller: _controller,
+        autofocus: true,
+        decoration: const InputDecoration(
+          labelText: 'New room name',
+        ),
+        onSubmitted: (value) {
+          Navigator.pop(context, value.trim());
+        },
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          style: FilledButton.styleFrom(
+            backgroundColor: MyApp.sageAccent,
+          ),
+          onPressed: () =>
+              Navigator.pop(context, _controller.text.trim()),
+          child: const Text('Save'),
+        ),
+      ],
     );
   }
 }
@@ -563,43 +797,95 @@ class _AddRoomPageState extends State<AddRoomPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: MyApp.creamBg,
       appBar: AppBar(
-        title: const Text('Add Room'),
+        backgroundColor: MyApp.creamBg,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        title: const Text(
+          'Add Room',
+          style: TextStyle(
+            color: MyApp.inkDark,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
       ),
       body: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            const Text(
-              'Enter the name of the new room.',
-              style: TextStyle(fontSize: 18),
+        padding: const EdgeInsets.all(20),
+        child: Card(
+          color: MyApp.cardBg,
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+            side: const BorderSide(color: MyApp.cardBorder),
+          ),
+          child: Padding(
+            padding: const EdgeInsets.all(20),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                const Text(
+                  'Enter the name of the new room.',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w600,
+                    color: MyApp.inkDark,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                TextField(
+                  controller: _roomController,
+                  autofocus: true,
+                  textInputAction: TextInputAction.done,
+                  decoration: InputDecoration(
+                    labelText: 'Room name',
+                    hintText: 'e.g. Bedroom',
+                    filled: true,
+                    fillColor: MyApp.creamBg,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide:
+                          const BorderSide(color: MyApp.cardBorder),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide:
+                          const BorderSide(color: MyApp.cardBorder),
+                    ),
+                  ),
+                  onSubmitted: (_) {
+                    _saveRoom();
+                  },
+                ),
+                const SizedBox(height: 20),
+                FilledButton(
+                  style: FilledButton.styleFrom(
+                    backgroundColor: MyApp.sageAccent,
+                    foregroundColor: Colors.white,
+                    padding: const EdgeInsets.symmetric(vertical: 14),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                  ),
+                  onPressed: _saveRoom,
+                  child: const Text(
+                    'Save Room',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
             ),
-            const SizedBox(height: 16),
-
-            TextField(
-              controller: _roomController,
-              autofocus: true,
-              textInputAction: TextInputAction.done,
-              decoration: const InputDecoration(
-                labelText: 'Room name',
-                hintText: 'e.g. Bedroom',
-                border: OutlineInputBorder(),
-              ),
-              onSubmitted: (_) {
-                _saveRoom();
-              },
-            ),
-
-            const SizedBox(height: 24),
-
-            FilledButton(
-              onPressed: _saveRoom,
-              child: const Text('Save Room'),
-            ),
-          ],
+          ),
         ),
       ),
     );
   }
 }
+
+
+
+

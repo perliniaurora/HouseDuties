@@ -64,4 +64,49 @@ class AuthService {
   Future<void> logout() async {
     await _auth.signOut();
   }
+
+
+Future<void> reauthenticate(String currentPassword) async {
+    final user = currentUser;
+    if (user == null || user.email == null || user.email!.isEmpty) {
+      throw StateError('No authenticated user with email.');
+    }
+
+    final credential = EmailAuthProvider.credential(
+      email: user.email!,
+      password: currentPassword,
+    );
+
+    await user.reauthenticateWithCredential(credential);
+  }
+
+  Future<void> updatePassword(String newPassword) async {
+    final user = currentUser;
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    await user.updatePassword(newPassword);
+  }
+
+  Future<void> deleteAccount() async {
+    final user = currentUser;
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    await user.delete();
+  }
+
+
+Future<void> updateAvatar(String? avatarCode) async {
+    final user = currentUser;
+    if (user == null) {
+      throw StateError('No authenticated user.');
+    }
+
+    await user.updatePhotoURL(avatarCode);
+    await user.reload();
+  }
+
 }
