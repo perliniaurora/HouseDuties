@@ -1,5 +1,3 @@
-
-
 /*
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -372,11 +370,17 @@ class GroupSyncService {
   // --- GRUPPI E MEMBRI ---
 
   Stream<List<HomeGroup>> watchGroupsForUser(String uid) {
+    final knownGroupIds = <String>{};
+
     return _groupsCol
         .where('memberUids', arrayContains: uid)
-        .snapshots()
+        .snapshots(includeMetadataChanges: true)
         .map((snapshot) {
-      return snapshot.docs.map((doc) {
+      final groups = snapshot.docs
+          .where((doc) =>
+              !doc.metadata.hasPendingWrites ||
+              knownGroupIds.contains(doc.id))
+          .map((doc) {
         final data = doc.data();
         return HomeGroup(
           id: doc.id,
@@ -384,6 +388,12 @@ class GroupSyncService {
           location: data['location'] as String? ?? '',
         );
       }).toList();
+
+      knownGroupIds
+        ..clear()
+        ..addAll(groups.map((group) => group.id));
+
+      return groups;
     });
   }
 
