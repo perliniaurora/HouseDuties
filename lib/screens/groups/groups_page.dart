@@ -7,10 +7,10 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../main.dart';
-import '../providers.dart';
+import '../../app/app_theme.dart';
+import '../../providers.dart';
 
-export '../providers.dart' show HomeGroup;
+export '../../providers.dart' show HomeGroup;
 
 class GroupsPage extends ConsumerStatefulWidget {
   final ValueChanged<HomeGroup>? onGroupSelected;
@@ -101,19 +101,19 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
       labelText: labelText,
       hintText: hintText,
       filled: true,
-      fillColor: MyApp.creamBg,
+      fillColor: AppTheme.creamBg,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: MyApp.cardBorder),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: MyApp.cardBorder),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(
-          color: MyApp.sageAccent,
+          color: AppTheme.sageAccent,
           width: 1.5,
         ),
       ),
@@ -165,18 +165,18 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Delete group',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: Text(
             'Delete "${group.name}"? This will remove shared access '
             'and all group data.',
-            style: const TextStyle(color: MyApp.inkMuted),
+            style: const TextStyle(color: AppTheme.inkMuted),
           ),
           actions: [
             TextButton(
@@ -227,18 +227,18 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Remove roommate',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: Text(
             'Remove ${member.displayName} from ${group.name} '
             'and revoke access to this group?',
-            style: const TextStyle(color: MyApp.inkMuted),
+            style: const TextStyle(color: AppTheme.inkMuted),
           ),
           actions: [
             TextButton(
@@ -298,13 +298,13 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'New Home Group',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -335,7 +335,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                   Icon(
                     Icons.verified_user_outlined,
                     size: 16,
-                    color: MyApp.sageAccent,
+                    color: AppTheme.sageAccent,
                   ),
                   SizedBox(width: 6),
                   Expanded(
@@ -343,7 +343,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                       'You will enter this group automatically as its creator.',
                       style: TextStyle(
                         fontSize: 12,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ),
@@ -360,7 +360,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: MyApp.sageAccent,
+                backgroundColor: AppTheme.sageAccent,
               ),
               onPressed: addGroup,
               child: const Text('Create & Enter'),
@@ -378,13 +378,13 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Join Home Group',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: TextField(
             controller: _joinGroupIdController,
@@ -405,7 +405,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: MyApp.sageAccent,
+                backgroundColor: AppTheme.sageAccent,
               ),
               onPressed: joinExistingGroup,
               child: const Text('Join'),
@@ -434,7 +434,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
     final selectedGroup = groupsState.activeGroup;
 
     return ColoredBox(
-      color: MyApp.creamBg,
+      color: AppTheme.creamBg,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
@@ -443,7 +443,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 6),
@@ -451,7 +451,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
             'Create a home or join one using an invite ID.',
             style: TextStyle(
               fontSize: 15,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 14),
@@ -462,7 +462,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
             children: [
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: MyApp.sageAccent,
+                  backgroundColor: AppTheme.sageAccent,
                   foregroundColor: Colors.white,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
@@ -481,9 +481,9 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: MyApp.cardBg,
-                  foregroundColor: MyApp.inkDark,
-                  side: const BorderSide(color: MyApp.cardBorder),
+                  backgroundColor: AppTheme.cardBg,
+                  foregroundColor: AppTheme.inkDark,
+                  side: const BorderSide(color: AppTheme.cardBorder),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -496,7 +496,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                 icon: const Icon(
                   Icons.link,
                   size: 20,
-                  color: MyApp.sageAccent,
+                  color: AppTheme.sageAccent,
                 ),
                 label: const Text(
                   'Join with ID',
@@ -510,12 +510,12 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
 
           if (groups.isEmpty)
             Card(
-              color: MyApp.cardBg,
+              color: AppTheme.cardBg,
               elevation: 0,
               margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: MyApp.cardBorder),
+                side: const BorderSide(color: AppTheme.cardBorder),
               ),
               child: const Padding(
                 padding: EdgeInsets.all(24),
@@ -524,7 +524,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                     Icon(
                       Icons.add_home_outlined,
                       size: 44,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -532,7 +532,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -541,7 +541,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ],
@@ -557,15 +557,15 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                     membersMap[group.id] ?? const <GroupMember>[];
 
                 return Card(
-                  color: MyApp.cardBg,
+                  color: AppTheme.cardBg,
                   elevation: 0,
                   margin: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                     side: BorderSide(
                       color: isSelected
-                          ? MyApp.sageAccent
-                          : MyApp.cardBorder,
+                          ? AppTheme.sageAccent
+                          : AppTheme.cardBorder,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -595,7 +595,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                 child: const Icon(
                                   Icons.home_outlined,
                                   size: 22,
-                                  color: MyApp.sageAccent,
+                                  color: AppTheme.sageAccent,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -609,7 +609,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                       style: const TextStyle(
                                         fontSize: 19,
                                         fontWeight: FontWeight.bold,
-                                        color: MyApp.inkDark,
+                                        color: AppTheme.inkDark,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
@@ -618,7 +618,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                         const Icon(
                                           Icons.location_on_outlined,
                                           size: 14,
-                                          color: MyApp.inkMuted,
+                                          color: AppTheme.inkMuted,
                                         ),
                                         const SizedBox(width: 3),
                                         Flexible(
@@ -627,7 +627,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                             overflow: TextOverflow.ellipsis,
                                             style: const TextStyle(
                                               fontSize: 13,
-                                              color: MyApp.inkMuted,
+                                              color: AppTheme.inkMuted,
                                             ),
                                           ),
                                         ),
@@ -682,22 +682,22 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: MyApp.inkDark,
+                                      color: AppTheme.inkDark,
                                     ),
                                   ),
                                 ),
                               PopupMenuButton<String>(
-                                color: MyApp.cardBg,
+                                color: AppTheme.cardBg,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
                                   side: const BorderSide(
-                                    color: MyApp.cardBorder,
+                                    color: AppTheme.cardBorder,
                                   ),
                                 ),
                                 icon: const Icon(
                                   Icons.more_vert,
                                   size: 20,
-                                  color: MyApp.inkMuted,
+                                  color: AppTheme.inkMuted,
                                 ),
                                 onSelected: (value) {
                                   if (value == 'edit') {
@@ -714,13 +714,13 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                         Icon(
                                           Icons.edit_outlined,
                                           size: 18,
-                                          color: MyApp.sageAccent,
+                                          color: AppTheme.sageAccent,
                                         ),
                                         SizedBox(width: 10),
                                         Text(
                                           'Edit group',
                                           style: TextStyle(
-                                            color: MyApp.inkDark,
+                                            color: AppTheme.inkDark,
                                           ),
                                         ),
                                       ],
@@ -761,16 +761,16 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: MyApp.creamBg,
+                            color: AppTheme.creamBg,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: MyApp.cardBorder),
+                            border: Border.all(color: AppTheme.cardBorder),
                           ),
                           child: Row(
                             children: [
                               const Icon(
                                 Icons.key_outlined,
                                 size: 15,
-                                color: MyApp.sageAccent,
+                                color: AppTheme.sageAccent,
                               ),
                               const SizedBox(width: 6),
                               Expanded(
@@ -779,7 +779,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                   overflow: TextOverflow.ellipsis,
                                   style: const TextStyle(
                                     fontSize: 12,
-                                    color: MyApp.inkMuted,
+                                    color: AppTheme.inkMuted,
                                   ),
                                 ),
                               ),
@@ -790,7 +790,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                 icon: const Icon(
                                   Icons.copy,
                                   size: 16,
-                                  color: MyApp.sageAccent,
+                                  color: AppTheme.sageAccent,
                                 ),
                                 onPressed: () {
                                   Clipboard.setData(
@@ -814,7 +814,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                         height: 1,
                         indent: 16,
                         endIndent: 16,
-                        color: MyApp.cardBorder,
+                        color: AppTheme.cardBorder,
                       ),
 
                       Padding(
@@ -824,7 +824,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: MyApp.inkMuted,
+                            color: AppTheme.inkMuted,
                           ),
                         ),
                       ),
@@ -836,7 +836,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                             'You are in this group. Share the Invite ID so others can join.',
                             style: TextStyle(
                               fontSize: 14,
-                              color: MyApp.inkMuted,
+                              color: AppTheme.inkMuted,
                             ),
                           ),
                         )
@@ -853,7 +853,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                   ? Icons.verified_user_outlined
                                   : Icons.person_outline,
                               size: 20,
-                              color: MyApp.sageAccent,
+                              color: AppTheme.sageAccent,
                             ),
                             title: Row(
                               children: [
@@ -864,7 +864,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                     style: const TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
-                                      color: MyApp.inkDark,
+                                      color: AppTheme.inkDark,
                                     ),
                                   ),
                                 ),
@@ -884,7 +884,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: MyApp.inkMuted,
+                                        color: AppTheme.inkMuted,
                                       ),
                                     ),
                                   ),
@@ -910,7 +910,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                         height: 1,
                         indent: 16,
                         endIndent: 16,
-                        color: MyApp.cardBorder,
+                        color: AppTheme.cardBorder,
                       ),
 
                       // INFO NOTE REPLACING "ADD ROOMMATE"
@@ -922,7 +922,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                             const Icon(
                               Icons.info_outline,
                               size: 16,
-                              color: MyApp.sageAccent,
+                              color: AppTheme.sageAccent,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -932,7 +932,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> {
                                     : 'Roommates join using the Invite ID above. Tap this card to enter directly without an invite.',
                                 style: const TextStyle(
                                   fontSize: 12.5,
-                                  color: MyApp.inkMuted,
+                                  color: AppTheme.inkMuted,
                                 ),
                               ),
                             ),
@@ -992,13 +992,13 @@ class _EditGroupDialogState extends State<_EditGroupDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: MyApp.cardBg,
+      backgroundColor: AppTheme.cardBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
       title: const Text(
         'Edit group',
-        style: TextStyle(color: MyApp.inkDark),
+        style: TextStyle(color: AppTheme.inkDark),
       ),
       content: Form(
         key: _formKey,
@@ -1038,7 +1038,7 @@ class _EditGroupDialogState extends State<_EditGroupDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: MyApp.sageAccent,
+            backgroundColor: AppTheme.sageAccent,
           ),
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;

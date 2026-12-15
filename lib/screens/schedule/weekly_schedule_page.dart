@@ -7,8 +7,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../main.dart';
-import '../providers.dart';
+import '../../app/app_theme.dart';
+import '../../providers.dart';
 
 enum _DayMenuAction {
   editShifts,
@@ -191,7 +191,7 @@ class _WeeklySchedulePageState
   }) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MyApp.cardBg,
+      backgroundColor: AppTheme.cardBg,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -221,7 +221,7 @@ class _WeeklySchedulePageState
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -231,7 +231,7 @@ class _WeeklySchedulePageState
                           : 'Tap the edit icon to modify a shift.',
                       style: const TextStyle(
                         fontSize: 13,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -240,7 +240,7 @@ class _WeeklySchedulePageState
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Text(
                           'No shifts scheduled for this day.',
-                          style: TextStyle(color: MyApp.inkMuted),
+                          style: TextStyle(color: AppTheme.inkMuted),
                         ),
                       )
                     else
@@ -250,7 +250,7 @@ class _WeeklySchedulePageState
                           itemCount: shifts.length,
                           separatorBuilder: (_, __) => const Divider(
                             height: 1,
-                            color: MyApp.cardBorder,
+                            color: AppTheme.cardBorder,
                           ),
                           itemBuilder: (context, index) {
                             final shift = shifts[index];
@@ -260,8 +260,8 @@ class _WeeklySchedulePageState
                                 shift.task,
                                 style: TextStyle(
                                   color: shift.isCompleted
-                                      ? MyApp.inkMuted
-                                      : MyApp.inkDark,
+                                      ? AppTheme.inkMuted
+                                      : AppTheme.inkDark,
                                   decoration: shift.isCompleted
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -271,7 +271,7 @@ class _WeeklySchedulePageState
                                 '${shift.room} • ${shift.assignedTo}',
                                 style: const TextStyle(
                                   fontSize: 12,
-                                  color: MyApp.inkMuted,
+                                  color: AppTheme.inkMuted,
                                 ),
                               ),
                               trailing: IconButton(
@@ -284,7 +284,7 @@ class _WeeklySchedulePageState
                                       : Icons.edit_outlined,
                                   color: deleteMode
                                       ? Colors.red
-                                      : MyApp.sageAccent,
+                                      : AppTheme.sageAccent,
                                 ),
                                 onPressed: () async {
                                   if (deleteMode) {
@@ -328,15 +328,15 @@ class _WeeklySchedulePageState
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         appBar: AppBar(
-          backgroundColor: MyApp.creamBg,
+          backgroundColor: AppTheme.creamBg,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: const Text(
             'Weekly Schedule',
             style: TextStyle(
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -345,11 +345,11 @@ class _WeeklySchedulePageState
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: MyApp.cardBg,
+              color: AppTheme.cardBg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: MyApp.cardBorder),
+                side: const BorderSide(color: AppTheme.cardBorder),
               ),
               child: const Padding(
                 padding: EdgeInsets.all(24),
@@ -359,7 +359,7 @@ class _WeeklySchedulePageState
                     Icon(
                       Icons.calendar_month_outlined,
                       size: 44,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -367,7 +367,7 @@ class _WeeklySchedulePageState
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -376,7 +376,7 @@ class _WeeklySchedulePageState
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ],
@@ -396,15 +396,15 @@ class _WeeklySchedulePageState
         _showAllWeek ? _weekdays : <String>[_selectedDay];
 
     return Scaffold(
-      backgroundColor: MyApp.creamBg,
+      backgroundColor: AppTheme.creamBg,
       appBar: AppBar(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
           'Weekly Schedule',
           style: TextStyle(
-            color: MyApp.inkDark,
+            color: AppTheme.inkDark,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -417,7 +417,7 @@ class _WeeklySchedulePageState
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 6),
@@ -425,7 +425,7 @@ class _WeeklySchedulePageState
             'Organize shifts across the week.',
             style: TextStyle(
               fontSize: 15,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 14),
@@ -436,18 +436,18 @@ class _WeeklySchedulePageState
               style: ButtonStyle(
                 backgroundColor: WidgetStateProperty.resolveWith((states) {
                   if (states.contains(WidgetState.selected)) {
-                    return MyApp.sageAccent;
+                    return AppTheme.sageAccent;
                   }
-                  return MyApp.cardBg;
+                  return AppTheme.cardBg;
                 }),
                 foregroundColor: WidgetStateProperty.resolveWith((states) {
                   if (states.contains(WidgetState.selected)) {
                     return Colors.white;
                   }
-                  return MyApp.inkDark;
+                  return AppTheme.inkDark;
                 }),
                 side: const WidgetStatePropertyAll(
-                  BorderSide(color: MyApp.cardBorder),
+                  BorderSide(color: AppTheme.cardBorder),
                 ),
                 shape: WidgetStatePropertyAll(
                   RoundedRectangleBorder(
@@ -490,12 +490,12 @@ class _WeeklySchedulePageState
 
           // STRIP SETTIMANALE (MON - SUN)
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(
@@ -599,7 +599,7 @@ class _WeekdayPill extends StatelessWidget {
     } else if (allDone) {
       dotColor = const Color(0xFF3E7A4D);
     } else {
-      dotColor = MyApp.sageAccent;
+      dotColor = AppTheme.sageAccent;
     }
 
     return Padding(
@@ -611,7 +611,7 @@ class _WeekdayPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: isSelected
-                ? MyApp.sageAccent
+                ? AppTheme.sageAccent
                 : isToday
                     ? const Color(0xFFEDE8DF)
                     : Colors.transparent,
@@ -629,7 +629,7 @@ class _WeekdayPill extends StatelessWidget {
                       : FontWeight.w500,
                   color: isSelected
                       ? Colors.white
-                      : MyApp.inkDark,
+                      : AppTheme.inkDark,
                 ),
               ),
               const SizedBox(height: 6),
@@ -674,12 +674,12 @@ class _DayScheduleCard extends StatelessWidget {
         shifts.isNotEmpty && completedCount == shifts.length;
 
     return Card(
-      color: MyApp.cardBg,
+      color: AppTheme.cardBg,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: MyApp.cardBorder),
+        side: const BorderSide(color: AppTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -697,7 +697,7 @@ class _DayScheduleCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         ),
                       ),
@@ -743,7 +743,7 @@ class _DayScheduleCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: allDone
                                 ? const Color(0xFF3E7A4D)
-                                : MyApp.inkMuted,
+                                : AppTheme.inkMuted,
                           ),
                         ),
                       ),
@@ -753,12 +753,12 @@ class _DayScheduleCard extends StatelessWidget {
                 PopupMenuButton<_DayMenuAction>(
                   icon: const Icon(
                     Icons.more_vert,
-                    color: MyApp.inkMuted,
+                    color: AppTheme.inkMuted,
                   ),
-                  color: MyApp.cardBg,
+                  color: AppTheme.cardBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: MyApp.cardBorder),
+                    side: const BorderSide(color: AppTheme.cardBorder),
                   ),
                   onSelected: onMenuSelected,
                   itemBuilder: (context) => const [
@@ -769,7 +769,7 @@ class _DayScheduleCard extends StatelessWidget {
                           Icon(
                             Icons.edit_outlined,
                             size: 20,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                           SizedBox(width: 10),
                           Text('Edit shifts'),
@@ -806,7 +806,7 @@ class _DayScheduleCard extends StatelessWidget {
                 'No shifts scheduled for this day.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: MyApp.inkMuted,
+                  color: AppTheme.inkMuted,
                 ),
               ),
             )
@@ -816,7 +816,7 @@ class _DayScheduleCard extends StatelessWidget {
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: MyApp.sageAccent,
+                activeColor: AppTheme.sageAccent,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
                 ),
@@ -832,19 +832,19 @@ class _DayScheduleCard extends StatelessWidget {
                     height: 1.3,
                     fontWeight: FontWeight.w500,
                     color: shifts[index].isCompleted
-                        ? MyApp.inkMuted
-                        : MyApp.inkDark,
+                        ? AppTheme.inkMuted
+                        : AppTheme.inkDark,
                     decoration: shifts[index].isCompleted
                         ? TextDecoration.lineThrough
                         : null,
-                    decorationColor: MyApp.inkMuted,
+                    decorationColor: AppTheme.inkMuted,
                   ),
                 ),
                 subtitle: Text(
                   '${shifts[index].room} • Assigned to: ${shifts[index].assignedTo}',
                   style: const TextStyle(
                     fontSize: 13,
-                    color: MyApp.inkMuted,
+                    color: AppTheme.inkMuted,
                   ),
                 ),
                 value: shifts[index].isCompleted,
@@ -857,14 +857,14 @@ class _DayScheduleCard extends StatelessWidget {
             height: 1,
             indent: 16,
             endIndent: 16,
-            color: MyApp.cardBorder,
+            color: AppTheme.cardBorder,
           ),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: MyApp.sageAccent,
+                foregroundColor: AppTheme.sageAccent,
               ),
               onPressed: onAddShift,
               icon: const Icon(Icons.add, size: 19),
@@ -1000,9 +1000,9 @@ class _AddShiftPageState extends State<AddShiftPage> {
     final isEditing = widget.initialShift != null;
 
     return Scaffold(
-      backgroundColor: MyApp.creamBg,
+      backgroundColor: AppTheme.creamBg,
       appBar: AppBar(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
@@ -1010,7 +1010,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
               ? 'Edit Shift - ${widget.day}'
               : 'Add Shift - ${widget.day}',
           style: const TextStyle(
-            color: MyApp.inkDark,
+            color: AppTheme.inkDark,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -1019,11 +1019,11 @@ class _AddShiftPageState extends State<AddShiftPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -1037,7 +1037,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                     style: const TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: MyApp.inkDark,
+                      color: AppTheme.inkDark,
                     ),
                   ),
 
@@ -1047,20 +1047,20 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   DropdownButtonFormField<int>(
                     initialValue: selectedTaskIndex,
                     isExpanded: true,
-                    dropdownColor: MyApp.cardBg,
+                    dropdownColor: AppTheme.cardBg,
                     decoration: InputDecoration(
                       labelText: 'Cleaning task',
                       filled: true,
-                      fillColor: MyApp.creamBg,
+                      fillColor: AppTheme.creamBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide:
-                            const BorderSide(color: MyApp.cardBorder),
+                            const BorderSide(color: AppTheme.cardBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide:
-                            const BorderSide(color: MyApp.cardBorder),
+                            const BorderSide(color: AppTheme.cardBorder),
                       ),
                     ),
                     hint: const Text('Select a task'),
@@ -1094,7 +1094,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                         'Add a task in Cleaning Tasks first.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: MyApp.inkMuted,
+                          color: AppTheme.inkMuted,
                         ),
                       ),
                     ),
@@ -1105,20 +1105,20 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   DropdownButtonFormField<String>(
                     initialValue: selectedRoommateUid,
                     isExpanded: true,
-                    dropdownColor: MyApp.cardBg,
+                    dropdownColor: AppTheme.cardBg,
                     decoration: InputDecoration(
                       labelText: 'Assigned to',
                       filled: true,
-                      fillColor: MyApp.creamBg,
+                      fillColor: AppTheme.creamBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide:
-                            const BorderSide(color: MyApp.cardBorder),
+                            const BorderSide(color: AppTheme.cardBorder),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
                         borderSide:
-                            const BorderSide(color: MyApp.cardBorder),
+                            const BorderSide(color: AppTheme.cardBorder),
                       ),
                     ),
                     hint: const Text('Select a roommate'),
@@ -1146,7 +1146,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                         'Add a roommate in Groups first.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: MyApp.inkMuted,
+                          color: AppTheme.inkMuted,
                         ),
                       ),
                     ),
@@ -1155,7 +1155,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: MyApp.sageAccent,
+                      backgroundColor: AppTheme.sageAccent,
                       foregroundColor: Colors.white,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(

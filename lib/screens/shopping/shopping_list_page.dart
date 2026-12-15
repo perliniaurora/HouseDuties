@@ -5,8 +5,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../main.dart';
-import '../providers.dart';
+import '../../app/app_theme.dart';
+import '../../providers.dart';
 
 enum _ShoppingItemMenuAction {
   edit,
@@ -113,15 +113,15 @@ class _ShoppingListPageState
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         appBar: AppBar(
-          backgroundColor: MyApp.creamBg,
+          backgroundColor: AppTheme.creamBg,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: const Text(
             'Shopping List',
             style: TextStyle(
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -130,11 +130,11 @@ class _ShoppingListPageState
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: MyApp.cardBg,
+              color: AppTheme.cardBg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: MyApp.cardBorder),
+                side: const BorderSide(color: AppTheme.cardBorder),
               ),
               child: const Padding(
                 padding: EdgeInsets.all(24),
@@ -144,7 +144,7 @@ class _ShoppingListPageState
                     Icon(
                       Icons.shopping_cart_outlined,
                       size: 44,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -152,7 +152,7 @@ class _ShoppingListPageState
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -161,7 +161,7 @@ class _ShoppingListPageState
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ],
@@ -181,15 +181,15 @@ class _ShoppingListPageState
         shoppingItems.isNotEmpty && boughtCount == shoppingItems.length;
 
     return Scaffold(
-      backgroundColor: MyApp.creamBg,
+      backgroundColor: AppTheme.creamBg,
       appBar: AppBar(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
           'Shopping List',
           style: TextStyle(
-            color: MyApp.inkDark,
+            color: AppTheme.inkDark,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -202,7 +202,7 @@ class _ShoppingListPageState
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
 
@@ -212,7 +212,7 @@ class _ShoppingListPageState
             'Keep track of cleaning products needed at home.',
             style: TextStyle(
               fontSize: 15,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
 
@@ -222,7 +222,7 @@ class _ShoppingListPageState
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: MyApp.sageAccent,
+                backgroundColor: AppTheme.sageAccent,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -244,12 +244,12 @@ class _ShoppingListPageState
           const SizedBox(height: 18),
 
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -264,7 +264,7 @@ class _ShoppingListPageState
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         ),
                       ),
@@ -289,7 +289,7 @@ class _ShoppingListPageState
                             fontWeight: FontWeight.w600,
                             color: allBought
                                 ? const Color(0xFF3E7A4D)
-                                : MyApp.inkMuted,
+                                : AppTheme.inkMuted,
                           ),
                         ),
                       ),
@@ -304,7 +304,7 @@ class _ShoppingListPageState
                       'No items in the shopping list yet. Tap "Add Product" above to create one.',
                       style: TextStyle(
                         fontSize: 14,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   )
@@ -316,7 +316,7 @@ class _ShoppingListPageState
                       height: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: MyApp.cardBorder,
+                      color: AppTheme.cardBorder,
                     ),
                     CheckboxListTile(
                       controlAffinity: ListTileControlAffinity.leading,
@@ -324,7 +324,7 @@ class _ShoppingListPageState
                         left: 10,
                         right: 4,
                       ),
-                      activeColor: MyApp.sageAccent,
+                      activeColor: AppTheme.sageAccent,
                       checkboxShape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(5),
                       ),
@@ -342,12 +342,12 @@ class _ShoppingListPageState
                                 fontSize: 16,
                                 height: 1.3,
                                 color: shoppingItems[index].isBought
-                                    ? MyApp.inkMuted
-                                    : MyApp.inkDark,
+                                    ? AppTheme.inkMuted
+                                    : AppTheme.inkDark,
                                 decoration: shoppingItems[index].isBought
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
-                                decorationColor: MyApp.inkMuted,
+                                decorationColor: AppTheme.inkMuted,
                               ),
                             ),
                           ),
@@ -367,7 +367,7 @@ class _ShoppingListPageState
                                 style: const TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: MyApp.inkMuted,
+                                  color: AppTheme.inkMuted,
                                 ),
                               ),
                             ),
@@ -387,12 +387,12 @@ class _ShoppingListPageState
                       secondary: PopupMenuButton<_ShoppingItemMenuAction>(
                         icon: const Icon(
                           Icons.more_vert,
-                          color: MyApp.inkMuted,
+                          color: AppTheme.inkMuted,
                         ),
-                        color: MyApp.cardBg,
+                        color: AppTheme.cardBg,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: MyApp.cardBorder),
+                          side: const BorderSide(color: AppTheme.cardBorder),
                         ),
                         onSelected: (action) {
                           switch (action) {
@@ -414,7 +414,7 @@ class _ShoppingListPageState
                                 Icon(
                                   Icons.edit_outlined,
                                   size: 20,
-                                  color: MyApp.inkDark,
+                                  color: AppTheme.inkDark,
                                 ),
                                 SizedBox(width: 10),
                                 Text('Edit'),
@@ -510,13 +510,13 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: MyApp.cardBg,
+      backgroundColor: AppTheme.cardBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
       title: Text(
         widget.dialogTitle,
-        style: const TextStyle(color: MyApp.inkDark),
+        style: const TextStyle(color: AppTheme.inkDark),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -551,7 +551,7 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: MyApp.sageAccent,
+            backgroundColor: AppTheme.sageAccent,
           ),
           onPressed: _submit,
           child: Text(widget.confirmLabel),

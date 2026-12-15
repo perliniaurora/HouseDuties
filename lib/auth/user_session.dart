@@ -3,79 +3,26 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_providers.dart';
-import 'notifications.dart';
-import 'providers.dart';
-import 'storage.dart';
-import 'screens/auth_page.dart';
-
-// Selects the correct application session based on Firebase Auth.
-class AuthGate extends ConsumerWidget {
-  final Widget Function(Widget home) appBuilder;
-  final Widget home;
-
-  const AuthGate({
-    super.key,
-    required this.appBuilder,
-    required this.home,
-  });
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final authState = ref.watch(authStateProvider);
-
-    return authState.when(
-      loading: () => appBuilder(
-        const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
-      ),
-      error: (error, stackTrace) => appBuilder(
-        Scaffold(
-          body: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                const Text(
-                  'Could not restore your session.',
-                ),
-                const SizedBox(height: 16),
-                FilledButton(
-                  onPressed: () {
-                    ref.invalidate(authStateProvider);
-                  },
-                  child: const Text('Try again'),
-                ),
-              ],
-            ),
-          ),
-        ),
-      ),
-      data: (user) {
-        return _UserSession(
-          key: ValueKey(user?.uid),
-          uid: user?.uid,
-          name: user?.displayName ?? '',
-          email: user?.email ?? '',
-          appBuilder: appBuilder,
-          home: home,
-        );
-      },
-    );
-  }
-}
+import '../models/group_data.dart';
+import '../providers/account_profile_provider.dart';
+import '../providers/home_groups_provider.dart';
+import '../providers/reminder_settings_provider.dart';
+import '../providers/service_providers.dart';
+import '../providers/session_providers.dart';
+import '../providers/weekly_schedule_provider.dart';
+import '../screens/auth/auth_page.dart';
+import '../services/notifications.dart';
+import '../services/storage.dart';
 
 // Creates an independent local session for each authenticated user.
-class _UserSession extends StatefulWidget {
+class UserSession extends StatefulWidget {
   final String? uid;
   final String name;
   final String email;
   final Widget Function(Widget home) appBuilder;
   final Widget home;
 
-  const _UserSession({
+  const UserSession({
     super.key,
     required this.uid,
     required this.name,
@@ -85,10 +32,10 @@ class _UserSession extends StatefulWidget {
   });
 
   @override
-  State<_UserSession> createState() => _UserSessionState();
+  State<UserSession> createState() => _UserSessionState();
 }
 
-class _UserSessionState extends State<_UserSession>
+class _UserSessionState extends State<UserSession>
     with WidgetsBindingObserver {
   late Future<void> _initialization;
 
@@ -144,7 +91,7 @@ class _UserSessionState extends State<_UserSession>
   // Firebase may update the display name after registration.
   // Synchronize the profile without recreating the user's session.
   @override
-  void didUpdateWidget(covariant _UserSession oldWidget) {
+  void didUpdateWidget(covariant UserSession oldWidget) {
     super.didUpdateWidget(oldWidget);
 
     if (oldWidget.name == widget.name &&
@@ -179,23 +126,6 @@ class _UserSessionState extends State<_UserSession>
     if (uid == null) {
       return;
     }
-
-/*
-    // LAB 5: restore local data for the authenticated user.
-    final storage = await AppStorage.openForUser(uid);
-
-    if (!mounted) return;
-
-    // Keep Riverpod state independent for each user.
-    final container = ProviderContainer(
-      retry: (retryCount, error) => null,
-      overrides: [
-        storageProvider.overrideWithValue(storage),
-      ],
-    );
-    */
-
-
 
     // LAB 5: restore local data for the authenticated user.
     final storage = await AppStorage.openForUser(uid);

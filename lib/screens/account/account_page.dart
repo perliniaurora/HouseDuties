@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
-import '../auth_providers.dart';
-import '../main.dart';
-import '../providers.dart';
+import '../../providers/auth_providers.dart';
+import '../../app/app_theme.dart';
+import '../../providers.dart';
 
 class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
@@ -28,7 +28,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       _updatingReminder || _savingProfile || _loggingOut;
 
   static const Map<String, Color> _avatarColors = {
-    'sage': MyApp.sageAccent,
+    'sage': AppTheme.sageAccent,
     'terracotta': Color(0xFFC27A63),
     'ochre': Color(0xFFC99B4E),
     'slate': Color(0xFF6B859E),
@@ -61,7 +61,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       }
     }
     return (
-      color: MyApp.sageAccent,
+      color: AppTheme.sageAccent,
       icon: null,
       colorKey: 'sage',
       iconKey: 'initials',
@@ -113,13 +113,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             }
 
             return AlertDialog(
-              backgroundColor: MyApp.cardBg,
+              backgroundColor: AppTheme.cardBg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
               title: const Text(
                 'Choose avatar',
-                style: TextStyle(color: MyApp.inkDark),
+                style: TextStyle(color: AppTheme.inkDark),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -146,7 +146,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ),
@@ -169,7 +169,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isSelected
-                                  ? MyApp.inkDark
+                                  ? AppTheme.inkDark
                                   : Colors.transparent,
                               width: 2.5,
                             ),
@@ -193,7 +193,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ),
@@ -214,7 +214,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         ),
                       ),
@@ -229,7 +229,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           child: Icon(
                             entry.value,
                             size: 20,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         );
                       }),
@@ -246,7 +246,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: MyApp.sageAccent,
+                    backgroundColor: AppTheme.sageAccent,
                   ),
                   onPressed: saving ? null : saveAvatar,
                   child: Text(saving ? 'Saving...' : 'Save'),
@@ -525,13 +525,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             }
 
             return AlertDialog(
-              backgroundColor: MyApp.cardBg,
+              backgroundColor: AppTheme.cardBg,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
               title: const Text(
                 'Change password',
-                style: TextStyle(color: MyApp.inkDark),
+                style: TextStyle(color: AppTheme.inkDark),
               ),
               content: Form(
                 key: dialogFormKey,
@@ -608,7 +608,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: MyApp.sageAccent,
+                    backgroundColor: AppTheme.sageAccent,
                   ),
                   onPressed: submitting ? null : submit,
                   child: Text(submitting ? 'Updating...' : 'Update'),
@@ -638,13 +638,13 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Delete account',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -653,7 +653,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               const Text(
                 'This permanently deletes your account and signs you out. '
                 'This action cannot be undone.',
-                style: TextStyle(color: MyApp.inkMuted),
+                style: TextStyle(color: AppTheme.inkMuted),
               ),
               if (user.email != null && user.email!.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -745,17 +745,17 @@ class _AccountPageState extends ConsumerState<AccountPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Log out',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: const Text(
             'Are you sure you want to log out of HouseDuties?',
-            style: TextStyle(color: MyApp.inkMuted),
+            style: TextStyle(color: AppTheme.inkMuted),
           ),
           actions: [
             TextButton(
@@ -838,25 +838,25 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     return InputDecoration(
       labelText: labelText,
       helperText: helperText,
-      helperStyle: const TextStyle(color: MyApp.inkMuted),
-      prefixIcon: Icon(prefixIcon, color: MyApp.sageAccent),
+      helperStyle: const TextStyle(color: AppTheme.inkMuted),
+      prefixIcon: Icon(prefixIcon, color: AppTheme.sageAccent),
       suffixIcon: suffixIcon == null
           ? null
-          : Icon(suffixIcon, color: MyApp.inkMuted),
+          : Icon(suffixIcon, color: AppTheme.inkMuted),
       filled: true,
-      fillColor: MyApp.creamBg,
+      fillColor: AppTheme.creamBg,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: MyApp.cardBorder),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: MyApp.cardBorder),
+        borderSide: const BorderSide(color: AppTheme.cardBorder),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
         borderSide: const BorderSide(
-          color: MyApp.sageAccent,
+          color: AppTheme.sageAccent,
           width: 1.5,
         ),
       ),
@@ -885,7 +885,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
     final avatar = _parseAvatar(user?.photoURL);
 
     return ColoredBox(
-      color: MyApp.creamBg,
+      color: AppTheme.creamBg,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
@@ -894,7 +894,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 6),
@@ -902,19 +902,19 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             'Your personal space in HouseDuties.',
             style: TextStyle(
               fontSize: 15,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 18),
 
           // ACCOUNT SUMMARY CARD
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -948,14 +948,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           child: Container(
                             padding: const EdgeInsets.all(4),
                             decoration: BoxDecoration(
-                              color: MyApp.cardBg,
+                              color: AppTheme.cardBg,
                               shape: BoxShape.circle,
-                              border: Border.all(color: MyApp.cardBorder),
+                              border: Border.all(color: AppTheme.cardBorder),
                             ),
                             child: const Icon(
                               Icons.edit_outlined,
                               size: 13,
-                              color: MyApp.inkDark,
+                              color: AppTheme.inkDark,
                             ),
                           ),
                         ),
@@ -972,7 +972,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         ),
                         const SizedBox(height: 4),
@@ -981,7 +981,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                           overflow: TextOverflow.ellipsis,
                           style: const TextStyle(
                             fontSize: 14,
-                            color: MyApp.inkMuted,
+                            color: AppTheme.inkMuted,
                           ),
                         ),
                       ],
@@ -1000,7 +1000,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 4),
@@ -1008,18 +1008,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             'Update your personal information.',
             style: TextStyle(
               fontSize: 14,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 12),
 
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -1070,7 +1070,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
 
                     FilledButton.icon(
                       style: FilledButton.styleFrom(
-                        backgroundColor: MyApp.sageAccent,
+                        backgroundColor: AppTheme.sageAccent,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(
                           vertical: 14,
@@ -1114,7 +1114,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 4),
@@ -1122,18 +1122,18 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             'Manage daily chore reminders and rain alerts.',
             style: TextStyle(
               fontSize: 14,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 12),
 
           Card(
-            color: MyApp.cardBg,
+            color: AppTheme.cardBg,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: MyApp.cardBorder),
+              side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Column(
               children: [
@@ -1142,7 +1142,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     horizontal: 18,
                     vertical: 4,
                   ),
-                  activeTrackColor: MyApp.sageAccent,
+                  activeTrackColor: AppTheme.sageAccent,
                   secondary: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -1152,7 +1152,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     child: const Icon(
                       Icons.notifications_outlined,
                       size: 20,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                   ),
                   title: const Text(
@@ -1160,14 +1160,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: MyApp.inkDark,
+                      color: AppTheme.inkDark,
                     ),
                   ),
                   subtitle: const Text(
                     'Every day at 8:00 AM',
                     style: TextStyle(
                       fontSize: 13,
-                      color: MyApp.inkMuted,
+                      color: AppTheme.inkMuted,
                     ),
                   ),
                   value: reminder.reminder,
@@ -1179,14 +1179,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   height: 1,
                   indent: 16,
                   endIndent: 16,
-                  color: MyApp.cardBorder,
+                  color: AppTheme.cardBorder,
                 ),
                 SwitchListTile.adaptive(
                   contentPadding: const EdgeInsets.symmetric(
                     horizontal: 18,
                     vertical: 4,
                   ),
-                  activeTrackColor: MyApp.sageAccent,
+                  activeTrackColor: AppTheme.sageAccent,
                   secondary: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
@@ -1196,7 +1196,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     child: const Icon(
                       Icons.cloud_outlined,
                       size: 20,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                   ),
                   title: const Text(
@@ -1204,14 +1204,14 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                     style: TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
-                      color: MyApp.inkDark,
+                      color: AppTheme.inkDark,
                     ),
                   ),
                   subtitle: const Text(
                     'Rain warnings for your home locations',
                     style: TextStyle(
                       fontSize: 13,
-                      color: MyApp.inkMuted,
+                      color: AppTheme.inkMuted,
                     ),
                   ),
                   value: reminder.weatherAlerts,
@@ -1231,7 +1231,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 12),
@@ -1241,7 +1241,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
             icon: const Icon(
               Icons.key_outlined,
               size: 20,
-              color: MyApp.sageAccent,
+              color: AppTheme.sageAccent,
             ),
             label: const Text(
               'Change password',
@@ -1251,9 +1251,9 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               ),
             ),
             style: OutlinedButton.styleFrom(
-              backgroundColor: MyApp.cardBg,
-              foregroundColor: MyApp.inkDark,
-              side: const BorderSide(color: MyApp.cardBorder),
+              backgroundColor: AppTheme.cardBg,
+              foregroundColor: AppTheme.inkDark,
+              side: const BorderSide(color: AppTheme.cardBorder),
               padding: const EdgeInsets.symmetric(
                 vertical: 14,
               ),
@@ -1287,7 +1287,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               ),
             ),
             style: OutlinedButton.styleFrom(
-              backgroundColor: MyApp.cardBg,
+              backgroundColor: AppTheme.cardBg,
               foregroundColor: Colors.red,
               side: const BorderSide(color: Colors.red),
               padding: const EdgeInsets.symmetric(
@@ -1325,7 +1325,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
               Icon(
                 Icons.info_outline,
                 size: 18,
-                color: MyApp.inkMuted,
+                color: AppTheme.inkMuted,
               ),
               SizedBox(width: 10),
               Expanded(
@@ -1335,7 +1335,7 @@ class _AccountPageState extends ConsumerState<AccountPage> {
                   'are stored separately for each account.',
                   style: TextStyle(
                     fontSize: 12,
-                    color: MyApp.inkMuted,
+                    color: AppTheme.inkMuted,
                   ),
                 ),
               ),
@@ -1368,10 +1368,10 @@ class _AvatarOptionChip extends StatelessWidget {
         height: 42,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFDDF0E2) : MyApp.creamBg,
+          color: selected ? const Color(0xFFDDF0E2) : AppTheme.creamBg,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? MyApp.sageAccent : MyApp.cardBorder,
+            color: selected ? AppTheme.sageAccent : AppTheme.cardBorder,
             width: selected ? 1.5 : 1,
           ),
         ),

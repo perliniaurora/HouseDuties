@@ -3,8 +3,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../main.dart';
-import '../providers.dart';
+import '../../app/app_theme.dart';
+import '../../providers.dart';
 
 enum _RoomMenuAction {
   deleteTasks,
@@ -62,13 +62,13 @@ class _CleaningTasksPageState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             'Add task to $roomName',
-            style: const TextStyle(color: MyApp.inkDark),
+            style: const TextStyle(color: AppTheme.inkDark),
           ),
           content: TextField(
             autofocus: true,
@@ -92,7 +92,7 @@ class _CleaningTasksPageState
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: MyApp.sageAccent,
+                backgroundColor: AppTheme.sageAccent,
               ),
               onPressed: () {
                 Navigator.pop(dialogContext, taskName.trim());
@@ -128,7 +128,7 @@ class _CleaningTasksPageState
   ) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: MyApp.cardBg,
+      backgroundColor: AppTheme.cardBg,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -156,7 +156,7 @@ class _CleaningTasksPageState
                       style: const TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -164,7 +164,7 @@ class _CleaningTasksPageState
                       'Tap the trash icon to remove a task from this room.',
                       style: TextStyle(
                         fontSize: 13,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                     const SizedBox(height: 12),
@@ -173,7 +173,7 @@ class _CleaningTasksPageState
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Text(
                           'No tasks in this room yet.',
-                          style: TextStyle(color: MyApp.inkMuted),
+                          style: TextStyle(color: AppTheme.inkMuted),
                         ),
                       )
                     else
@@ -183,7 +183,7 @@ class _CleaningTasksPageState
                           itemCount: tasks.length,
                           separatorBuilder: (_, __) => const Divider(
                             height: 1,
-                            color: MyApp.cardBorder,
+                            color: AppTheme.cardBorder,
                           ),
                           itemBuilder: (context, index) {
                             final task = tasks[index];
@@ -193,8 +193,8 @@ class _CleaningTasksPageState
                                 task.name,
                                 style: TextStyle(
                                   color: task.isCompleted
-                                      ? MyApp.inkMuted
-                                      : MyApp.inkDark,
+                                      ? AppTheme.inkMuted
+                                      : AppTheme.inkDark,
                                   decoration: task.isCompleted
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -274,17 +274,17 @@ class _CleaningTasksPageState
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: MyApp.cardBg,
+          backgroundColor: AppTheme.cardBg,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: const Text(
             'Delete room',
-            style: TextStyle(color: MyApp.inkDark),
+            style: TextStyle(color: AppTheme.inkDark),
           ),
           content: Text(
             'Remove "$roomName" and all its tasks?',
-            style: const TextStyle(color: MyApp.inkMuted),
+            style: const TextStyle(color: AppTheme.inkMuted),
           ),
           actions: [
             TextButton(
@@ -319,15 +319,15 @@ class _CleaningTasksPageState
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         appBar: AppBar(
-          backgroundColor: MyApp.creamBg,
+          backgroundColor: AppTheme.creamBg,
           elevation: 0,
           scrolledUnderElevation: 0,
           title: const Text(
             'Cleaning Tasks',
             style: TextStyle(
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -336,11 +336,11 @@ class _CleaningTasksPageState
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: MyApp.cardBg,
+              color: AppTheme.cardBg,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: MyApp.cardBorder),
+                side: const BorderSide(color: AppTheme.cardBorder),
               ),
               child: const Padding(
                 padding: EdgeInsets.all(24),
@@ -350,7 +350,7 @@ class _CleaningTasksPageState
                     Icon(
                       Icons.cleaning_services_outlined,
                       size: 44,
-                      color: MyApp.sageAccent,
+                      color: AppTheme.sageAccent,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -358,7 +358,7 @@ class _CleaningTasksPageState
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: MyApp.inkDark,
+                        color: AppTheme.inkDark,
                       ),
                     ),
                     SizedBox(height: 6),
@@ -367,7 +367,7 @@ class _CleaningTasksPageState
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 15,
-                        color: MyApp.inkMuted,
+                        color: AppTheme.inkMuted,
                       ),
                     ),
                   ],
@@ -398,15 +398,15 @@ class _CleaningTasksPageState
     };
 
     return Scaffold(
-      backgroundColor: MyApp.creamBg,
+      backgroundColor: AppTheme.creamBg,
       appBar: AppBar(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
           'Cleaning Tasks',
           style: TextStyle(
-            color: MyApp.inkDark,
+            color: AppTheme.inkDark,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -419,7 +419,7 @@ class _CleaningTasksPageState
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: MyApp.inkDark,
+              color: AppTheme.inkDark,
             ),
           ),
           const SizedBox(height: 6),
@@ -427,7 +427,7 @@ class _CleaningTasksPageState
             'Check off tasks when they are completed.',
             style: TextStyle(
               fontSize: 15,
-              color: MyApp.inkMuted,
+              color: AppTheme.inkMuted,
             ),
           ),
           const SizedBox(height: 16),
@@ -435,7 +435,7 @@ class _CleaningTasksPageState
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: MyApp.sageAccent,
+                backgroundColor: AppTheme.sageAccent,
                 foregroundColor: Colors.white,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -513,12 +513,12 @@ class _RoomCard extends StatelessWidget {
         tasks.isNotEmpty && completedCount == tasks.length;
 
     return Card(
-      color: MyApp.cardBg,
+      color: AppTheme.cardBg,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: MyApp.cardBorder),
+        side: const BorderSide(color: AppTheme.cardBorder),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -536,7 +536,7 @@ class _RoomCard extends StatelessWidget {
                           style: const TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                         ),
                       ),
@@ -561,7 +561,7 @@ class _RoomCard extends StatelessWidget {
                             fontWeight: FontWeight.w600,
                             color: allDone
                                 ? const Color(0xFF3E7A4D)
-                                : MyApp.inkMuted,
+                                : AppTheme.inkMuted,
                           ),
                         ),
                       ),
@@ -571,12 +571,12 @@ class _RoomCard extends StatelessWidget {
                 PopupMenuButton<_RoomMenuAction>(
                   icon: const Icon(
                     Icons.more_vert,
-                    color: MyApp.inkMuted,
+                    color: AppTheme.inkMuted,
                   ),
-                  color: MyApp.cardBg,
+                  color: AppTheme.cardBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: MyApp.cardBorder),
+                    side: const BorderSide(color: AppTheme.cardBorder),
                   ),
                   onSelected: onMenuSelected,
                   itemBuilder: (context) => const [
@@ -587,7 +587,7 @@ class _RoomCard extends StatelessWidget {
                           Icon(
                             Icons.playlist_remove_outlined,
                             size: 20,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                           SizedBox(width: 10),
                           Text('Delete tasks'),
@@ -601,7 +601,7 @@ class _RoomCard extends StatelessWidget {
                           Icon(
                             Icons.edit_outlined,
                             size: 20,
-                            color: MyApp.inkDark,
+                            color: AppTheme.inkDark,
                           ),
                           SizedBox(width: 10),
                           Text('Rename room'),
@@ -638,7 +638,7 @@ class _RoomCard extends StatelessWidget {
                 'No tasks yet. Tap "Add Task" below to create one.',
                 style: TextStyle(
                   fontSize: 14,
-                  color: MyApp.inkMuted,
+                  color: AppTheme.inkMuted,
                 ),
               ),
             )
@@ -648,7 +648,7 @@ class _RoomCard extends StatelessWidget {
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding:
                     const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: MyApp.sageAccent,
+                activeColor: AppTheme.sageAccent,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
                 ),
@@ -663,12 +663,12 @@ class _RoomCard extends StatelessWidget {
                     fontSize: 16,
                     height: 1.3,
                     color: tasks[index].isCompleted
-                        ? MyApp.inkMuted
-                        : MyApp.inkDark,
+                        ? AppTheme.inkMuted
+                        : AppTheme.inkDark,
                     decoration: tasks[index].isCompleted
                         ? TextDecoration.lineThrough
                         : null,
-                    decorationColor: MyApp.inkMuted,
+                    decorationColor: AppTheme.inkMuted,
                   ),
                 ),
                 value: tasks[index].isCompleted,
@@ -681,14 +681,14 @@ class _RoomCard extends StatelessWidget {
             height: 1,
             indent: 16,
             endIndent: 16,
-            color: MyApp.cardBorder,
+            color: AppTheme.cardBorder,
           ),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
               style: TextButton.styleFrom(
-                foregroundColor: MyApp.sageAccent,
+                foregroundColor: AppTheme.sageAccent,
               ),
               onPressed: onAddTask,
               icon: const Icon(Icons.add, size: 19),
@@ -731,13 +731,13 @@ class _RenameRoomDialogState extends State<_RenameRoomDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: MyApp.cardBg,
+      backgroundColor: AppTheme.cardBg,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
       ),
       title: const Text(
         'Rename room',
-        style: TextStyle(color: MyApp.inkDark),
+        style: TextStyle(color: AppTheme.inkDark),
       ),
       content: TextField(
         controller: _controller,
@@ -756,7 +756,7 @@ class _RenameRoomDialogState extends State<_RenameRoomDialog> {
         ),
         FilledButton(
           style: FilledButton.styleFrom(
-            backgroundColor: MyApp.sageAccent,
+            backgroundColor: AppTheme.sageAccent,
           ),
           onPressed: () =>
               Navigator.pop(context, _controller.text.trim()),
@@ -797,15 +797,15 @@ class _AddRoomPageState extends State<AddRoomPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MyApp.creamBg,
+      backgroundColor: AppTheme.creamBg,
       appBar: AppBar(
-        backgroundColor: MyApp.creamBg,
+        backgroundColor: AppTheme.creamBg,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: const Text(
           'Add Room',
           style: TextStyle(
-            color: MyApp.inkDark,
+            color: AppTheme.inkDark,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -813,11 +813,11 @@ class _AddRoomPageState extends State<AddRoomPage> {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Card(
-          color: MyApp.cardBg,
+          color: AppTheme.cardBg,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: MyApp.cardBorder),
+            side: const BorderSide(color: AppTheme.cardBorder),
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -830,7 +830,7 @@ class _AddRoomPageState extends State<AddRoomPage> {
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: MyApp.inkDark,
+                    color: AppTheme.inkDark,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -842,16 +842,16 @@ class _AddRoomPageState extends State<AddRoomPage> {
                     labelText: 'Room name',
                     hintText: 'e.g. Bedroom',
                     filled: true,
-                    fillColor: MyApp.creamBg,
+                    fillColor: AppTheme.creamBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide:
-                          const BorderSide(color: MyApp.cardBorder),
+                          const BorderSide(color: AppTheme.cardBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
                       borderSide:
-                          const BorderSide(color: MyApp.cardBorder),
+                          const BorderSide(color: AppTheme.cardBorder),
                     ),
                   ),
                   onSubmitted: (_) {
@@ -861,7 +861,7 @@ class _AddRoomPageState extends State<AddRoomPage> {
                 const SizedBox(height: 20),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: MyApp.sageAccent,
+                    backgroundColor: AppTheme.sageAccent,
                     foregroundColor: Colors.white,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(

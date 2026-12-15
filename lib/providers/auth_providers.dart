@@ -1,7 +1,7 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import 'auth_service.dart';
+import '../services/auth_service.dart';
 
 // Provides the authentication service to the application.
 final authServiceProvider = Provider<AuthService>((ref) {
