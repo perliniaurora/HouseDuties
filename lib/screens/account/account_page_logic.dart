@@ -5,11 +5,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
   String _name = '';
 
-  bool _updatingReminder = false;
   bool _savingProfile = false;
   bool _loggingOut = false;
 
-  bool get _busy => _updatingReminder || _savingProfile || _loggingOut;
+  bool get _busy => _savingProfile || _loggingOut;
 
   static const Map<String, Color> _avatarColors = {
     'sage': AppColors.primary,
@@ -326,102 +325,6 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (mounted) {
         setState(() {
           _savingProfile = false;
-        });
-      }
-    }
-  }
-
-  // LAB 5: ask permission and schedule/cancel notifications.
-  Future<void> _toggleReminder(bool enabled) async {
-    if (_busy) return;
-
-    setState(() {
-      _updatingReminder = true;
-    });
-
-    try {
-      final user = ref.read(authServiceProvider).currentUser;
-
-      if (user == null) {
-        throw StateError('No authenticated user.');
-      }
-
-      // Keep the local reminder profile aligned with Firebase.
-      ref
-          .read(accountProfileProvider.notifier)
-          .updateProfile(user.displayName ?? '', user.email ?? '');
-
-      final allowed = await ref
-          .read(reminderSettingsProvider.notifier)
-          .setReminder(
-            enabled,
-            title: 'HouseDuties',
-            body: 'Check your cleaning tasks and weekly schedule.',
-            confirmation: 'Daily reminder enabled for 8:00 AM.',
-          );
-
-      if (!mounted) return;
-
-      if (!allowed) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Notification permission was not granted.'),
-          ),
-        );
-      }
-    } catch (error, stackTrace) {
-      debugPrint('REMINDER ERROR: $error');
-      debugPrintStack(stackTrace: stackTrace);
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not update reminders. Please try again.'),
-        ),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _updatingReminder = false;
-        });
-      }
-    }
-  }
-
-  Future<void> _toggleWeatherAlerts(bool enabled) async {
-    if (_busy) return;
-
-    setState(() {
-      _updatingReminder = true;
-    });
-
-    try {
-      final allowed = await ref
-          .read(reminderSettingsProvider.notifier)
-          .setWeatherAlerts(enabled);
-
-      if (!mounted) return;
-
-      if (!allowed) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Notification permission was not granted.'),
-          ),
-        );
-      }
-    } catch (error) {
-      debugPrint('WEATHER ALERT ERROR: $error');
-
-      if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Could not update weather alerts.')),
-      );
-    } finally {
-      if (mounted) {
-        setState(() {
-          _updatingReminder = false;
         });
       }
     }

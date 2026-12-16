@@ -2,21 +2,25 @@ import 'package:flutter/material.dart';
 
 import '../../models/home_group.dart';
 import '../../constants/design_tokens.dart';
-import '../cleaning/cleaning_tasks_page.dart';
-import '../schedule/weekly_schedule_page.dart';
-import '../shopping/shopping_list_page.dart';
-import '../weather/weather_page.dart';
 import 'widgets/section_card.dart';
 
-class ActivitiesPage extends StatelessWidget {
+class HomePage extends StatelessWidget {
   final HomeGroup? activeGroup;
   final VoidCallback onOpenGroups;
+  final VoidCallback onOpenTasks;
+  final VoidCallback onOpenSchedule;
+  final VoidCallback onOpenShopping;
+  final VoidCallback onOpenWeather;
   final ScrollController scrollController;
 
-  const ActivitiesPage({
+  const HomePage({
     super.key,
     required this.activeGroup,
     required this.onOpenGroups,
+    required this.onOpenTasks,
+    required this.onOpenSchedule,
+    required this.onOpenShopping,
+    required this.onOpenWeather,
     required this.scrollController,
   });
 
@@ -28,20 +32,6 @@ class ActivitiesPage extends StatelessWidget {
     final weatherColor = isDark ? AppColors.darkWarning : AppColors.warning;
     return Column(
       children: [
-        // TOP BAR FISSA
-        Container(
-          width: double.infinity,
-          padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-          child: Text(
-            'HouseDuties',
-            style: TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w500,
-              color: colors.onSurface,
-            ),
-          ),
-        ),
-
         // CONTENUTO SCORREVOLE
         Expanded(
           child: Scrollbar(
@@ -49,6 +39,7 @@ class ActivitiesPage extends StatelessWidget {
             thumbVisibility: true,
             interactive: true,
             child: ListView(
+              key: const PageStorageKey<String>('home-scroll'),
               controller: scrollController,
               primary: false,
               physics: const AlwaysScrollableScrollPhysics(
@@ -233,14 +224,7 @@ class ActivitiesPage extends StatelessWidget {
                       badgeColor: colors.primary.withValues(alpha: 0.14),
                       title: 'Cleaning Tasks',
                       subtitle: 'Manage tasks by room',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const CleaningTasksPage(),
-                          ),
-                        );
-                      },
+                      onTap: onOpenTasks,
                     ),
 
                     // WEEKLY SCHEDULE
@@ -251,14 +235,7 @@ class ActivitiesPage extends StatelessWidget {
                       badgeColor: colors.secondary.withValues(alpha: 0.14),
                       title: 'Weekly Schedule',
                       subtitle: 'Organize cleaning shifts',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const WeeklySchedulePage(),
-                          ),
-                        );
-                      },
+                      onTap: onOpenSchedule,
                     ),
 
                     // SHOPPING LIST
@@ -269,14 +246,7 @@ class ActivitiesPage extends StatelessWidget {
                       badgeColor: shoppingColor.withValues(alpha: 0.14),
                       title: 'Shopping List',
                       subtitle: 'Track shared cleaning supplies',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => const ShoppingListPage(),
-                          ),
-                        );
-                      },
+                      onTap: onOpenShopping,
                     ),
 
                     // WEATHER
@@ -287,16 +257,7 @@ class ActivitiesPage extends StatelessWidget {
                       badgeColor: weatherColor.withValues(alpha: 0.14),
                       title: 'Weather',
                       subtitle: 'Forecast for your home',
-                      onTap: () {
-                        Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                            builder: (context) => WeatherPage(
-                              location: activeGroup?.location ?? '',
-                            ),
-                          ),
-                        );
-                      },
+                      onTap: onOpenWeather,
                     ),
                   ],
                 ),
