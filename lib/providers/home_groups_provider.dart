@@ -10,8 +10,6 @@ import 'session_providers.dart';
 
 // HOME GROUPS NOTIFIER (sincronizzato con Firestore)
 class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
-  StreamSubscription<List<HomeGroup>>? _sub;
-
   @override
   HomeGroupsState build() {
     final storage = ref.watch(storageProvider);
@@ -20,53 +18,84 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
 
     listenSelf((previous, next) => storage.write('homeGroups', next.toJson()));
 
-    _sub?.cancel();
-    _sub = sync.watchGroupsForUser(uid).listen((groups) {
-      final currentActive = state.activeGroup;
-      HomeGroup? nextActive;
+    void markSyncFailed() {
+      state = HomeGroupsState(
+        groups: state.groups,
+        activeGroup: state.activeGroup,
+        syncStatus: GroupSyncStatus.failed,
+      );
+    }
 
-      if (currentActive != null) {
-        for (final g in groups) {
-          if (g.id == currentActive.id) {
-            nextActive = g;
-            break;
-          }
-        }
-      }
+    final initialSyncTimer = Timer(const Duration(seconds: 15), markSyncFailed);
 
-      nextActive ??= groups.isNotEmpty ? groups.first : null;
+    final subscription = sync
+        .watchGroupsForUser(uid)
+        .listen(
+          (groups) {
+            initialSyncTimer.cancel();
 
-      final sameGroups =
-          state.groups.length == groups.length &&
-          [
-            for (int i = 0; i < groups.length; i++)
-              state.groups[i].id == groups[i].id &&
-                  state.groups[i].name == groups[i].name &&
-                  state.groups[i].location == groups[i].location,
-          ].every((same) => same);
+            final currentActive = state.activeGroup;
+            HomeGroup? nextActive;
 
-      final sameActive =
-          state.activeGroup?.id == nextActive?.id &&
-          state.activeGroup?.name == nextActive?.name &&
-          state.activeGroup?.location == nextActive?.location;
+            if (currentActive != null) {
+              for (final group in groups) {
+                if (group.id == currentActive.id) {
+                  nextActive = group;
+                  break;
+                }
+              }
+            }
 
-      if (sameGroups && sameActive) {
-        return;
-      }
+            nextActive ??= groups.isNotEmpty ? groups.first : null;
 
-      state = HomeGroupsState(groups: groups, activeGroup: nextActive);
-    });
+            final sameGroups =
+                state.groups.length == groups.length &&
+                [
+                  for (int i = 0; i < groups.length; i++)
+                    state.groups[i].id == groups[i].id &&
+                        state.groups[i].name == groups[i].name &&
+                        state.groups[i].location == groups[i].location,
+                ].every((same) => same);
+
+            final sameActive =
+                state.activeGroup?.id == nextActive?.id &&
+                state.activeGroup?.name == nextActive?.name &&
+                state.activeGroup?.location == nextActive?.location;
+
+            if (sameGroups &&
+                sameActive &&
+                state.syncStatus == GroupSyncStatus.ready) {
+              return;
+            }
+
+            state = HomeGroupsState(
+              groups: groups,
+              activeGroup: nextActive,
+              syncStatus: GroupSyncStatus.ready,
+            );
+          },
+          onError: (Object error, StackTrace stackTrace) {
+            initialSyncTimer.cancel();
+            markSyncFailed();
+          },
+        );
 
     ref.onDispose(() {
-      _sub?.cancel();
+      initialSyncTimer.cancel();
+      unawaited(subscription.cancel());
     });
 
     final saved = storage.read('homeGroups');
+
     if (saved is Map<String, dynamic>) {
       return HomeGroupsState.fromJson(saved);
     }
 
-    return const HomeGroupsState(groups: [], activeGroup: null);
+    return const HomeGroupsState(
+      groups: [],
+      activeGroup: null,
+      syncStatus: GroupSyncStatus.loading,
+    );
   }
 
   Future<void> addGroup(String name, String location) async {

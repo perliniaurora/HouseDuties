@@ -1,11 +1,19 @@
 import 'home_group.dart';
 
 // HOME GROUPS STATE
+enum GroupSyncStatus { loading, ready, failed }
+
 class HomeGroupsState {
   final List<HomeGroup> groups;
   final HomeGroup? activeGroup;
 
-  const HomeGroupsState({required this.groups, required this.activeGroup});
+  final GroupSyncStatus syncStatus;
+
+  const HomeGroupsState({
+    required this.groups,
+    required this.activeGroup,
+    this.syncStatus = GroupSyncStatus.ready,
+  });
 
   Map<String, dynamic> toJson() {
     return {
@@ -32,6 +40,10 @@ class HomeGroupsState {
       }
     }
 
-    return HomeGroupsState(groups: groups, activeGroup: activeGroup);
+    return HomeGroupsState(
+      groups: groups,
+      activeGroup: activeGroup,
+      syncStatus: GroupSyncStatus.loading,
+    );
   }
 }

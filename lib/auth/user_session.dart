@@ -14,6 +14,8 @@ import '../screens/auth/auth_page.dart';
 import '../services/notifications.dart';
 import '../services/storage.dart';
 
+import 'group_gate.dart';
+
 // Creates an independent local session for each authenticated user.
 class UserSession extends StatefulWidget {
   final String? uid;
@@ -299,7 +301,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
         return UncontrolledProviderScope(
           container: _container!,
-          child: widget.appBuilder(widget.home),
+          child: GroupGate(appBuilder: widget.appBuilder, home: widget.home),
         );
       },
     );

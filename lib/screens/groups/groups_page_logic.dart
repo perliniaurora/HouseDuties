@@ -1,6 +1,8 @@
 part of 'groups_page.dart';
 
 mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
+  bool _joiningGroup = false;
+
   final TextEditingController _nameController = TextEditingController();
 
   final TextEditingController _locationController = TextEditingController();
@@ -30,26 +32,70 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
 
   Future<void> joinExistingGroup() async {
     final groupId = _joinGroupIdController.text.trim();
-    if (groupId.isEmpty) return;
 
-    final ok = await ref.read(homeGroupsProvider.notifier).joinGroup(groupId);
+    if (groupId.isEmpty || _joiningGroup) return;
 
-    if (!mounted) return;
+    Navigator.of(context, rootNavigator: true).pop();
 
-    Navigator.of(context).pop();
+    await _joinGroupWithId(groupId);
+  }
 
-    if (!ok) {
+  Future<void> scanGroupQrCode() async {
+    final groupId = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const QrScannerPage()));
+
+    if (!mounted || groupId == null) return;
+
+    await _joinGroupWithId(groupId);
+  }
+
+  void showGroupQrCode(HomeGroup group) {
+    showDialog<void>(
+      context: context,
+      builder: (_) => GroupQrDialog(group: group),
+    );
+  }
+
+  Future<void> _joinGroupWithId(String groupId) async {
+    if (!mounted || _joiningGroup || groupId.trim().isEmpty) return;
+
+    setState(() => _joiningGroup = true);
+
+    try {
+      final ok = await ref
+          .read(homeGroupsProvider.notifier)
+          .joinGroup(groupId.trim());
+
+      if (!mounted) return;
+
+      if (!ok) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text(
+              'Could not join group. Check the invite ID or permissions.',
+            ),
+          ),
+        );
+        return;
+      }
+
+      final joinedGroup = ref.read(homeGroupsProvider).activeGroup;
+
+      if (joinedGroup != null) {
+        widget.onGroupSelected?.call(joinedGroup);
+      }
+    } catch (_) {
+      if (!mounted) return;
+
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not join group. Check the ID or permissions.'),
+          content: Text('Could not join group. Please try again.'),
         ),
       );
-      return;
-    }
-
-    final joinedGroup = ref.read(homeGroupsProvider).activeGroup;
-    if (joinedGroup != null) {
-      widget.onGroupSelected?.call(joinedGroup);
+    } finally {
+      if (mounted) {
+        setState(() => _joiningGroup = false);
+      }
     }
   }
 

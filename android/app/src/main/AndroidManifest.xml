@@ -3,6 +3,11 @@
     <!-- LAB 5: Internet access for the weather API -->
     <uses-permission android:name="android.permission.INTERNET"/>
 
+    <!-- Camera for group invitation QR codes -->
+    <uses-permission android:name="android.permission.CAMERA"/>
+    <uses-feature android:name="android.hardware.camera" android:required="false"/>
+    <uses-feature android:name="android.hardware.camera.autofocus" android:required="false"/>
+
     <!-- LAB 5: Restore reminders after reboot -->
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
 

@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import 'dialogs/edit_group_dialog.dart';
+import 'dialogs/group_qr_dialog.dart';
+import 'qr_scanner_page.dart';
 
 export '../../providers.dart' show HomeGroup;
 part 'groups_page_logic.dart';
@@ -46,7 +48,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
           ),
           const SizedBox(height: 6),
           Text(
-            'Create a home or join one using an invite ID.',
+            'Create a home or join using an invite ID or QR code.',
             style: TextStyle(
               fontSize: 15,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -70,7 +72,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: showAddGroupDialog,
+                onPressed: _joiningGroup ? null : showAddGroupDialog,
                 icon: const Icon(Icons.add, size: 20),
                 label: const Text(
                   'Create group',
@@ -90,7 +92,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                     borderRadius: BorderRadius.circular(14),
                   ),
                 ),
-                onPressed: showJoinGroupDialog,
+                onPressed: _joiningGroup ? null : showJoinGroupDialog,
                 icon: Icon(
                   Icons.link,
                   size: 20,
@@ -98,6 +100,30 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                 ),
                 label: const Text(
                   'Join with ID',
+                  style: TextStyle(fontWeight: FontWeight.w600),
+                ),
+              ),
+              OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: Theme.of(context).cardColor,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  side: BorderSide(color: Theme.of(context).dividerColor),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(14),
+                  ),
+                ),
+                onPressed: _joiningGroup ? null : scanGroupQrCode,
+                icon: Icon(
+                  Icons.qr_code_scanner,
+                  size: 20,
+                  color: Theme.of(context).colorScheme.primary,
+                ),
+                label: const Text(
+                  'Scan QR code',
                   style: TextStyle(fontWeight: FontWeight.w600),
                 ),
               ),
@@ -135,7 +161,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                     ),
                     SizedBox(height: 6),
                     Text(
-                      'Create a new group (you will enter automatically) or join one with a shared Group ID.',
+                      'Create a new group (you will enter automatically) or join one using a shared ID or QR code.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
                         fontSize: 14,
@@ -401,6 +427,17 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                 ),
                               ),
                               IconButton(
+                                tooltip: 'Show QR code',
+                                constraints: const BoxConstraints(),
+                                padding: const EdgeInsets.all(6),
+                                icon: Icon(
+                                  Icons.qr_code,
+                                  size: 20,
+                                  color: Theme.of(context).colorScheme.primary,
+                                ),
+                                onPressed: () => showGroupQrCode(group),
+                              ),
+                              IconButton(
                                 tooltip: 'Copy Group ID',
                                 constraints: const BoxConstraints(),
                                 padding: const EdgeInsets.all(6),
@@ -557,8 +594,8 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                             Expanded(
                               child: Text(
                                 isSelected
-                                    ? 'Roommates join using the Invite ID above. As creator, you enter automatically without an invite.'
-                                    : 'Roommates join using the Invite ID above. Tap this card to enter directly without an invite.',
+                                    ? 'Roommates join using the Invite ID or QR code above. As creator, you enter automatically without an invite.'
+                                    : 'Roommates join using the Invite ID or QR code above. Tap this card to enter directly without an invite.',
                                 style: TextStyle(
                                   fontSize: 12.5,
                                   color: Theme.of(context)

@@ -29,6 +29,11 @@ class GroupSyncService {
     return _groupsCol
         .where('memberUids', arrayContains: uid)
         .snapshots(includeMetadataChanges: true)
+        .where(
+          (snapshot) =>
+              !snapshot.metadata.isFromCache &&
+              !snapshot.metadata.hasPendingWrites,
+        )
         .map((snapshot) {
           final groups = snapshot.docs
               .where(
