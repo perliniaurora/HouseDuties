@@ -99,12 +99,16 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
             continue;
           }
 
-          tasks.add('${shift.task} (${shift.room}, ${group.name})');
+          tasks.add(
+            shift.task.isEmpty
+                ? '${shift.room} (${group.name})'
+                : '${shift.room} - ${shift.task} (${group.name})',
+          );
         }
       }
 
       if (tasks.isNotEmpty) {
-        messages[index + 1] = 'Your cleaning tasks: ${tasks.join(', ')}';
+        messages[index + 1] = 'Your cleaning shifts: ${tasks.join(', ')}';
       }
     }
 

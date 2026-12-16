@@ -1,17 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import 'dialogs/rename_room_dialog.dart';
 import 'add_room_page.dart';
 export 'add_room_page.dart';
 part 'widgets/room_card.dart';
 
-enum _RoomMenuAction { deleteTasks, renameRoom, deleteRoom }
+enum _RoomMenuAction { manageTasks, renameRoom, deleteRoom }
 
 class CleaningTasksPage extends ConsumerStatefulWidget {
-  const CleaningTasksPage({super.key});
+  final String? focusedRoom;
+
+  const CleaningTasksPage({super.key, this.focusedRoom});
 
   @override
   ConsumerState<CleaningTasksPage> createState() => _CleaningTasksPageState();
@@ -136,7 +137,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      'Delete tasks — $roomName',
+                      'Manage tasks - $roomName',
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
@@ -145,7 +146,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                     ),
                     const SizedBox(height: 4),
                     Text(
-                      'Tap the trash icon to remove a task from this room.',
+                      'Edit or delete the tasks for this room.',
                       style: TextStyle(
                         fontSize: 13,
                         color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -180,27 +181,81 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                               title: Text(
                                 task.name,
                                 style: TextStyle(
-                                  color: task.isCompleted
-                                      ? Theme.of(context)
-                                            .colorScheme
-                                            .onSurfaceVariant
-                                      : Theme.of(context).colorScheme.onSurface,
-                                  decoration: task.isCompleted
-                                      ? TextDecoration.lineThrough
-                                      : null,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                 ),
                               ),
-                              trailing: IconButton(
-                                tooltip: 'Delete task',
-                                icon: Icon(
-                                  Icons.delete_outline,
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                                onPressed: () {
-                                  sheetRef
-                                      .read(cleaningTasksProvider.notifier)
-                                      .deleteTask(latestGroup, roomName, index);
-                                },
+                              trailing: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  IconButton(
+                                    tooltip: 'Rename task',
+                                    icon: Icon(
+                                      Icons.edit_outlined,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
+                                    ),
+                                    onPressed: () async {
+                                      final newName = await showDialog<String>(
+                                        context: context,
+                                        builder: (_) => RenameRoomDialog(
+                                          initialName: task.name,
+                                          isTask: true,
+                                        ),
+                                      );
+
+                                      if (!mounted ||
+                                          newName == null ||
+                                          newName.trim().isEmpty ||
+                                          newName.trim() == task.name) {
+                                        return;
+                                      }
+
+                                      final renamed = await ref
+                                          .read(cleaningTasksProvider.notifier)
+                                          .renameTask(
+                                            latestGroup,
+                                            roomName,
+                                            index,
+                                            task.name,
+                                            newName,
+                                          );
+
+                                      if (!mounted) return;
+
+                                      if (!renamed) {
+                                        ScaffoldMessenger.of(this.context)
+                                            .showSnackBar(
+                                              const SnackBar(
+                                                content: Text(
+                                                  'Could not rename task.',
+                                                ),
+                                              ),
+                                            );
+                                      }
+                                    },
+                                  ),
+                                  IconButton(
+                                    tooltip: 'Delete task',
+                                    icon: Icon(
+                                      Icons.delete_outline,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
+                                    ),
+                                    onPressed: () {
+                                      sheetRef
+                                          .read(cleaningTasksProvider.notifier)
+                                          .deleteTask(
+                                            latestGroup,
+                                            roomName,
+                                            index,
+                                          );
+                                    },
+                                  ),
+                                ],
                               ),
                             );
                           },
@@ -243,7 +298,9 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
     if (!renamed) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Could not rename room (name already exists).'),
+          content: Text(
+            'Could not rename room. Check the name and your connection.',
+          ),
         ),
       );
     }
@@ -266,7 +323,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Text(
-            'Remove "$roomName" and all its tasks?',
+            'Remove "$roomName", all its tasks and its scheduled cleaning shifts?',
             style: TextStyle(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
@@ -291,9 +348,19 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
 
     if (!mounted || confirmed != true) return;
 
-    await ref
+    final deleted = await ref
         .read(cleaningTasksProvider.notifier)
         .deleteRoom(activeGroup, roomName);
+
+    if (!mounted) return;
+
+    if (!deleted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not delete room. Please try again.'),
+        ),
+      );
+    }
   }
 
   @override
@@ -377,6 +444,11 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
         return a.toLowerCase().compareTo(b.toLowerCase());
       });
 
+    final focusedRoom = widget.focusedRoom;
+    if (focusedRoom != null && sortedKeys.remove(focusedRoom)) {
+      sortedKeys.insert(0, focusedRoom);
+    }
+
     final tasksByRoom = <String, List<CleaningTask>>{
       for (final key in sortedKeys) key: rawRooms[key]!,
     };
@@ -408,7 +480,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
           ),
           const SizedBox(height: 6),
           Text(
-            'Check off tasks when they are completed.',
+            'Manage the cleaning tasks for each room.',
             style: TextStyle(
               fontSize: 15,
               color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -444,15 +516,10 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             _RoomCard(
               roomName: room.key,
               tasks: room.value,
-              onToggleTask: (index, value) {
-                ref
-                    .read(cleaningTasksProvider.notifier)
-                    .setTaskCompleted(activeGroup, room.key, index, value);
-              },
               onAddTask: () => addTask(room.key),
               onMenuSelected: (action) {
                 switch (action) {
-                  case _RoomMenuAction.deleteTasks:
+                  case _RoomMenuAction.manageTasks:
                     _manageTasksModal(activeGroup, room.key);
                   case _RoomMenuAction.renameRoom:
                     _renameRoomDialog(activeGroup, room.key);

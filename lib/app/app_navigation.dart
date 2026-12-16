@@ -21,6 +21,7 @@ class MyHomePage extends ConsumerStatefulWidget {
 
 class _MyHomePageState extends ConsumerState<MyHomePage> {
   int selectedIndex = 0;
+  String? _focusedRoom;
 
   final ScrollController _homeController = ScrollController();
 
@@ -33,6 +34,14 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   void _selectTab(int index) {
     setState(() {
       selectedIndex = index;
+      _focusedRoom = null;
+    });
+  }
+
+  void _openRoomTasks(String room) {
+    setState(() {
+      _focusedRoom = room;
+      selectedIndex = 1;
     });
   }
 
@@ -74,8 +83,8 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final location = activeGroup?.location ?? '';
 
     final page = switch (selectedIndex) {
-      1 => const CleaningTasksPage(),
-      2 => const WeeklySchedulePage(),
+      1 => CleaningTasksPage(focusedRoom: _focusedRoom),
+      2 => WeeklySchedulePage(onOpenRoom: _openRoomTasks),
       3 => WeatherPage(key: ValueKey(location), location: location),
       4 => const ShoppingListPage(),
       _ => HomePage(

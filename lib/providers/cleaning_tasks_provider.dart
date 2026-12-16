@@ -159,6 +159,37 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
     await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
   }
 
+  Future<bool> renameTask(
+    HomeGroup group,
+    String roomName,
+    int taskIndex,
+    String oldName,
+    String newName,
+  ) async {
+    final name = newName.trim();
+    if (name.isEmpty || group.id.isEmpty) return false;
+
+    final rooms = roomsFor(group);
+    final tasks = rooms[roomName];
+
+    if (tasks == null ||
+        taskIndex < 0 ||
+        taskIndex >= tasks.length ||
+        tasks[taskIndex].name != oldName) {
+      return false;
+    }
+
+    final updatedTasks = List<CleaningTask>.from(tasks);
+    updatedTasks[taskIndex] = tasks[taskIndex].copyWith(name: name);
+
+    final updated = {...rooms, roomName: updatedTasks};
+
+    state = {...state, group: updated};
+
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+    return true;
+  }
+
   Future<void> deleteTask(
     HomeGroup group,
     String roomName,
@@ -186,47 +217,25 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
     String oldRoomName,
     String newRoomName,
   ) async {
-    final trimmed = newRoomName.trim();
-    if (trimmed.isEmpty || group.id.isEmpty) return false;
-    if (trimmed == oldRoomName) return true;
-
-    final rooms = roomsFor(group);
-    if (!rooms.containsKey(oldRoomName)) return false;
-
-    final alreadyExists = rooms.keys.any(
-      (room) =>
-          room != oldRoomName && room.toLowerCase() == trimmed.toLowerCase(),
-    );
-    if (alreadyExists) return false;
-
-    final updated = <String, List<CleaningTask>>{
-      for (final entry in rooms.entries)
-        if (entry.key == oldRoomName)
-          trimmed: entry.value
-        else
-          entry.key: entry.value,
-    };
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
-    return true;
+    try {
+      return await ref
+          .read(syncServiceProvider)
+          .updateRoomAndShifts(group.id, oldRoomName, newRoomName: newRoomName);
+    } catch (error) {
+      debugPrint('Room rename failed: $error');
+      return false;
+    }
   }
 
-  Future<void> deleteRoom(HomeGroup group, String roomName) async {
-    if (group.id.isEmpty) return;
-
-    final rooms = roomsFor(group);
-    if (!rooms.containsKey(roomName)) return;
-
-    final updated = <String, List<CleaningTask>>{
-      for (final entry in rooms.entries)
-        if (entry.key != roomName) entry.key: entry.value,
-    };
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+  Future<bool> deleteRoom(HomeGroup group, String roomName) async {
+    try {
+      return await ref
+          .read(syncServiceProvider)
+          .updateRoomAndShifts(group.id, roomName);
+    } catch (error) {
+      debugPrint('Room deletion failed: $error');
+      return false;
+    }
   }
 }
 

@@ -13,7 +13,9 @@ part 'widgets/day_schedule_card.dart';
 enum _DayMenuAction { editShifts, deleteShifts }
 
 class WeeklySchedulePage extends ConsumerStatefulWidget {
-  const WeeklySchedulePage({super.key});
+  final void Function(String room)? onOpenRoom;
+
+  const WeeklySchedulePage({super.key, this.onOpenRoom});
 
   @override
   ConsumerState<WeeklySchedulePage> createState() => _WeeklySchedulePageState();
@@ -87,12 +89,27 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
 
   Map<String, List<CleaningTask>> _currentTasksByRoom(HomeGroup activeGroup) {
     final cleaningTasks = ref.read(cleaningTasksProvider);
-    return cleaningTasks[activeGroup] ?? initialCleaningTasks();
+    return cleaningTasks[activeGroup] ?? <String, List<CleaningTask>>{};
   }
 
   List<GroupMember> _currentMembers(HomeGroup activeGroup) {
     return ref.read(groupMembersProvider)[activeGroup.id] ??
         const <GroupMember>[];
+  }
+
+  bool _shiftDataReady(HomeGroup group) {
+    final membersLoaded = ref.read(groupMembersProvider).containsKey(group.id);
+    final roomsLoaded = ref.read(cleaningTasksProvider).containsKey(group);
+
+    if (membersLoaded && roomsLoaded) return true;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: Text('Loading rooms and roommates. Please try again.'),
+      ),
+    );
+
+    return false;
   }
 
   Future<void> addShift(String day) async {
@@ -101,6 +118,8 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
     if (activeGroup == null) {
       return;
     }
+
+    if (!_shiftDataReady(activeGroup)) return;
 
     final newShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
@@ -129,6 +148,8 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
     int shiftIndex,
     CleaningShift existingShift,
   ) async {
+    if (!_shiftDataReady(activeGroup)) return;
+
     final updatedShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
@@ -239,7 +260,7 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                             return ListTile(
                               contentPadding: EdgeInsets.zero,
                               title: Text(
-                                shift.task,
+                                shift.room,
                                 style: TextStyle(
                                   color: shift.isCompleted
                                       ? Theme.of(context)
@@ -252,7 +273,9 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                                 ),
                               ),
                               subtitle: Text(
-                                '${shift.room} • ${shift.assignedTo}',
+                                shift.task.isEmpty
+                                    ? shift.assignedTo
+                                    : '${shift.assignedTo} - ${shift.task}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Theme.of(context)
@@ -309,6 +332,9 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
     final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
 
     final weeklySchedule = ref.watch(weeklyScheduleProvider);
+
+    ref.watch(groupMembersProvider);
+    ref.watch(cleaningTasksProvider);
 
     if (activeGroup == null) {
       return Scaffold(
@@ -511,6 +537,7 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
 
                 await _refreshReminders();
               },
+              onOpenRoom: widget.onOpenRoom,
               onAddShift: () => addShift(day),
               onMenuSelected: (action) {
                 switch (action) {

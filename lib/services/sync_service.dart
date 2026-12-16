@@ -76,7 +76,10 @@ class GroupSyncService {
       'memberUids': [uid],
       'memberNames': initialMemberNames,
       'roommates': initialRoommates,
-      'cleaningTasks': <String, dynamic>{},
+      'cleaningTasks': {
+        for (final entry in initialCleaningTasks().entries)
+          entry.key: entry.value.map((task) => task.toJson()).toList(),
+      },
       'shoppingList': <dynamic>[],
       'weeklySchedule': {
         for (final entry in initialWeeklySchedule().entries)
@@ -257,6 +260,92 @@ class GroupSyncService {
       }
 
       return result;
+    });
+  }
+
+  Future<bool> updateRoomAndShifts(
+    String groupId,
+    String oldRoomName, {
+    String? newRoomName,
+  }) async {
+    if (groupId.isEmpty) return false;
+
+    final renamed = newRoomName?.trim();
+
+    if (renamed != null && renamed.isEmpty) return false;
+
+    final doc = _groupDoc(groupId);
+
+    return doc.firestore.runTransaction<bool>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final data = snapshot.data();
+      final rawRooms = data?['cleaningTasks'];
+
+      if (rawRooms is! Map || !rawRooms.containsKey(oldRoomName)) {
+        return false;
+      }
+
+      final rooms = Map<String, dynamic>.from(rawRooms);
+
+      if (renamed != null) {
+        if (renamed == oldRoomName) return true;
+
+        final alreadyExists = rooms.keys.any(
+          (room) =>
+              room != oldRoomName &&
+              room.toLowerCase() == renamed.toLowerCase(),
+        );
+
+        if (alreadyExists) return false;
+      }
+
+      final updatedRooms = <String, dynamic>{
+        for (final entry in rooms.entries)
+          if (entry.key != oldRoomName)
+            entry.key: entry.value
+          else if (renamed != null)
+            renamed: entry.value,
+      };
+
+      final updates = <String, dynamic>{
+        'cleaningTasks': updatedRooms,
+        'updatedAt': FieldValue.serverTimestamp(),
+      };
+
+      final rawSchedule = data?['weeklySchedule'];
+
+      if (rawSchedule is Map) {
+        final schedule = Map<String, dynamic>.from(rawSchedule);
+
+        for (final entry in schedule.entries.toList()) {
+          final shifts = entry.value;
+
+          if (shifts is! List) continue;
+
+          final updatedShifts = <dynamic>[];
+
+          for (final shift in shifts) {
+            if (shift is Map && shift['room'] == oldRoomName) {
+              if (renamed != null) {
+                updatedShifts.add({
+                  ...Map<String, dynamic>.from(shift),
+                  'room': renamed,
+                });
+              }
+            } else {
+              updatedShifts.add(shift);
+            }
+          }
+
+          schedule[entry.key] = updatedShifts;
+        }
+
+        updates['weeklySchedule'] = schedule;
+      }
+
+      transaction.update(doc, updates);
+
+      return true;
     });
   }
 

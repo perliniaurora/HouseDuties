@@ -7,7 +7,7 @@ class CleaningShift {
   final bool isCompleted;
 
   const CleaningShift({
-    required this.task,
+    this.task = '',
     required this.room,
     required this.assignedTo,
     this.assignedToUid = '',

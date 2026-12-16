@@ -24,14 +24,9 @@ class AddShiftPage extends StatefulWidget {
 
 class _AddShiftPageState extends State<AddShiftPage> {
   String? selectedRoommateUid;
-  int? selectedTaskIndex;
+  String? selectedRoom;
 
-  List<MapEntry<String, String>> get availableTasks {
-    return [
-      for (final room in widget.tasksByRoom.entries)
-        for (final task in room.value) MapEntry(room.key, task.name),
-    ];
-  }
+  List<String> get availableRooms => widget.tasksByRoom.keys.toList();
 
   @override
   void initState() {
@@ -39,12 +34,8 @@ class _AddShiftPageState extends State<AddShiftPage> {
     final initial = widget.initialShift;
     if (initial == null) return;
 
-    final tasks = availableTasks;
-    for (int i = 0; i < tasks.length; i++) {
-      if (tasks[i].key == initial.room && tasks[i].value == initial.task) {
-        selectedTaskIndex = i;
-        break;
-      }
+    if (availableRooms.contains(initial.room)) {
+      selectedRoom = initial.room;
     }
 
     if (initial.assignedToUid.isNotEmpty) {
@@ -67,15 +58,12 @@ class _AddShiftPageState extends State<AddShiftPage> {
   }
 
   void saveShift() {
-    final tasks = availableTasks;
+    final room = selectedRoom;
     final roommateUid = selectedRoommateUid;
-    final index = selectedTaskIndex;
 
-    if (index == null || index >= tasks.length || roommateUid == null) {
+    if (room == null || !availableRooms.contains(room) || roommateUid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Select a cleaning task and select a roommate.'),
-        ),
+        const SnackBar(content: Text('Select a room and a roommate.')),
       );
       return;
     }
@@ -97,11 +85,8 @@ class _AddShiftPageState extends State<AddShiftPage> {
       return;
     }
 
-    final selectedTask = tasks[index];
-
     final newShift = CleaningShift(
-      task: selectedTask.value,
-      room: selectedTask.key,
+      room: room,
       assignedTo: selectedMember.displayName,
       assignedToUid: selectedMember.uid,
       isCompleted: widget.initialShift?.isCompleted ?? false,
@@ -112,7 +97,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
   @override
   Widget build(BuildContext context) {
-    final tasks = availableTasks;
+    final rooms = availableRooms;
     final isEditing = widget.initialShift != null;
 
     return Scaffold(
@@ -159,13 +144,13 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
                   const SizedBox(height: 20),
 
-                  // SELECT AN EXISTING CLEANING TASK
-                  DropdownButtonFormField<int>(
-                    initialValue: selectedTaskIndex,
+                  // SELECT A ROOM
+                  DropdownButtonFormField<String>(
+                    initialValue: selectedRoom,
                     isExpanded: true,
                     dropdownColor: Theme.of(context).cardColor,
                     decoration: InputDecoration(
-                      labelText: 'Cleaning task',
+                      labelText: 'Room',
                       filled: true,
                       fillColor: Theme.of(context).scaffoldBackgroundColor,
                       border: OutlineInputBorder(
@@ -181,33 +166,33 @@ class _AddShiftPageState extends State<AddShiftPage> {
                         ),
                       ),
                     ),
-                    hint: const Text('Select a task'),
+                    hint: const Text('Select a room'),
                     items: [
-                      for (int index = 0; index < tasks.length; index++)
-                        DropdownMenuItem<int>(
-                          value: index,
+                      for (final room in rooms)
+                        DropdownMenuItem<String>(
+                          value: room,
                           child: Text(
-                            '${tasks[index].value} (${tasks[index].key})',
+                            room,
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                           ),
                         ),
                     ],
-                    onChanged: tasks.isEmpty
+                    onChanged: rooms.isEmpty
                         ? null
                         : (value) {
                             setState(() {
-                              selectedTaskIndex = value;
+                              selectedRoom = value;
                             });
                           },
                   ),
 
-                  if (tasks.isEmpty)
+                  if (rooms.isEmpty)
                     Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        'No cleaning tasks available. '
-                        'Add a task in Cleaning Tasks first.',
+                        'No rooms available. '
+                        'Add a room in Cleaning Tasks first.',
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

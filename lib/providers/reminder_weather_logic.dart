@@ -279,7 +279,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
 
             warnings.add(
               '$weekday ${day.date.day}/${day.date.month}: '
-              '${shift.task} ($city)',
+              '${shift.task.isEmpty ? shift.room : shift.task} ($city)',
             );
           }
         }

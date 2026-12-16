@@ -6,6 +6,7 @@ class _DayScheduleCard extends StatelessWidget {
   final List<CleaningShift> shifts;
   final Future<void> Function(int index, bool value) onToggleShift;
   final VoidCallback onAddShift;
+  final void Function(String room)? onOpenRoom;
   final void Function(_DayMenuAction action) onMenuSelected;
 
   const _DayScheduleCard({
@@ -14,6 +15,7 @@ class _DayScheduleCard extends StatelessWidget {
     required this.shifts,
     required this.onToggleShift,
     required this.onAddShift,
+    required this.onOpenRoom,
     required this.onMenuSelected,
   });
 
@@ -174,46 +176,67 @@ class _DayScheduleCard extends StatelessWidget {
             )
           else
             for (int index = 0; index < shifts.length; index++)
-              CheckboxListTile(
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: Theme.of(context).colorScheme.primary,
-                checkboxShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
-                ),
-                title: Text(
-                  shifts[index].task,
-                  strutStyle: const StrutStyle(
-                    fontSize: 16,
-                    height: 1.3,
-                    forceStrutHeight: true,
+              Row(
+                children: [
+                  Expanded(
+                    child: CheckboxListTile(
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                      ),
+                      activeColor: Theme.of(context).colorScheme.primary,
+                      checkboxShape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(5),
+                      ),
+                      title: Text(
+                        shifts[index].room,
+                        strutStyle: const StrutStyle(
+                          fontSize: 16,
+                          height: 1.3,
+                          forceStrutHeight: true,
+                        ),
+                        style: TextStyle(
+                          fontSize: 16,
+                          height: 1.3,
+                          fontWeight: FontWeight.w500,
+                          color: shifts[index].isCompleted
+                              ? Theme.of(context).colorScheme.onSurfaceVariant
+                              : Theme.of(context).colorScheme.onSurface,
+                          decoration: shifts[index].isCompleted
+                              ? TextDecoration.lineThrough
+                              : null,
+                          decorationColor: Theme.of(context)
+                              .colorScheme
+                              .onSurfaceVariant,
+                        ),
+                      ),
+                      subtitle: Text(
+                        shifts[index].task.isEmpty
+                            ? 'Assigned to: ${shifts[index].assignedTo}'
+                            : 'Assigned to: ${shifts[index].assignedTo} - ${shifts[index].task}',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      value: shifts[index].isCompleted,
+                      onChanged: (bool? value) {
+                        onToggleShift(index, value ?? false);
+                      },
+                    ),
                   ),
-                  style: TextStyle(
-                    fontSize: 16,
-                    height: 1.3,
-                    fontWeight: FontWeight.w500,
-                    color: shifts[index].isCompleted
-                        ? Theme.of(context).colorScheme.onSurfaceVariant
-                        : Theme.of(context).colorScheme.onSurface,
-                    decoration: shifts[index].isCompleted
-                        ? TextDecoration.lineThrough
-                        : null,
-                    decorationColor: Theme.of(context)
-                        .colorScheme
-                        .onSurfaceVariant,
-                  ),
-                ),
-                subtitle: Text(
-                  '${shifts[index].room} • Assigned to: ${shifts[index].assignedTo}',
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
-                  ),
-                ),
-                value: shifts[index].isCompleted,
-                onChanged: (bool? value) {
-                  onToggleShift(index, value ?? false);
-                },
+                  if (onOpenRoom != null)
+                    IconButton(
+                      tooltip: 'View room tasks',
+                      icon: Icon(
+                        Icons.info_outline,
+                        color: Theme.of(context).colorScheme.primary,
+                      ),
+                      onPressed: () {
+                        onOpenRoom?.call(shifts[index].room);
+                      },
+                    ),
+                ],
               ),
 
           Divider(

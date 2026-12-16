@@ -3,26 +3,18 @@ part of '../cleaning_tasks_page.dart';
 class _RoomCard extends StatelessWidget {
   final String roomName;
   final List<CleaningTask> tasks;
-  final void Function(int index, bool value) onToggleTask;
   final VoidCallback onAddTask;
   final void Function(_RoomMenuAction action) onMenuSelected;
 
   const _RoomCard({
     required this.roomName,
     required this.tasks,
-    required this.onToggleTask,
     required this.onAddTask,
     required this.onMenuSelected,
   });
 
   @override
   Widget build(BuildContext context) {
-    final successColor = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkSuccess
-        : const Color(0xFF047857);
-    final completedCount = tasks.where((task) => task.isCompleted).length;
-    final allDone = tasks.isNotEmpty && completedCount == tasks.length;
-
     return Card(
       color: Theme.of(context).cardColor,
       elevation: 0,
@@ -39,48 +31,13 @@ class _RoomCard extends StatelessWidget {
             child: Row(
               children: [
                 Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: Text(
-                          roomName,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: allDone
-                              ? successColor.withValues(alpha: 0.14)
-                              : Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          tasks.isEmpty
-                              ? 'Empty'
-                              : '$completedCount/${tasks.length}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: allDone
-                                ? successColor
-                                : Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
+                  child: Text(
+                    roomName,
+                    style: TextStyle(
+                      fontSize: 20,
+                      fontWeight: FontWeight.bold,
+                      color: Theme.of(context).colorScheme.onSurface,
+                    ),
                   ),
                 ),
                 PopupMenuButton<_RoomMenuAction>(
@@ -96,16 +53,16 @@ class _RoomCard extends StatelessWidget {
                   onSelected: onMenuSelected,
                   itemBuilder: (context) => [
                     PopupMenuItem(
-                      value: _RoomMenuAction.deleteTasks,
+                      value: _RoomMenuAction.manageTasks,
                       child: Row(
                         children: [
                           Icon(
-                            Icons.playlist_remove_outlined,
+                            Icons.edit_note,
                             size: 20,
                             color: Theme.of(context).colorScheme.onSurface,
                           ),
                           SizedBox(width: 10),
-                          Text('Delete tasks'),
+                          Text('Manage tasks'),
                         ],
                       ),
                     ),
@@ -160,39 +117,23 @@ class _RoomCard extends StatelessWidget {
               ),
             )
           else
-            for (int index = 0; index < tasks.length; index++)
-              CheckboxListTile(
-                controlAffinity: ListTileControlAffinity.leading,
-                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: Theme.of(context).colorScheme.primary,
-                checkboxShape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(5),
+            for (final task in tasks)
+              ListTile(
+                dense: true,
+                contentPadding: const EdgeInsets.symmetric(horizontal: 18),
+                leading: Icon(
+                  Icons.circle,
+                  size: 8,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
                 ),
                 title: Text(
-                  tasks[index].name,
-                  strutStyle: const StrutStyle(
-                    fontSize: 16,
-                    height: 1.3,
-                    forceStrutHeight: true,
-                  ),
+                  task.name,
                   style: TextStyle(
                     fontSize: 16,
                     height: 1.3,
-                    color: tasks[index].isCompleted
-                        ? Theme.of(context).colorScheme.onSurfaceVariant
-                        : Theme.of(context).colorScheme.onSurface,
-                    decoration: tasks[index].isCompleted
-                        ? TextDecoration.lineThrough
-                        : null,
-                    decorationColor: Theme.of(context)
-                        .colorScheme
-                        .onSurfaceVariant,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
-                value: tasks[index].isCompleted,
-                onChanged: (bool? value) {
-                  onToggleTask(index, value ?? false);
-                },
               ),
 
           Divider(

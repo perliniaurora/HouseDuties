@@ -15,19 +15,27 @@ typedef GroupMembersMap = Map<String, List<GroupMember>>;
 RoomTasksMap initialCleaningTasks() {
   return {
     'Kitchen': [
-      const CleaningTask(name: 'Wash the dishes'),
+      const CleaningTask(name: 'Sweep and mop the floor'),
+      const CleaningTask(name: 'Clean the countertops'),
       const CleaningTask(name: 'Clean the stove'),
-      const CleaningTask(name: 'Take out the trash'),
+      const CleaningTask(name: 'Clean the fridge'),
+      const CleaningTask(name: 'Clean the sink'),
     ],
     'Bathroom': [
+      const CleaningTask(name: 'Sweep and mop the floor'),
       const CleaningTask(name: 'Clean the sink'),
-      const CleaningTask(name: 'Clean the shower'),
+      const CleaningTask(name: 'Clean the mirror'),
       const CleaningTask(name: 'Clean the toilet'),
+      const CleaningTask(name: 'Clean the shower'),
     ],
     'Living Room': [
-      const CleaningTask(name: 'Vacuum the floor'),
+      const CleaningTask(name: 'Sweep and mop the floor'),
       const CleaningTask(name: 'Dust the furniture'),
       const CleaningTask(name: 'Tidy up the room'),
+    ],
+    'Balcony': [
+      const CleaningTask(name: 'Sweep and mop the floor'),
+      const CleaningTask(name: 'Clean the outdoor furniture'),
     ],
   };
 }
