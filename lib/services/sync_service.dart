@@ -6,6 +6,8 @@ import '../models/home_group.dart';
 import '../models/cleaning_task.dart';
 import '../models/shopping_item.dart';
 import '../models/cleaning_shift.dart';
+import '../models/calendar_schedule.dart';
+import '../utils/schedule_dates.dart';
 
 typedef FirestoreDocMap = Map<String, dynamic>;
 typedef FirestoreColRef = CollectionReference<FirestoreDocMap>;
@@ -86,6 +88,7 @@ class GroupSyncService {
           entry.key: entry.value.map((task) => task.toJson()).toList(),
       },
       'shoppingList': <dynamic>[],
+      'calendarSchedule': <String, dynamic>{},
       'weeklySchedule': {
         for (final entry in initialWeeklySchedule().entries)
           entry.key: entry.value.map((s) => s.toJson()).toList(),
@@ -317,12 +320,28 @@ class GroupSyncService {
         'updatedAt': FieldValue.serverTimestamp(),
       };
 
-      final rawSchedule = data?['weeklySchedule'];
+      final field = data?.containsKey('calendarSchedule') == true
+          ? 'calendarSchedule'
+          : 'weeklySchedule';
+
+      final rawSchedule = data?[field];
+      final todayKey = ScheduleDates.key(DateTime.now());
+
+      if (field == 'calendarSchedule' && rawSchedule is! Map) {
+        throw StateError('Invalid calendar schedule.');
+      }
 
       if (rawSchedule is Map) {
         final schedule = Map<String, dynamic>.from(rawSchedule);
 
         for (final entry in schedule.entries.toList()) {
+          if (field == 'calendarSchedule') {
+            if (ScheduleDates.fromKey(entry.key) == null ||
+                entry.key.compareTo(todayKey) < 0) {
+              continue;
+            }
+          }
+
           final shifts = entry.value;
 
           if (shifts is! List) continue;
@@ -342,10 +361,14 @@ class GroupSyncService {
             }
           }
 
-          schedule[entry.key] = updatedShifts;
+          if (field == 'calendarSchedule' && updatedShifts.isEmpty) {
+            schedule.remove(entry.key);
+          } else {
+            schedule[entry.key] = updatedShifts;
+          }
         }
 
-        updates['weeklySchedule'] = schedule;
+        updates[field] = schedule;
       }
 
       transaction.update(doc, updates);
@@ -397,52 +420,98 @@ class GroupSyncService {
     });
   }
 
-  // --- TURNI SETTIMANALI (WEEKLY SCHEDULE) ---
+  // --- CALENDARIO CON DATE EFFETTIVE ---
 
-  Stream<WeeklyShiftsMap> watchWeeklySchedule(String groupId) {
-    return _groupDoc(groupId).snapshots().map((snap) {
-      final data = snap.data();
-      final rawDays = data?['weeklySchedule'];
+  Future<void> ensureCalendarSchedule(String groupId) async {
+    final doc = _groupDoc(groupId);
+    final migrationDate = DateTime.now();
 
-      if (rawDays is! Map) {
-        return initialWeeklySchedule();
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw StateError('Group not found.');
       }
 
-      final schedule = initialWeeklySchedule();
+      if (data.containsKey('calendarSchedule')) {
+        if (data['calendarSchedule'] is! Map) {
+          throw StateError('Invalid calendar schedule.');
+        }
 
-      for (final dayEntry in rawDays.entries) {
-        final dayKey = dayEntry.key?.toString() ?? '';
-        if (!schedule.containsKey(dayKey)) continue;
-
-        final rawShifts = dayEntry.value;
-
-        if (rawShifts is! List<dynamic>) continue;
-
-        schedule[dayKey] = [
-          for (final shift in rawShifts)
-            if (shift is Map<String, dynamic>)
-              CleaningShift.fromJson(shift)
-            else if (shift is Map)
-              CleaningShift.fromJson(Map<String, dynamic>.from(shift)),
-        ];
+        return;
       }
 
-      return schedule;
+      final schedule = CalendarScheduleData.fromLegacy(
+        data['weeklySchedule'],
+        migrationDate,
+      );
+
+      transaction.update(doc, {
+        'calendarSchedule': CalendarScheduleData.encode(schedule),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 
-  Future<void> updateWeeklySchedule(
-    String groupId,
-    WeeklyShiftsMap schedule,
-  ) async {
-    final encoded = <String, dynamic>{
-      for (final entry in schedule.entries)
-        entry.key: entry.value.map((shift) => shift.toJson()).toList(),
-    };
+  Stream<DatedShiftsMap> watchCalendarSchedule(String groupId) async* {
+    await ensureCalendarSchedule(groupId);
 
-    await _groupDoc(groupId).update({
-      'weeklySchedule': encoded,
-      'updatedAt': FieldValue.serverTimestamp(),
+    yield* _groupDoc(groupId)
+        .snapshots()
+        .where(
+          (snapshot) =>
+              snapshot.exists && snapshot.data()?['calendarSchedule'] is Map,
+        )
+        .map(
+          (snapshot) =>
+              CalendarScheduleData.decode(snapshot.data()?['calendarSchedule']),
+        );
+  }
+
+  Future<void> updateCalendarDay(
+    String groupId,
+    String dateKey,
+    List<CleaningShift> shifts, {
+    required List<CleaningShift> expectedShifts,
+  }) async {
+    if (ScheduleDates.fromKey(dateKey) == null) {
+      throw ArgumentError('Invalid calendar date.');
+    }
+
+    final doc = _groupDoc(groupId);
+
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final rawSchedule = snapshot.data()?['calendarSchedule'];
+
+      if (rawSchedule is! Map) {
+        throw StateError('Calendar not available.');
+      }
+
+      final schedule = CalendarScheduleData.decode(rawSchedule);
+      final current = schedule[dateKey] ?? const <CleaningShift>[];
+
+      if (current.length != expectedShifts.length) {
+        throw StateError('Shifts changed. Please try again.');
+      }
+
+      for (var i = 0; i < current.length; i++) {
+        final expected = expectedShifts[i].toJson();
+
+        if (current[i].toJson().entries.any(
+          (entry) => expected[entry.key] != entry.value,
+        )) {
+          throw StateError('Shifts changed. Please try again.');
+        }
+      }
+
+      transaction.update(doc, {
+        'calendarSchedule.$dateKey': shifts.isEmpty
+            ? FieldValue.delete()
+            : shifts.map((shift) => shift.toJson()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 }

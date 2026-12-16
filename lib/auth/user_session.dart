@@ -3,13 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../models/group_data.dart';
 import '../providers/account_profile_provider.dart';
 import '../providers/home_groups_provider.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/service_providers.dart';
 import '../providers/session_providers.dart';
-import '../providers/weekly_schedule_provider.dart';
+import '../providers/calendar_schedule_provider.dart';
 import '../screens/auth/auth_page.dart';
 import '../services/notifications.dart';
 import '../services/storage.dart';
@@ -41,7 +40,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   late Future<void> _initialization;
 
   ProviderContainer? _container;
-  Timer? _weeklyRefreshTimer;
+  Timer? _cleaningRefreshTimer;
   Timer? _weatherRefreshTimer;
 
   void _refreshWeather() {
@@ -112,7 +111,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
     await reminders.cancel();
     await reminders.cancelGeneralRainAlerts();
-    await reminders.updateWeeklyReminders({});
+    await reminders.updateCleaningReminders({});
 
     if (!mounted) return;
 
@@ -150,7 +149,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
         await reminderService.scheduleDaily(
           title: 'HouseDuties',
-          body: 'Check your cleaning tasks and weekly schedule.',
+          body: 'Check your cleaning tasks and schedule.',
         );
 
         if (!mounted) {
@@ -163,7 +162,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
         await container
             .read(reminderSettingsProvider.notifier)
-            .refreshWeeklyCleaningReminders();
+            .refreshCleaningReminders();
       }
 
       if (!mounted) {
@@ -177,7 +176,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
       if (profileChanged && reminderSettings.reminder) {
         await container
             .read(reminderSettingsProvider.notifier)
-            .refreshWeeklyCleaningReminders();
+            .refreshCleaningReminders();
       }
 
       if (!mounted) {
@@ -214,29 +213,30 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
       );
 
       // Refresh local reminders when shared schedules change.
-      container.listen<GroupScheduleMap>(weeklyScheduleProvider, (
+      container.listen<CalendarSchedulesState>(calendarScheduleProvider, (
         previous,
         next,
       ) {
-        _weeklyRefreshTimer?.cancel();
+        _cleaningRefreshTimer?.cancel();
 
-        _weeklyRefreshTimer = Timer(
+        _cleaningRefreshTimer = Timer(
           const Duration(milliseconds: 300),
           () async {
             if (!mounted || !identical(_container, container)) {
               return;
             }
 
-            if (!container.read(reminderSettingsProvider).reminder) {
+            final settings = container.read(reminderSettingsProvider);
+            if (!settings.reminder && !settings.weatherAlerts) {
               return;
             }
 
             try {
               await container
                   .read(reminderSettingsProvider.notifier)
-                  .refreshWeeklyCleaningReminders();
+                  .refreshCleaningReminders();
             } catch (error) {
-              debugPrint('Weekly reminder refresh failed: $error');
+              debugPrint('Cleaning reminder refresh failed: $error');
             }
           },
         );
@@ -250,7 +250,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   @override
   void dispose() {
     // Remove the previous user's Riverpod state from memory.
-    _weeklyRefreshTimer?.cancel();
+    _cleaningRefreshTimer?.cancel();
     WidgetsBinding.instance.removeObserver(this);
     _weatherRefreshTimer?.cancel();
     _container?.dispose();

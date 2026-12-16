@@ -9,7 +9,6 @@ typedef RoomTasksMap = Map<String, List<CleaningTask>>;
 typedef GroupTasksMap = Map<HomeGroup, RoomTasksMap>;
 typedef GroupShoppingMap = Map<HomeGroup, List<ShoppingItem>>;
 typedef WeeklyShiftsMap = Map<String, List<CleaningShift>>;
-typedef GroupScheduleMap = Map<HomeGroup, WeeklyShiftsMap>;
 typedef GroupMembersMap = Map<String, List<GroupMember>>;
 
 RoomTasksMap initialCleaningTasks() {

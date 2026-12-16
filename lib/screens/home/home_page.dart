@@ -233,7 +233,7 @@ class HomePage extends StatelessWidget {
                       iconColor: colors.secondary,
                       badgeText: 'Shifts',
                       badgeColor: colors.secondary.withValues(alpha: 0.14),
-                      title: 'Weekly Schedule',
+                      title: 'Schedule',
                       subtitle: 'Organize cleaning shifts',
                       onTap: onOpenSchedule,
                     ),

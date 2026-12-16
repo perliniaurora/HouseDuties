@@ -5,6 +5,9 @@ import '../../../models/cleaning_shift.dart';
 
 class WeekdayPill extends StatelessWidget {
   final String dayName;
+  final int? dayNumber;
+  final bool showWeekday;
+  final bool outsideMonth;
   final bool isSelected;
   final bool isToday;
   final List<CleaningShift> shifts;
@@ -13,6 +16,9 @@ class WeekdayPill extends StatelessWidget {
   const WeekdayPill({
     super.key,
     required this.dayName,
+    this.dayNumber,
+    this.showWeekday = true,
+    this.outsideMonth = false,
     required this.isSelected,
     required this.isToday,
     required this.shifts,
@@ -21,55 +27,67 @@ class WeekdayPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final successColor = Theme.of(context).brightness == Brightness.dark
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+
+    final successColor = theme.brightness == Brightness.dark
         ? AppColors.darkSuccess
         : const Color(0xFF047857);
-    final shortLabel = dayName.substring(0, 3);
+
     final hasShifts = shifts.isNotEmpty;
     final allDone = hasShifts && shifts.every((shift) => shift.isCompleted);
 
-    Color dotColor;
-    if (!hasShifts) {
-      dotColor = Colors.transparent;
-    } else if (isSelected) {
-      dotColor = Theme.of(context).colorScheme.onPrimary;
-    } else if (allDone) {
-      dotColor = successColor;
-    } else {
-      dotColor = Theme.of(context).colorScheme.primary;
-    }
+    final textColor = isSelected
+        ? scheme.onPrimary
+        : outsideMonth
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
+        : scheme.onSurface;
+
+    final dotColor = !hasShifts
+        ? Colors.transparent
+        : isSelected
+        ? scheme.onPrimary
+        : allDone
+        ? successColor
+        : scheme.primary;
 
     return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 2),
+      padding: const EdgeInsets.all(2),
       child: InkWell(
         borderRadius: BorderRadius.circular(14),
         onTap: onTap,
         child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 10),
+          padding: const EdgeInsets.symmetric(vertical: 8),
           decoration: BoxDecoration(
             color: isSelected
-                ? Theme.of(context).colorScheme.primary
+                ? scheme.primary
                 : isToday
-                ? Theme.of(context).colorScheme.surfaceContainerHighest
+                ? scheme.primaryContainer
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text(
-                shortLabel,
-                style: TextStyle(
-                  fontSize: 13,
-                  fontWeight: isSelected || isToday
-                      ? FontWeight.w700
-                      : FontWeight.w500,
-                  color: isSelected
-                      ? Theme.of(context).colorScheme.onPrimary
-                      : Theme.of(context).colorScheme.onSurface,
+              if (showWeekday)
+                Text(
+                  dayName.substring(0, 3),
+                  style: TextStyle(
+                    fontSize: 12,
+                    fontWeight: FontWeight.w500,
+                    color: textColor,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 6),
+              if (dayNumber != null)
+                Text(
+                  '$dayNumber',
+                  style: TextStyle(
+                    fontSize: 17,
+                    fontWeight: FontWeight.w700,
+                    color: textColor,
+                  ),
+                ),
+              const SizedBox(height: 5),
               Container(
                 width: 6,
                 height: 6,

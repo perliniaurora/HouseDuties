@@ -194,7 +194,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
   Future<void> _checkWeatherReminders(int version) async {
     try {
       final groups = ref.read(homeGroupsProvider).groups;
-      final schedules = ref.read(weeklyScheduleProvider);
+      final schedules = ref.read(calendarScheduleProvider);
       final storage = ref.read(storageProvider);
 
       final saved = storage.read('weatherAlertKeys');
@@ -206,16 +206,6 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
       final newKeys = <String>{};
       final warnings = <String>[];
 
-      const weekdays = [
-        'Monday',
-        'Tuesday',
-        'Wednesday',
-        'Thursday',
-        'Friday',
-        'Saturday',
-        'Sunday',
-      ];
-
       for (final group in groups) {
         if (!ref.mounted ||
             version != _weatherCheckVersion ||
@@ -225,7 +215,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
         }
 
         final city = group.location.trim();
-        final schedule = schedules[group];
+        final schedule = schedules[group.id]?.asData?.value;
 
         if (city.isEmpty || schedule == null) continue;
 
@@ -259,8 +249,9 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
         for (final day in forecast) {
           if (!day.hasRain) continue;
 
-          final weekday = weekdays[day.date.weekday - 1];
-          final shifts = schedule[weekday] ?? const <CleaningShift>[];
+          final weekday = ScheduleDates.weekdayName(day.date);
+          final shifts =
+              schedule[ScheduleDates.key(day.date)] ?? const <CleaningShift>[];
 
           for (final shift in shifts) {
             if (shift.isCompleted ||

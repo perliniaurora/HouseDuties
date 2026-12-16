@@ -12,7 +12,8 @@ import 'account_profile_provider.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 import 'session_providers.dart';
-import 'weekly_schedule_provider.dart';
+import 'calendar_schedule_provider.dart';
+import '../utils/schedule_dates.dart';
 
 part 'reminder_weather_logic.dart';
 
@@ -55,49 +56,44 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
     }
 
     state = state.copyWith(reminder: on);
-    await refreshWeeklyCleaningReminders();
+    await refreshCleaningReminders();
     return true;
   }
 
-  Future<void> refreshWeeklyCleaningReminders() async {
+  Future<void> refreshCleaningReminders() async {
     final weatherVersion = ++_weatherCheckVersion;
 
     if (state.weatherAlerts && !_weatherSuspended) {
       unawaited(_checkWeatherReminders(weatherVersion));
     }
+
     final reminders = ref.read(reminderServiceProvider);
 
     if (!state.reminder) {
-      await reminders.updateWeeklyReminders({});
+      await reminders.updateCleaningReminders({});
       return;
     }
 
     final groups = ref.read(homeGroupsProvider).groups;
-    final schedules = ref.read(weeklyScheduleProvider);
+    final schedules = ref.read(calendarScheduleProvider);
 
-    const weekdays = [
-      'Monday',
-      'Tuesday',
-      'Wednesday',
-      'Thursday',
-      'Friday',
-      'Saturday',
-      'Sunday',
-    ];
+    final today = ScheduleDates.key(DateTime.now());
+    final tasksByDate = <String, List<String>>{};
 
-    final messages = <int, String>{};
+    for (final group in groups) {
+      final schedule = schedules[group.id]?.asData?.value;
 
-    for (var index = 0; index < weekdays.length; index++) {
-      final tasks = <String>[];
+      if (schedule == null) continue;
 
-      for (final group in groups) {
-        final shifts =
-            schedules[group]?[weekdays[index]] ?? const <CleaningShift>[];
+      for (final entry in schedule.entries) {
+        if (entry.key.compareTo(today) < 0) continue;
 
-        for (final shift in shifts) {
+        for (final shift in entry.value) {
           if (shift.isCompleted || !_isAssignedToCurrentUser(shift)) {
             continue;
           }
+
+          final tasks = tasksByDate.putIfAbsent(entry.key, () => []);
 
           tasks.add(
             shift.task.isEmpty
@@ -106,13 +102,14 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
           );
         }
       }
-
-      if (tasks.isNotEmpty) {
-        messages[index + 1] = 'Your cleaning shifts: ${tasks.join(', ')}';
-      }
     }
 
-    await reminders.updateWeeklyReminders(messages);
+    final messages = <String, String>{
+      for (final entry in tasksByDate.entries)
+        entry.key: 'Your cleaning shifts: ${entry.value.join(', ')}',
+    };
+
+    await reminders.updateCleaningReminders(messages);
   }
 }
 

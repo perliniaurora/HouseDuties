@@ -4,6 +4,8 @@ import 'package:flutter_timezone/flutter_timezone.dart';
 import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
+import '../utils/schedule_dates.dart';
+
 // LAB 5 - Local notifications
 class ReminderService {
   static const _dailyId = 1;
@@ -198,58 +200,72 @@ class ReminderService {
     await _plugin.cancel(id: _dailyId);
   }
 
-  // Weekly cleaning reminders - one notification per weekday.
-  // IDs 101-107 do not interfere with the daily reminder (ID 1).
-  Future<void> updateWeeklyReminders(Map<int, String> messages) async {
-    await _start();
+  static const _cleaningFirstId = 1000;
+  static const _cleaningLastId = 1039;
 
-    final now = tz.TZDateTime.now(tz.local);
+  static Future<void> _cleaningQueue = Future<void>.value();
 
-    for (var weekday = 1; weekday <= 7; weekday++) {
-      final notificationId = 100 + weekday;
+  Future<void> updateCleaningReminders(Map<String, String> messages) {
+    final next = _cleaningQueue.then((_) async {
+      await _start();
 
-      // Remove the previous reminder for this weekday.
-      await _plugin.cancel(id: notificationId);
+      final pending = await _plugin.pendingNotificationRequests();
 
-      final message = messages[weekday];
+      for (final request in pending) {
+        final id = request.id;
 
-      if (message == null || message.trim().isEmpty) {
-        continue;
+        final legacy = id >= 101 && id <= 107;
+        final cleaning = id >= _cleaningFirstId && id <= _cleaningLastId;
+
+        if (legacy || cleaning) {
+          await _plugin.cancel(id: id);
+        }
       }
 
-      // Find the next occurrence of this weekday at 8:00.
-      var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
+      final now = tz.TZDateTime.now(tz.local);
+      final dates = messages.keys.toList()..sort();
+      final scheduledIds = <int>[];
 
-      while (next.weekday != weekday || !next.isAfter(now)) {
-        next = tz.TZDateTime(
+      var id = _cleaningFirstId;
+
+      for (final key in dates) {
+        if (id > _cleaningLastId) break;
+
+        final date = ScheduleDates.fromKey(key);
+        final body = messages[key]?.trim();
+
+        if (date == null || body == null || body.isEmpty) continue;
+
+        final scheduledDate = tz.TZDateTime(
           tz.local,
-          next.year,
-          next.month,
-          next.day + 1,
+          date.year,
+          date.month,
+          date.day,
           hour,
         );
+
+        if (!scheduledDate.isAfter(now)) continue;
+
+        await _plugin.zonedSchedule(
+          id: id,
+          title: 'HouseDuties - Cleaning reminder',
+          body: body,
+          scheduledDate: scheduledDate,
+          notificationDetails: _details,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        );
+
+        scheduledIds.add(id++);
       }
 
-      await _plugin.zonedSchedule(
-        id: notificationId,
-        title: 'HouseDuties - Cleaning reminder',
-        body: message,
-        scheduledDate: next,
-        notificationDetails: _details,
-        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
-      );
-    }
+      debugPrint('HouseDuties cleaning reminders scheduled: $scheduledIds');
+    });
 
-    final pending = await _plugin.pendingNotificationRequests();
+    _cleaningQueue = next.then<void>(
+      (_) {},
+      onError: (Object error, StackTrace stackTrace) {},
+    );
 
-    final weeklyIds =
-        pending
-            .where((request) => request.id >= 101 && request.id <= 107)
-            .map((request) => request.id)
-            .toList()
-          ..sort();
-
-    debugPrint('HouseDuties weekly reminders scheduled: $weeklyIds');
+    return next;
   }
 }

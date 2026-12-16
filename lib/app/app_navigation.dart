@@ -8,7 +8,7 @@ import '../screens/groups/groups_page.dart';
 import '../screens/home/home_page.dart';
 import '../screens/home/widgets/home_menu.dart';
 import '../screens/notifications/notifications_page.dart';
-import '../screens/schedule/weekly_schedule_page.dart';
+import '../screens/schedule/schedule_page.dart';
 import '../screens/shopping/shopping_list_page.dart';
 import '../screens/weather/weather_page.dart';
 
@@ -84,7 +84,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
 
     final page = switch (selectedIndex) {
       1 => CleaningTasksPage(focusedRoom: _focusedRoom),
-      2 => WeeklySchedulePage(onOpenRoom: _openRoomTasks),
+      2 => SchedulePage(onOpenRoom: _openRoomTasks),
       3 => WeatherPage(key: ValueKey(location), location: location),
       4 => const ShoppingListPage(),
       _ => HomePage(

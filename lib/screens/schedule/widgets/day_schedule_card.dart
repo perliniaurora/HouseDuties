@@ -1,4 +1,4 @@
-part of '../weekly_schedule_page.dart';
+part of '../schedule_page.dart';
 
 class _DayScheduleCard extends StatelessWidget {
   final String dayName;

@@ -282,7 +282,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
         if (ref.read(reminderSettingsProvider).reminder) {
           await ref
               .read(reminderSettingsProvider.notifier)
-              .refreshWeeklyCleaningReminders();
+              .refreshCleaningReminders();
         }
       } catch (error) {
         if (!mounted) return;
@@ -583,7 +583,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
           .read(reminderSettingsProvider.notifier)
           .stopWeatherAlertsForSession();
       await reminders.cancel();
-      await reminders.updateWeeklyReminders({});
+      await reminders.updateCleaningReminders({});
 
       await authService.deleteAccount();
     } on FirebaseAuthException catch (error) {
@@ -670,7 +670,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
           .stopWeatherAlertsForSession();
 
       await reminders.cancel();
-      await reminders.updateWeeklyReminders({});
+      await reminders.updateCleaningReminders({});
 
       if (!mounted) return;
 
