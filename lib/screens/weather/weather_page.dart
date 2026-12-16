@@ -5,6 +5,8 @@ import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
 import '../../services/weather_api.dart';
+import 'widgets/weather_detail_item.dart';
+import '../../utils/weather_utils.dart';
 
 class WeatherPage extends StatefulWidget {
   final String location;
@@ -54,102 +56,6 @@ class _WeatherPageState extends State<WeatherPage> {
       current.catchError((_) => throw StateError('refresh')),
       forecast.catchError((_) => <DayForecast>[]),
     ]).catchError((_) => <Object>[]);
-  }
-
-  static String _capitalize(String text) {
-    final trimmed = text.trim();
-    if (trimmed.isEmpty) return trimmed;
-    return '${trimmed[0].toUpperCase()}${trimmed.substring(1)}';
-  }
-
-  static IconData _iconForCondition(String rawCondition) {
-    final value = rawCondition.toLowerCase();
-    if (value.contains('thunder') || value.contains('storm')) {
-      return Icons.thunderstorm_outlined;
-    }
-    if (value.contains('rain') ||
-        value.contains('drizzle') ||
-        value.contains('shower')) {
-      return Icons.water_drop_outlined;
-    }
-    if (value.contains('snow') || value.contains('sleet')) {
-      return Icons.ac_unit_outlined;
-    }
-    if (value.contains('mist') ||
-        value.contains('fog') ||
-        value.contains('haze')) {
-      return Icons.foggy;
-    }
-    if (value.contains('clear') || value.contains('sun')) {
-      return Icons.wb_sunny_outlined;
-    }
-    return Icons.cloud_outlined;
-  }
-
-  static ({IconData icon, String title, String subtitle}) _cleaningTip(
-    Weather weather,
-  ) {
-    final desc = weather.description.toLowerCase();
-    final isRainy = desc.contains('rain') ||
-        desc.contains('drizzle') ||
-        desc.contains('storm') ||
-        desc.contains('snow');
-
-    if (isRainy) {
-      return (
-        icon: Icons.home_outlined,
-        title: 'Best for indoor chores',
-        subtitle:
-            'Rainy conditions — skip windows and balcony, focus on indoor rooms.',
-      );
-    }
-
-    if (weather.windKmh >= 28) {
-      return (
-        icon: Icons.air_outlined,
-        title: 'Windy outside',
-        subtitle:
-            'Secure outdoor items and avoid hanging delicate laundry outside.',
-      );
-    }
-
-    if (weather.humidity >= 80) {
-      return (
-        icon: Icons.water_outlined,
-        title: 'High humidity today',
-        subtitle:
-            'Floors and laundry may take longer to dry — keep rooms well ventilated.',
-      );
-    }
-
-    if (weather.temp <= 4) {
-      return (
-        icon: Icons.ac_unit_outlined,
-        title: 'Chilly weather outside',
-        subtitle:
-            'Cold air — keep openings brief when airing out rooms and prioritize indoor tasks.',
-      );
-    }
-
-    if (weather.temp >= 32) {
-      return (
-        icon: Icons.wb_sunny_outlined,
-        title: 'Hot day outside',
-        subtitle:
-            'Avoid peak afternoon heat for outdoor or window chores; tackle them earlier.',
-      );
-    }
-
-    return (
-      icon: Icons.wb_sunny_outlined,
-      title: 'Great day for laundry & windows',
-      subtitle:
-          'Dry weather — ideal for airing out the house, washing windows, or hanging laundry.',
-    );
-  }
-
-  static bool _isSameCalendarDay(DateTime a, DateTime b) {
-    return a.year == b.year && a.month == b.month && a.day == b.day;
   }
 
   @override
@@ -280,7 +186,7 @@ class _WeatherPageState extends State<WeatherPage> {
                       }
 
                       final weather = snapshot.data!;
-                      final tip = _cleaningTip(weather);
+                      final tip = cleaningTip(weather);
 
                       return Card(
                         color: AppTheme.cardBg,
@@ -305,7 +211,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Icon(
-                                      _iconForCondition(weather.description),
+                                      iconForCondition(weather.description),
                                       size: 34,
                                       color: AppTheme.sageAccent,
                                     ),
@@ -326,7 +232,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
-                                          _capitalize(weather.description),
+                                          capitalize(weather.description),
                                           style: const TextStyle(
                                             fontSize: 14,
                                             color: AppTheme.inkMuted,
@@ -357,15 +263,15 @@ class _WeatherPageState extends State<WeatherPage> {
                                 mainAxisAlignment:
                                     MainAxisAlignment.spaceAround,
                                 children: [
-                                  _WeatherDetailItem(
+                                  WeatherDetailItem(
                                     label: 'Feels like',
                                     value: '${weather.feelsLike}°C',
                                   ),
-                                  _WeatherDetailItem(
+                                  WeatherDetailItem(
                                     label: 'Humidity',
                                     value: '${weather.humidity}%',
                                   ),
-                                  _WeatherDetailItem(
+                                  WeatherDetailItem(
                                     label: 'Wind',
                                     value: '${weather.windKmh} km/h',
                                   ),
@@ -538,7 +444,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                 child: Row(
                                   children: [
                                     Icon(
-                                      _iconForCondition(
+                                      iconForCondition(
                                         forecast[index].condition,
                                       ),
                                       size: 22,
@@ -551,7 +457,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                             CrossAxisAlignment.start,
                                         children: [
                                           Text(
-                                            _isSameCalendarDay(
+                                            isSameCalendarDay(
                                               forecast[index].date,
                                               now,
                                             )
@@ -564,7 +470,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                             ),
                                           ),
                                           Text(
-                                            _capitalize(
+                                            capitalize(
                                               forecast[index].condition,
                                             ),
                                             style: const TextStyle(
@@ -609,41 +515,6 @@ class _WeatherPageState extends State<WeatherPage> {
                 ],
               ),
             ),
-    );
-  }
-}
-
-class _WeatherDetailItem extends StatelessWidget {
-  final String label;
-  final String value;
-
-  const _WeatherDetailItem({
-    required this.label,
-    required this.value,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppTheme.inkMuted,
-          ),
-        ),
-        const SizedBox(height: 4),
-        Text(
-          value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.w600,
-            color: AppTheme.inkDark,
-          ),
-        ),
-      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import '../cleaning/cleaning_tasks_page.dart';
 import '../schedule/weekly_schedule_page.dart';
 import '../shopping/shopping_list_page.dart';
 import '../weather/weather_page.dart';
+import 'widgets/section_card.dart';
 
 class ActivitiesPage extends StatelessWidget {
   final HomeGroup? activeGroup;
@@ -213,7 +214,7 @@ class ActivitiesPage extends StatelessWidget {
                   childAspectRatio: 0.92,
                   children: [
                     // CLEANING TASKS
-                    _SectionCard(
+                    SectionCard(
                       icon: Icons.cleaning_services_outlined,
                       iconColor: const Color(0xFF4F86C6),
                       badgeText: 'By room',
@@ -232,7 +233,7 @@ class ActivitiesPage extends StatelessWidget {
                     ),
 
                     // WEEKLY SCHEDULE
-                    _SectionCard(
+                    SectionCard(
                       icon: Icons.calendar_month_outlined,
                       iconColor: const Color(0xFFE08A3C),
                       badgeText: 'Shifts',
@@ -251,7 +252,7 @@ class ActivitiesPage extends StatelessWidget {
                     ),
 
                     // SHOPPING LIST
-                    _SectionCard(
+                    SectionCard(
                       icon: Icons.shopping_cart_outlined,
                       iconColor: const Color(0xFF5A9A68),
                       badgeText: 'Supplies',
@@ -270,7 +271,7 @@ class ActivitiesPage extends StatelessWidget {
                     ),
 
                     // WEATHER
-                    _SectionCard(
+                    SectionCard(
                       icon: Icons.wb_cloudy_outlined,
                       iconColor: const Color(0xFFF2B738),
                       badgeText: 'Forecast',
@@ -295,90 +296,6 @@ class ActivitiesPage extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _SectionCard extends StatelessWidget {
-  final IconData icon;
-  final Color iconColor;
-  final String badgeText;
-  final Color badgeColor;
-  final String title;
-  final String subtitle;
-  final VoidCallback onTap;
-
-  const _SectionCard({
-    required this.icon,
-    required this.iconColor,
-    required this.badgeText,
-    required this.badgeColor,
-    required this.title,
-    required this.subtitle,
-    required this.onTap,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Card(
-      color: AppTheme.cardBg,
-      elevation: 0,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.cardBorder),
-      ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(20),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                  Icon(icon, size: 32, color: iconColor),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
-                    ),
-                    decoration: BoxDecoration(
-                      color: badgeColor,
-                      borderRadius: BorderRadius.circular(12),
-                    ),
-                    child: Text(
-                      badgeText,
-                      style: const TextStyle(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const Spacer(),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                  color: AppTheme.inkDark,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                subtitle,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.inkMuted,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }
