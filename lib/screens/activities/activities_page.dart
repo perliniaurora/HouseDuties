@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import '../../models/home_group.dart';
 import '../../app/app_theme.dart';
 import '../cleaning/cleaning_tasks_page.dart';
@@ -62,10 +63,7 @@ class ActivitiesPage extends StatelessWidget {
                 const SizedBox(height: 8),
                 const Text(
                   'Organize your shared home in one place.',
-                  style: TextStyle(
-                    fontSize: 17,
-                    color: AppTheme.inkMuted,
-                  ),
+                  style: TextStyle(fontSize: 17, color: AppTheme.inkMuted),
                 ),
 
                 const SizedBox(height: 22),
@@ -112,8 +110,9 @@ class ActivitiesPage extends StatelessWidget {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white
-                                            .withValues(alpha: 0.2),
+                                        color: Colors.white.withValues(
+                                          alpha: 0.2,
+                                        ),
                                         borderRadius: BorderRadius.circular(8),
                                       ),
                                       child: Text(
@@ -225,8 +224,7 @@ class ActivitiesPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                const CleaningTasksPage(),
+                            builder: (context) => const CleaningTasksPage(),
                           ),
                         );
                       },
@@ -244,8 +242,7 @@ class ActivitiesPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                const WeeklySchedulePage(),
+                            builder: (context) => const WeeklySchedulePage(),
                           ),
                         );
                       },
@@ -263,8 +260,7 @@ class ActivitiesPage extends StatelessWidget {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                const ShoppingListPage(),
+                            builder: (context) => const ShoppingListPage(),
                           ),
                         );
                       },

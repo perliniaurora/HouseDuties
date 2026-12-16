@@ -23,8 +23,7 @@ class WeekdayPill extends StatelessWidget {
   Widget build(BuildContext context) {
     final shortLabel = dayName.substring(0, 3);
     final hasShifts = shifts.isNotEmpty;
-    final allDone =
-        hasShifts && shifts.every((shift) => shift.isCompleted);
+    final allDone = hasShifts && shifts.every((shift) => shift.isCompleted);
 
     Color dotColor;
     if (!hasShifts) {
@@ -48,8 +47,8 @@ class WeekdayPill extends StatelessWidget {
             color: isSelected
                 ? AppTheme.sageAccent
                 : isToday
-                    ? const Color(0xFFEDE8DF)
-                    : Colors.transparent,
+                ? const Color(0xFFEDE8DF)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
           child: Column(
@@ -62,9 +61,7 @@ class WeekdayPill extends StatelessWidget {
                   fontWeight: isSelected || isToday
                       ? FontWeight.w700
                       : FontWeight.w500,
-                  color: isSelected
-                      ? Colors.white
-                      : AppTheme.inkDark,
+                  color: isSelected ? Colors.white : AppTheme.inkDark,
                 ),
               ),
               const SizedBox(height: 6),

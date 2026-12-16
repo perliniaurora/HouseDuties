@@ -1,14 +1,11 @@
 part of 'groups_page.dart';
 
 mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
-  final TextEditingController _nameController =
-      TextEditingController();
+  final TextEditingController _nameController = TextEditingController();
 
-  final TextEditingController _locationController =
-      TextEditingController();
+  final TextEditingController _locationController = TextEditingController();
 
-  final TextEditingController _joinGroupIdController =
-      TextEditingController();
+  final TextEditingController _joinGroupIdController = TextEditingController();
 
   Future<void> addGroup() async {
     final name = _nameController.text.trim();
@@ -18,15 +15,11 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       return;
     }
 
-    await ref.read(homeGroupsProvider.notifier).addGroup(
-          name,
-          location,
-        );
+    await ref.read(homeGroupsProvider.notifier).addGroup(name, location);
 
     if (!mounted) return;
 
-    final newGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final newGroup = ref.read(homeGroupsProvider).activeGroup;
 
     Navigator.of(context).pop();
 
@@ -39,9 +32,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
     final groupId = _joinGroupIdController.text.trim();
     if (groupId.isEmpty) return;
 
-    final ok = await ref
-        .read(homeGroupsProvider.notifier)
-        .joinGroup(groupId);
+    final ok = await ref.read(homeGroupsProvider.notifier).joinGroup(groupId);
 
     if (!mounted) return;
 
@@ -56,8 +47,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       return;
     }
 
-    final joinedGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final joinedGroup = ref.read(homeGroupsProvider).activeGroup;
     if (joinedGroup != null) {
       widget.onGroupSelected?.call(joinedGroup);
     }
@@ -87,10 +77,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppTheme.sageAccent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppTheme.sageAccent, width: 1.5),
       ),
     );
   }
@@ -110,11 +97,9 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
     if (!mounted || result == null) return;
 
     try {
-      await ref.read(homeGroupsProvider.notifier).updateGroup(
-            group,
-            name: result.name,
-            location: result.location,
-          );
+      await ref
+          .read(homeGroupsProvider.notifier)
+          .updateGroup(group, name: result.name, location: result.location);
 
       if (!mounted) return;
       final updated = ref.read(homeGroupsProvider).activeGroup;
@@ -122,9 +107,8 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
         widget.onGroupSelected?.call(updated);
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Group updated.')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(const SnackBar(content: Text('Group updated.')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -159,9 +143,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Delete'),
             ),
@@ -181,9 +163,8 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
         widget.onGroupSelected?.call(nextActive);
       }
 
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Deleted "${group.name}".')),
-      );
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Deleted "${group.name}".')));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -194,10 +175,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
     }
   }
 
-  Future<void> confirmRemoveMember(
-    HomeGroup group,
-    GroupMember member,
-  ) async {
+  Future<void> confirmRemoveMember(HomeGroup group, GroupMember member) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (dialogContext) {
@@ -223,9 +201,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
@@ -239,17 +215,13 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
     if (!mounted || confirmed != true) return;
 
     try {
-      await ref
-          .read(groupMembersProvider.notifier)
-          .removeMember(group, member);
+      await ref.read(groupMembersProvider.notifier).removeMember(group, member);
 
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            'Removed ${member.displayName} from ${group.name}.',
-          ),
+          content: Text('Removed ${member.displayName} from ${group.name}.'),
         ),
       );
     } catch (_) {
@@ -257,9 +229,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Could not remove roommate. Check group permissions.',
-          ),
+          content: Text('Could not remove roommate. Check group permissions.'),
         ),
       );
     }
@@ -316,10 +286,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
                   Expanded(
                     child: Text(
                       'You will enter this group automatically as its creator.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 12, color: AppTheme.inkMuted),
                     ),
                   ),
                 ],

@@ -30,15 +30,18 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
 
   @override
   GroupTasksMap build() {
-    ref.watch(homeGroupsProvider.select((value) {
-      final ids = value.groups
-          .map((group) => group.id)
-          .where((id) => id.isNotEmpty)
-          .toList()
-        ..sort();
+    ref.watch(
+      homeGroupsProvider.select((value) {
+        final ids =
+            value.groups
+                .map((group) => group.id)
+                .where((id) => id.isNotEmpty)
+                .toList()
+              ..sort();
 
-      return ids.join(',');
-    }));
+        return ids.join(',');
+      }),
+    );
 
     final groups = ref.read(homeGroupsProvider).groups;
     final sync = ref.watch(syncServiceProvider);
@@ -49,25 +52,24 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
     for (final group in groups) {
       if (group.id.isEmpty) continue;
 
-      final sub = sync.watchCleaningTasks(group.id).listen(
-        (rooms) {
-          if (disposed) return;
+      final sub = sync
+          .watchCleaningTasks(group.id)
+          .listen(
+            (rooms) {
+              if (disposed) return;
 
-          final currentRooms = state[group];
-          if (currentRooms != null && _roomsEqual(currentRooms, rooms)) {
-            return;
-          }
+              final currentRooms = state[group];
+              if (currentRooms != null && _roomsEqual(currentRooms, rooms)) {
+                return;
+              }
 
-          state = {
-            ...state,
-            group: rooms,
-          };
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          if (disposed) return;
-          debugPrint('Cleaning tasks sync error: $error');
-        },
-      );
+              state = {...state, group: rooms};
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (disposed) return;
+              debugPrint('Cleaning tasks sync error: $error');
+            },
+          );
 
       subscriptions.add(sub);
     }
@@ -101,20 +103,11 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
     );
     if (alreadyExists) return false;
 
-    final updated = {
-      ...rooms,
-      name: <CleaningTask>[],
-    };
+    final updated = {...rooms, name: <CleaningTask>[]};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
     return true;
   }
 
@@ -132,21 +125,12 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
 
     final updated = {
       ...rooms,
-      roomName: [
-        ...tasks,
-        CleaningTask(name: name),
-      ],
+      roomName: [...tasks, CleaningTask(name: name)],
     };
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
   }
 
   Future<void> setTaskCompleted(
@@ -168,20 +152,11 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
       isCompleted: isCompleted,
     );
 
-    final updated = {
-      ...rooms,
-      roomName: updatedTasks,
-    };
+    final updated = {...rooms, roomName: updatedTasks};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
   }
 
   Future<void> deleteTask(
@@ -197,23 +172,13 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
       return;
     }
 
-    final updatedTasks = List<CleaningTask>.from(tasks)
-      ..removeAt(taskIndex);
+    final updatedTasks = List<CleaningTask>.from(tasks)..removeAt(taskIndex);
 
-    final updated = {
-      ...rooms,
-      roomName: updatedTasks,
-    };
+    final updated = {...rooms, roomName: updatedTasks};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
   }
 
   Future<bool> renameRoom(
@@ -230,8 +195,7 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
 
     final alreadyExists = rooms.keys.any(
       (room) =>
-          room != oldRoomName &&
-          room.toLowerCase() == trimmed.toLowerCase(),
+          room != oldRoomName && room.toLowerCase() == trimmed.toLowerCase(),
     );
     if (alreadyExists) return false;
 
@@ -243,22 +207,13 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
           entry.key: entry.value,
     };
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
     return true;
   }
 
-  Future<void> deleteRoom(
-    HomeGroup group,
-    String roomName,
-  ) async {
+  Future<void> deleteRoom(HomeGroup group, String roomName) async {
     if (group.id.isEmpty) return;
 
     final rooms = roomsFor(group);
@@ -269,19 +224,13 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
         if (entry.key != roomName) entry.key: entry.value,
     };
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateCleaningTasks(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
   }
 }
 
 final cleaningTasksProvider =
     NotifierProvider<CleaningTasksNotifier, GroupTasksMap>(
-  CleaningTasksNotifier.new,
-);
+      CleaningTasksNotifier.new,
+    );

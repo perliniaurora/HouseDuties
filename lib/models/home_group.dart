@@ -4,11 +4,7 @@ class HomeGroup {
   final String name;
   final String location;
 
-  const HomeGroup({
-    this.id = '',
-    required this.name,
-    required this.location,
-  });
+  const HomeGroup({this.id = '', required this.name, required this.location});
 
   @override
   bool operator ==(Object other) {
@@ -29,11 +25,7 @@ class HomeGroup {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'name': name,
-      'location': location,
-    };
+    return {'id': id, 'name': name, 'location': location};
   }
 
   factory HomeGroup.fromJson(Map<String, dynamic> json) {

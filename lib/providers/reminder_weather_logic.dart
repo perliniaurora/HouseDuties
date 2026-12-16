@@ -10,12 +10,14 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
   bool _isAssignedToCurrentUser(CleaningShift shift) {
     final currentUid = ref.read(currentUserIdProvider).trim();
     if (shift.assignedToUid.trim().isNotEmpty) {
-      return currentUid.isNotEmpty &&
-          shift.assignedToUid.trim() == currentUid;
+      return currentUid.isNotEmpty && shift.assignedToUid.trim() == currentUid;
     }
 
-    final profileName =
-        ref.read(accountProfileProvider).name.trim().toLowerCase();
+    final profileName = ref
+        .read(accountProfileProvider)
+        .name
+        .trim()
+        .toLowerCase();
     return profileName.isNotEmpty &&
         shift.assignedTo.trim().toLowerCase() == profileName;
   }
@@ -51,8 +53,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
     ++_generalRainVersion;
     ++_weatherCheckVersion;
 
-    await ref.read(reminderServiceProvider)
-        .cancelGeneralRainAlerts();
+    await ref.read(reminderServiceProvider).cancelGeneralRainAlerts();
   }
 
   void refreshWeatherAlerts() {
@@ -98,9 +99,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
 
       final plannedTimes = <String, String>{};
 
-      final candidates = <
-          ({String key, DateTime at, String body})
-      >[];
+      final candidates = <({String key, DateTime at, String body})>[];
 
       for (final city in cities.values) {
         final forecast = await _weatherCache.forecastFor(city);
@@ -116,41 +115,32 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
           final rain = day.firstRainAtUtc;
           final now = DateTime.now().toUtc();
 
-          if (!day.hasRain ||
-              rain == null ||
-              !rain.isAfter(now)) {
+          if (!day.hasRain || rain == null || !rain.isAfter(now)) {
             continue;
           }
 
-          final date =
-              day.date.toIso8601String().substring(0, 10);
+          final date = day.date.toIso8601String().substring(0, 10);
 
           final key = '${city.toLowerCase()}|$date';
 
-          final previousTime = DateTime.tryParse(
-            previousTimes[key] ?? '',
-          );
+          final previousTime = DateTime.tryParse(previousTimes[key] ?? '');
 
-          if (previousTime != null &&
-              !previousTime.isAfter(now)) {
-            plannedTimes[key] =
-                previousTime.toIso8601String();
+          if (previousTime != null && !previousTime.isAfter(now)) {
+            plannedTimes[key] = previousTime.toIso8601String();
             continue;
           }
 
-          var at = rain.subtract(
-            const Duration(hours: 1),
-          );
+          var at = rain.subtract(const Duration(hours: 1));
 
           if (!at.isAfter(now)) {
-            at = previousTime ??
-                now.add(const Duration(seconds: 10));
+            at = previousTime ?? now.add(const Duration(seconds: 10));
           }
 
           candidates.add((
             key: key,
             at: at,
-            body: 'Rain expected in $city on '
+            body:
+                'Rain expected in $city on '
                 '${day.date.day}/${day.date.month}. '
                 'Remember to bring your laundry inside '
                 'and close the windows!',
@@ -167,21 +157,14 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
 
       candidates.sort((a, b) => a.at.compareTo(b.at));
 
-      final alerts = <
-          int,
-          ({DateTime at, String body})
-      >{};
+      final alerts = <int, ({DateTime at, String body})>{};
 
       var id = 200;
 
       for (final candidate in candidates.take(20)) {
-        alerts[id++] = (
-          at: candidate.at,
-          body: candidate.body,
-        );
+        alerts[id++] = (at: candidate.at, body: candidate.body);
 
-        plannedTimes[candidate.key] =
-            candidate.at.toIso8601String();
+        plannedTimes[candidate.key] = candidate.at.toIso8601String();
       }
 
       await reminders.updateGeneralRainAlerts(alerts);
@@ -193,10 +176,7 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
         return;
       }
 
-      storage.write(
-        'generalRainAlertTimes',
-        plannedTimes,
-      );
+      storage.write('generalRainAlertTimes', plannedTimes);
     } catch (error) {
       debugPrint('General rain alert error: $error');
     }
@@ -251,10 +231,12 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
 
         final hasOutdoorTasks = schedule.values
             .expand((shifts) => shifts)
-            .any((shift) =>
-                !shift.isCompleted &&
-                _isAssignedToCurrentUser(shift) &&
-                _isWeatherSensitive(shift));
+            .any(
+              (shift) =>
+                  !shift.isCompleted &&
+                  _isAssignedToCurrentUser(shift) &&
+                  _isWeatherSensitive(shift),
+            );
 
         if (!hasOutdoorTasks) continue;
 
@@ -287,14 +269,11 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
               continue;
             }
 
-            final date =
-                day.date.toIso8601String().substring(0, 10);
+            final date = day.date.toIso8601String().substring(0, 10);
 
-            final key =
-                '$date|${group.id}|${shift.room}|${shift.task}';
+            final key = '$date|${group.id}|${shift.room}|${shift.task}';
 
-            if (notified.contains(key) ||
-                !newKeys.add(key)) {
+            if (notified.contains(key) || !newKeys.add(key)) {
               continue;
             }
 
@@ -314,12 +293,15 @@ mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
         return;
       }
 
-      await ref.read(reminderServiceProvider).showNow(
-        id: ReminderService.weatherId,
-        title: 'HouseDuties - Rain forecast',
-        body: 'Rain expected. Consider rescheduling: '
-            '${warnings.join('; ')}.',
-      );
+      await ref
+          .read(reminderServiceProvider)
+          .showNow(
+            id: ReminderService.weatherId,
+            title: 'HouseDuties - Rain forecast',
+            body:
+                'Rain expected. Consider rescheduling: '
+                '${warnings.join('; ')}.',
+          );
 
       if (!ref.mounted) return;
 

@@ -3,10 +3,7 @@ class GroupMember {
   final String uid;
   final String name;
 
-  const GroupMember({
-    required this.uid,
-    required this.name,
-  });
+  const GroupMember({required this.uid, required this.name});
 
   String get displayName {
     final trimmed = name.trim();
@@ -14,10 +11,7 @@ class GroupMember {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'uid': uid,
-      'name': name,
-    };
+    return {'uid': uid, 'name': name};
   }
 
   factory GroupMember.fromJson(Map<String, dynamic> json) {
@@ -30,9 +24,7 @@ class GroupMember {
   @override
   bool operator ==(Object other) {
     if (identical(this, other)) return true;
-    return other is GroupMember &&
-        other.uid == uid &&
-        other.name == name;
+    return other is GroupMember && other.uid == uid && other.name == name;
   }
 
   @override

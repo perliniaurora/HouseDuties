@@ -15,7 +15,7 @@ class GroupSyncService {
   final FirebaseFirestore _db;
 
   GroupSyncService({FirebaseFirestore? db})
-      : _db = db ?? FirebaseFirestore.instance;
+    : _db = db ?? FirebaseFirestore.instance;
 
   FirestoreColRef get _groupsCol => _db.collection('groups');
 
@@ -30,25 +30,28 @@ class GroupSyncService {
         .where('memberUids', arrayContains: uid)
         .snapshots(includeMetadataChanges: true)
         .map((snapshot) {
-      final groups = snapshot.docs
-          .where((doc) =>
-              !doc.metadata.hasPendingWrites ||
-              knownGroupIds.contains(doc.id))
-          .map((doc) {
-        final data = doc.data();
-        return HomeGroup(
-          id: doc.id,
-          name: data['name'] as String? ?? '',
-          location: data['location'] as String? ?? '',
-        );
-      }).toList();
+          final groups = snapshot.docs
+              .where(
+                (doc) =>
+                    !doc.metadata.hasPendingWrites ||
+                    knownGroupIds.contains(doc.id),
+              )
+              .map((doc) {
+                final data = doc.data();
+                return HomeGroup(
+                  id: doc.id,
+                  name: data['name'] as String? ?? '',
+                  location: data['location'] as String? ?? '',
+                );
+              })
+              .toList();
 
-      knownGroupIds
-        ..clear()
-        ..addAll(groups.map((group) => group.id));
+          knownGroupIds
+            ..clear()
+            ..addAll(groups.map((group) => group.id));
 
-      return groups;
-    });
+          return groups;
+        });
   }
 
   Future<HomeGroup> createGroup({
@@ -60,9 +63,7 @@ class GroupSyncService {
     final docRef = _groupsCol.doc();
     final cleanName = creatorDisplayName?.trim() ?? '';
 
-    final initialRoommates = <String>[
-      if (cleanName.isNotEmpty) cleanName,
-    ];
+    final initialRoommates = <String>[if (cleanName.isNotEmpty) cleanName];
 
     final initialMemberNames = <String, String>{
       uid: cleanName.isNotEmpty ? cleanName : uid,
@@ -251,9 +252,7 @@ class GroupSyncService {
             if (item is Map<String, dynamic>)
               CleaningTask.fromJson(item)
             else if (item is Map)
-              CleaningTask.fromJson(
-                Map<String, dynamic>.from(item),
-              ),
+              CleaningTask.fromJson(Map<String, dynamic>.from(item)),
         ];
       }
 
@@ -261,10 +260,7 @@ class GroupSyncService {
     });
   }
 
-  Future<void> updateCleaningTasks(
-    String groupId,
-    RoomTasksMap rooms,
-  ) async {
+  Future<void> updateCleaningTasks(String groupId, RoomTasksMap rooms) async {
     final encoded = <String, dynamic>{
       for (final entry in rooms.entries)
         entry.key: entry.value.map((task) => task.toJson()).toList(),
@@ -292,9 +288,7 @@ class GroupSyncService {
           if (item is Map<String, dynamic>)
             ShoppingItem.fromJson(item)
           else if (item is Map)
-            ShoppingItem.fromJson(
-              Map<String, dynamic>.from(item),
-            ),
+            ShoppingItem.fromJson(Map<String, dynamic>.from(item)),
       ];
     });
   }
@@ -335,9 +329,7 @@ class GroupSyncService {
             if (shift is Map<String, dynamic>)
               CleaningShift.fromJson(shift)
             else if (shift is Map)
-              CleaningShift.fromJson(
-                Map<String, dynamic>.from(shift),
-              ),
+              CleaningShift.fromJson(Map<String, dynamic>.from(shift)),
         ];
       }
 

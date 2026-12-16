@@ -1,4 +1,3 @@
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -13,8 +12,7 @@ class AccountPage extends ConsumerStatefulWidget {
   const AccountPage({super.key});
 
   @override
-  ConsumerState<AccountPage> createState() =>
-      _AccountPageState();
+  ConsumerState<AccountPage> createState() => _AccountPageState();
 }
 
 class _AccountPageState extends ConsumerState<AccountPage>
@@ -24,8 +22,8 @@ class _AccountPageState extends ConsumerState<AccountPage>
     final authState = ref.watch(authStateProvider);
     final reminder = ref.watch(reminderSettingsProvider);
 
-    final user = authState.asData?.value ??
-        ref.read(authServiceProvider).currentUser;
+    final user =
+        authState.asData?.value ?? ref.read(authServiceProvider).currentUser;
 
     final name = user?.displayName?.trim() ?? '';
     final email = user?.email ?? '';
@@ -33,10 +31,10 @@ class _AccountPageState extends ConsumerState<AccountPage>
     final initials = name.isEmpty
         ? ''
         : name
-            .split(RegExp(r'\s+'))
-            .take(2)
-            .map((part) => part[0].toUpperCase())
-            .join();
+              .split(RegExp(r'\s+'))
+              .take(2)
+              .map((part) => part[0].toUpperCase())
+              .join();
 
     final avatar = _parseAvatar(user?.photoURL);
 
@@ -56,10 +54,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
           const SizedBox(height: 6),
           const Text(
             'Your personal space in HouseDuties.',
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 18),
 
@@ -89,14 +84,14 @@ class _AccountPageState extends ConsumerState<AccountPage>
                           child: avatar.icon != null
                               ? Icon(avatar.icon, size: 30)
                               : name.isEmpty
-                                  ? const Icon(Icons.person_outline, size: 30)
-                                  : Text(
-                                      initials,
-                                      style: const TextStyle(
-                                        fontSize: 20,
-                                        fontWeight: FontWeight.bold,
-                                      ),
-                                    ),
+                              ? const Icon(Icons.person_outline, size: 30)
+                              : Text(
+                                  initials,
+                                  style: const TextStyle(
+                                    fontSize: 20,
+                                    fontWeight: FontWeight.bold,
+                                  ),
+                                ),
                         ),
                         Positioned(
                           right: 0,
@@ -162,10 +157,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
           const SizedBox(height: 4),
           const Text(
             'Update your personal information.',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 12),
 
@@ -188,15 +180,13 @@ class _AccountPageState extends ConsumerState<AccountPage>
                       key: ValueKey('name-$name'),
                       initialValue: name,
                       enabled: !_busy,
-                      textCapitalization:
-                          TextCapitalization.words,
+                      textCapitalization: TextCapitalization.words,
                       decoration: _fieldDecoration(
                         labelText: 'Name',
                         prefixIcon: Icons.person_outline,
                       ),
                       validator: (value) {
-                        if (value == null ||
-                            value.trim().isEmpty) {
+                        if (value == null || value.trim().isEmpty) {
                           return 'Enter your name';
                         }
 
@@ -228,9 +218,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
                       style: FilledButton.styleFrom(
                         backgroundColor: AppTheme.sageAccent,
                         foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 14,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 14),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(14),
                         ),
@@ -247,9 +235,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
                             )
                           : const Icon(Icons.save_outlined, size: 20),
                       label: Text(
-                        _savingProfile
-                            ? 'Saving...'
-                            : 'Save changes',
+                        _savingProfile ? 'Saving...' : 'Save changes',
                         style: const TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w600,
@@ -276,10 +262,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
           const SizedBox(height: 4),
           const Text(
             'Manage daily chore reminders and rain alerts.',
-            style: TextStyle(
-              fontSize: 14,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 12),
 
@@ -321,15 +304,10 @@ class _AccountPageState extends ConsumerState<AccountPage>
                   ),
                   subtitle: const Text(
                     'Every day at 8:00 AM',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.inkMuted,
-                    ),
+                    style: TextStyle(fontSize: 13, color: AppTheme.inkMuted),
                   ),
                   value: reminder.reminder,
-                  onChanged: _busy
-                      ? null
-                      : _toggleReminder,
+                  onChanged: _busy ? null : _toggleReminder,
                 ),
                 const Divider(
                   height: 1,
@@ -365,15 +343,10 @@ class _AccountPageState extends ConsumerState<AccountPage>
                   ),
                   subtitle: const Text(
                     'Rain warnings for your home locations',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: AppTheme.inkMuted,
-                    ),
+                    style: TextStyle(fontSize: 13, color: AppTheme.inkMuted),
                   ),
                   value: reminder.weatherAlerts,
-                  onChanged: _busy
-                      ? null
-                      : _toggleWeatherAlerts,
+                  onChanged: _busy ? null : _toggleWeatherAlerts,
                 ),
               ],
             ),
@@ -401,18 +374,13 @@ class _AccountPageState extends ConsumerState<AccountPage>
             ),
             label: const Text(
               'Change password',
-              style: TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               backgroundColor: AppTheme.cardBg,
               foregroundColor: AppTheme.inkDark,
               side: const BorderSide(color: AppTheme.cardBorder),
-              padding: const EdgeInsets.symmetric(
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -434,21 +402,14 @@ class _AccountPageState extends ConsumerState<AccountPage>
                   )
                 : const Icon(Icons.logout, size: 20),
             label: Text(
-              _loggingOut
-                  ? 'Logging out...'
-                  : 'Log out',
-              style: const TextStyle(
-                fontSize: 15,
-                fontWeight: FontWeight.w600,
-              ),
+              _loggingOut ? 'Logging out...' : 'Log out',
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
             ),
             style: OutlinedButton.styleFrom(
               backgroundColor: AppTheme.cardBg,
               foregroundColor: Colors.red,
               side: const BorderSide(color: Colors.red),
-              padding: const EdgeInsets.symmetric(
-                vertical: 14,
-              ),
+              padding: const EdgeInsets.symmetric(vertical: 14),
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
@@ -462,10 +423,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
             icon: const Icon(Icons.delete_forever_outlined, size: 20),
             label: const Text(
               'Delete account permanently',
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w600,
-              ),
+              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
             ),
             style: TextButton.styleFrom(
               foregroundColor: Colors.red,
@@ -478,21 +436,14 @@ class _AccountPageState extends ConsumerState<AccountPage>
           const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(
-                Icons.info_outline,
-                size: 18,
-                color: AppTheme.inkMuted,
-              ),
+              Icon(Icons.info_outline, size: 18, color: AppTheme.inkMuted),
               SizedBox(width: 10),
               Expanded(
                 child: Text(
                   'Your account is managed through Firebase '
                   'Authentication. Your local data and preferences '
                   'are stored separately for each account.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: AppTheme.inkMuted,
-                  ),
+                  style: TextStyle(fontSize: 12, color: AppTheme.inkMuted),
                 ),
               ),
             ],

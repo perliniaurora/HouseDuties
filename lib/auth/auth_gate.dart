@@ -9,11 +9,7 @@ class AuthGate extends ConsumerWidget {
   final Widget Function(Widget home) appBuilder;
   final Widget home;
 
-  const AuthGate({
-    super.key,
-    required this.appBuilder,
-    required this.home,
-  });
+  const AuthGate({super.key, required this.appBuilder, required this.home});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -21,11 +17,7 @@ class AuthGate extends ConsumerWidget {
 
     return authState.when(
       loading: () => appBuilder(
-        const Scaffold(
-          body: Center(
-            child: CircularProgressIndicator(),
-          ),
-        ),
+        const Scaffold(body: Center(child: CircularProgressIndicator())),
       ),
       error: (error, stackTrace) => appBuilder(
         Scaffold(
@@ -33,9 +25,7 @@ class AuthGate extends ConsumerWidget {
             child: Column(
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
-                  'Could not restore your session.',
-                ),
+                const Text('Could not restore your session.'),
                 const SizedBox(height: 16),
                 FilledButton(
                   onPressed: () {

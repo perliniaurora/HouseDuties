@@ -30,9 +30,7 @@ class _RenameRoomDialogState extends State<RenameRoomDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text(
         'Rename room',
         style: TextStyle(color: AppTheme.inkDark),
@@ -40,9 +38,7 @@ class _RenameRoomDialogState extends State<RenameRoomDialog> {
       content: TextField(
         controller: _controller,
         autofocus: true,
-        decoration: const InputDecoration(
-          labelText: 'New room name',
-        ),
+        decoration: const InputDecoration(labelText: 'New room name'),
         onSubmitted: (value) {
           Navigator.pop(context, value.trim());
         },
@@ -53,11 +49,8 @@ class _RenameRoomDialogState extends State<RenameRoomDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.sageAccent,
-          ),
-          onPressed: () =>
-              Navigator.pop(context, _controller.text.trim()),
+          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
+          onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: const Text('Save'),
         ),
       ],

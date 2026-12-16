@@ -1,7 +1,3 @@
-
-
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -9,10 +5,7 @@ import '../../app/app_theme.dart';
 import '../../providers.dart';
 part 'dialogs/shopping_item_dialog.dart';
 
-enum _ShoppingItemMenuAction {
-  edit,
-  delete,
-}
+enum _ShoppingItemMenuAction { edit, delete }
 
 typedef _ShoppingItemFormData = ({String name, int quantity});
 
@@ -20,12 +13,10 @@ class ShoppingListPage extends ConsumerStatefulWidget {
   const ShoppingListPage({super.key});
 
   @override
-  ConsumerState<ShoppingListPage> createState() =>
-      _ShoppingListPageState();
+  ConsumerState<ShoppingListPage> createState() => _ShoppingListPageState();
 }
 
-class _ShoppingListPageState
-    extends ConsumerState<ShoppingListPage> {
+class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
   Future<void> addItem() async {
     final result = await showDialog<_ShoppingItemFormData>(
       context: context,
@@ -43,18 +34,15 @@ class _ShoppingListPageState
       return;
     }
 
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
 
     if (activeGroup == null) {
       return;
     }
 
-    await ref.read(shoppingListProvider.notifier).addItem(
-          activeGroup,
-          result.name,
-          quantity: result.quantity,
-        );
+    await ref
+        .read(shoppingListProvider.notifier)
+        .addItem(activeGroup, result.name, quantity: result.quantity);
   }
 
   Future<void> _editItem(
@@ -83,32 +71,24 @@ class _ShoppingListPageState
       return;
     }
 
-    await ref.read(shoppingListProvider.notifier).updateItem(
-          activeGroup,
-          itemIndex,
-          result.name,
-          result.quantity,
-        );
+    await ref
+        .read(shoppingListProvider.notifier)
+        .updateItem(activeGroup, itemIndex, result.name, result.quantity);
   }
 
   void removeItem(int itemIndex) {
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
 
     if (activeGroup == null) {
       return;
     }
 
-    ref.read(shoppingListProvider.notifier).removeItem(
-          activeGroup,
-          itemIndex,
-        );
+    ref.read(shoppingListProvider.notifier).removeItem(activeGroup, itemIndex);
   }
 
   @override
   Widget build(BuildContext context) {
-    final activeGroup =
-        ref.watch(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
 
     final shoppingList = ref.watch(shoppingListProvider);
 
@@ -160,10 +140,7 @@ class _ShoppingListPageState
                     Text(
                       'Create or select a home group first to track shared cleaning supplies.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
                     ),
                   ],
                 ),
@@ -174,10 +151,8 @@ class _ShoppingListPageState
       );
     }
 
-    final shoppingItems =
-        shoppingList[activeGroup] ?? initialShoppingItems();
-    final boughtCount =
-        shoppingItems.where((item) => item.isBought).length;
+    final shoppingItems = shoppingList[activeGroup] ?? initialShoppingItems();
+    final boughtCount = shoppingItems.where((item) => item.isBought).length;
     final allBought =
         shoppingItems.isNotEmpty && boughtCount == shoppingItems.length;
 
@@ -211,10 +186,7 @@ class _ShoppingListPageState
 
           const Text(
             'Keep track of cleaning products needed at home.',
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
           ),
 
           const SizedBox(height: 14),
@@ -303,16 +275,15 @@ class _ShoppingListPageState
                     padding: EdgeInsets.fromLTRB(18, 4, 18, 18),
                     child: Text(
                       'No items in the shopping list yet. Tap "Add Product" above to create one.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
                     ),
                   )
                 else
-                  for (int index = 0;
-                      index < shoppingItems.length;
-                      index++) ...[
+                  for (
+                    int index = 0;
+                    index < shoppingItems.length;
+                    index++
+                  ) ...[
                     const Divider(
                       height: 1,
                       indent: 16,
@@ -321,10 +292,7 @@ class _ShoppingListPageState
                     ),
                     CheckboxListTile(
                       controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: const EdgeInsets.only(
-                        left: 10,
-                        right: 4,
-                      ),
+                      contentPadding: const EdgeInsets.only(left: 10, right: 4),
                       activeColor: AppTheme.sageAccent,
                       checkboxShape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(5),
@@ -379,11 +347,7 @@ class _ShoppingListPageState
                       onChanged: (bool? value) {
                         ref
                             .read(shoppingListProvider.notifier)
-                            .setItemBought(
-                              activeGroup,
-                              index,
-                              value ?? false,
-                            );
+                            .setItemBought(activeGroup, index, value ?? false);
                       },
                       secondary: PopupMenuButton<_ShoppingItemMenuAction>(
                         icon: const Icon(

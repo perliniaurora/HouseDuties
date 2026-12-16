@@ -1,7 +1,3 @@
-
-
-
-
 import 'dart:async';
 
 import 'package:flutter/material.dart';
@@ -14,21 +10,16 @@ import 'add_shift_page.dart';
 export 'add_shift_page.dart';
 part 'widgets/day_schedule_card.dart';
 
-enum _DayMenuAction {
-  editShifts,
-  deleteShifts,
-}
+enum _DayMenuAction { editShifts, deleteShifts }
 
 class WeeklySchedulePage extends ConsumerStatefulWidget {
   const WeeklySchedulePage({super.key});
 
   @override
-  ConsumerState<WeeklySchedulePage> createState() =>
-      _WeeklySchedulePageState();
+  ConsumerState<WeeklySchedulePage> createState() => _WeeklySchedulePageState();
 }
 
-class _WeeklySchedulePageState
-    extends ConsumerState<WeeklySchedulePage>
+class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
     with WidgetsBindingObserver {
   static const List<String> _weekdays = [
     'Monday',
@@ -54,9 +45,7 @@ class _WeeklySchedulePageState
     WidgetsBinding.instance.addObserver(this);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (!mounted) return;
-      unawaited(
-        ref.read(weeklyScheduleProvider.notifier).checkWeekRollover(),
-      );
+      unawaited(ref.read(weeklyScheduleProvider.notifier).checkWeekRollover());
     });
   }
 
@@ -72,9 +61,7 @@ class _WeeklySchedulePageState
       setState(() {
         _selectedDay = _currentWeekdayName();
       });
-      unawaited(
-        ref.read(weeklyScheduleProvider.notifier).checkWeekRollover(),
-      );
+      unawaited(ref.read(weeklyScheduleProvider.notifier).checkWeekRollover());
     }
   }
 
@@ -92,9 +79,7 @@ class _WeeklySchedulePageState
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Shift saved, but reminders could not be updated.',
-          ),
+          content: Text('Shift saved, but reminders could not be updated.'),
         ),
       );
     }
@@ -111,15 +96,13 @@ class _WeeklySchedulePageState
   }
 
   Future<void> addShift(String day) async {
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
 
     if (activeGroup == null) {
       return;
     }
 
-    final newShift = await Navigator.of(context)
-        .push<CleaningShift>(
+    final newShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: day,
@@ -133,11 +116,9 @@ class _WeeklySchedulePageState
       return;
     }
 
-    await ref.read(weeklyScheduleProvider.notifier).addShift(
-          activeGroup,
-          day,
-          newShift,
-        );
+    await ref
+        .read(weeklyScheduleProvider.notifier)
+        .addShift(activeGroup, day, newShift);
 
     await _refreshReminders();
   }
@@ -148,8 +129,7 @@ class _WeeklySchedulePageState
     int shiftIndex,
     CleaningShift existingShift,
   ) async {
-    final updatedShift = await Navigator.of(context)
-        .push<CleaningShift>(
+    final updatedShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: day,
@@ -164,12 +144,9 @@ class _WeeklySchedulePageState
       return;
     }
 
-    await ref.read(weeklyScheduleProvider.notifier).updateShift(
-          activeGroup,
-          day,
-          shiftIndex,
-          updatedShift,
-        );
+    await ref
+        .read(weeklyScheduleProvider.notifier)
+        .updateShift(activeGroup, day, shiftIndex, updatedShift);
 
     await _refreshReminders();
   }
@@ -179,11 +156,9 @@ class _WeeklySchedulePageState
     String day,
     int shiftIndex,
   ) async {
-    await ref.read(weeklyScheduleProvider.notifier).deleteShift(
-          activeGroup,
-          day,
-          shiftIndex,
-        );
+    await ref
+        .read(weeklyScheduleProvider.notifier)
+        .deleteShift(activeGroup, day, shiftIndex);
 
     await _refreshReminders();
   }
@@ -204,10 +179,9 @@ class _WeeklySchedulePageState
         return Consumer(
           builder: (context, sheetRef, _) {
             final latestGroup =
-                sheetRef.watch(homeGroupsProvider).activeGroup ??
-                    activeGroup;
-            final scheduleMap = sheetRef
-                    .watch(weeklyScheduleProvider)[latestGroup] ??
+                sheetRef.watch(homeGroupsProvider).activeGroup ?? activeGroup;
+            final scheduleMap =
+                sheetRef.watch(weeklyScheduleProvider)[latestGroup] ??
                 initialWeeklySchedule();
             final shifts = scheduleMap[dayName] ?? const <CleaningShift>[];
 
@@ -252,7 +226,7 @@ class _WeeklySchedulePageState
                         child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: shifts.length,
-                          separatorBuilder: (_, __) => const Divider(
+                          separatorBuilder: (_, _) => const Divider(
                             height: 1,
                             color: AppTheme.cardBorder,
                           ),
@@ -324,11 +298,9 @@ class _WeeklySchedulePageState
 
   @override
   Widget build(BuildContext context) {
-    final activeGroup =
-        ref.watch(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
 
-    final weeklySchedule =
-        ref.watch(weeklyScheduleProvider);
+    final weeklySchedule = ref.watch(weeklyScheduleProvider);
 
     if (activeGroup == null) {
       return Scaffold(
@@ -378,10 +350,7 @@ class _WeeklySchedulePageState
                     Text(
                       'Create or select a home group first to organize weekly cleaning shifts.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
                     ),
                   ],
                 ),
@@ -392,12 +361,10 @@ class _WeeklySchedulePageState
       );
     }
 
-    final shiftsByDay =
-        weeklySchedule[activeGroup] ?? initialWeeklySchedule();
+    final shiftsByDay = weeklySchedule[activeGroup] ?? initialWeeklySchedule();
     final todayName = _currentWeekdayName();
 
-    final daysToDisplay =
-        _showAllWeek ? _weekdays : <String>[_selectedDay];
+    final daysToDisplay = _showAllWeek ? _weekdays : <String>[_selectedDay];
 
     return Scaffold(
       backgroundColor: AppTheme.creamBg,
@@ -427,10 +394,7 @@ class _WeeklySchedulePageState
           const SizedBox(height: 6),
           const Text(
             'Organize shifts across the week.',
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 14),
           Align(
@@ -464,20 +428,14 @@ class _WeeklySchedulePageState
                   value: false,
                   label: Text(
                     'Single day',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
                 ButtonSegment<bool>(
                   value: true,
                   label: Text(
                     'All week',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],
@@ -502,10 +460,7 @@ class _WeeklySchedulePageState
               side: const BorderSide(color: AppTheme.cardBorder),
             ),
             child: Padding(
-              padding: const EdgeInsets.symmetric(
-                horizontal: 8,
-                vertical: 10,
-              ),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
               child: Row(
                 children: [
                   for (final day in _weekdays)
@@ -538,12 +493,7 @@ class _WeeklySchedulePageState
               onToggleShift: (index, value) async {
                 await ref
                     .read(weeklyScheduleProvider.notifier)
-                    .setShiftCompleted(
-                      activeGroup,
-                      day,
-                      index,
-                      value,
-                    );
+                    .setShiftCompleted(activeGroup, day, index, value);
 
                 await _refreshReminders();
               },
@@ -551,17 +501,9 @@ class _WeeklySchedulePageState
               onMenuSelected: (action) {
                 switch (action) {
                   case _DayMenuAction.editShifts:
-                    _manageShiftsModal(
-                      activeGroup,
-                      day,
-                      deleteMode: false,
-                    );
+                    _manageShiftsModal(activeGroup, day, deleteMode: false);
                   case _DayMenuAction.deleteShifts:
-                    _manageShiftsModal(
-                      activeGroup,
-                      day,
-                      deleteMode: true,
-                    );
+                    _manageShiftsModal(activeGroup, day, deleteMode: true);
                 }
               },
             ),

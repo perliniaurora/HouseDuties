@@ -9,8 +9,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
   bool _savingProfile = false;
   bool _loggingOut = false;
 
-  bool get _busy =>
-      _updatingReminder || _savingProfile || _loggingOut;
+  bool get _busy => _updatingReminder || _savingProfile || _loggingOut;
 
   static const Map<String, Color> _avatarColors = {
     'sage': AppTheme.sageAccent,
@@ -30,8 +29,9 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     'sun': Icons.wb_sunny_outlined,
   };
 
-  ({Color color, IconData? icon, String colorKey, String iconKey})
-      _parseAvatar(String? photoUrl) {
+  ({Color color, IconData? icon, String colorKey, String iconKey}) _parseAvatar(
+    String? photoUrl,
+  ) {
     if (photoUrl != null && photoUrl.startsWith('avatar:')) {
       final parts = photoUrl.split(':');
       if (parts.length == 3) {
@@ -273,10 +273,9 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!mounted) return;
 
       // Preserve the local profile used by LAB 5 reminders.
-      ref.read(accountProfileProvider.notifier).updateProfile(
-        _name,
-        user.email ?? '',
-      );
+      ref
+          .read(accountProfileProvider.notifier)
+          .updateProfile(_name, user.email ?? '');
 
       try {
         if (ref.read(reminderSettingsProvider).reminder) {
@@ -289,9 +288,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Profile saved, but reminders could not be updated.',
-            ),
+            content: Text('Profile saved, but reminders could not be updated.'),
           ),
         );
 
@@ -301,9 +298,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Profile updated successfully.'),
-        ),
+        const SnackBar(content: Text('Profile updated successfully.')),
       );
     } on FirebaseAuthException catch (error) {
       debugPrint('PROFILE ERROR: ${error.code}');
@@ -312,9 +307,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Could not update your profile. Please try again.',
-          ),
+          content: Text('Could not update your profile. Please try again.'),
         ),
       );
     } catch (error) {
@@ -324,9 +317,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Something went wrong. Please try again.',
-          ),
+          content: Text('Something went wrong. Please try again.'),
         ),
       );
     } finally {
@@ -354,10 +345,9 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       }
 
       // Keep the local reminder profile aligned with Firebase.
-      ref.read(accountProfileProvider.notifier).updateProfile(
-        user.displayName ?? '',
-        user.email ?? '',
-      );
+      ref
+          .read(accountProfileProvider.notifier)
+          .updateProfile(user.displayName ?? '', user.email ?? '');
 
       final allowed = await ref
           .read(reminderSettingsProvider.notifier)
@@ -373,9 +363,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!allowed) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Notification permission was not granted.',
-            ),
+            content: Text('Notification permission was not granted.'),
           ),
         );
       }
@@ -387,9 +375,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Could not update reminders. Please try again.',
-          ),
+          content: Text('Could not update reminders. Please try again.'),
         ),
       );
     } finally {
@@ -418,9 +404,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!allowed) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text(
-              'Notification permission was not granted.',
-            ),
+            content: Text('Notification permission was not granted.'),
           ),
         );
       }
@@ -430,11 +414,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not update weather alerts.',
-          ),
-        ),
+        const SnackBar(content: Text('Could not update weather alerts.')),
       );
     } finally {
       if (mounted) {
@@ -480,9 +460,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 await authService.reauthenticate(
                   currentPasswordController.text,
                 );
-                await authService.updatePassword(
-                  newPasswordController.text,
-                );
+                await authService.updatePassword(newPasswordController.text);
 
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext).pop();
@@ -496,7 +474,8 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               } on FirebaseAuthException catch (e) {
                 setDialogState(() {
                   submitting = false;
-                  errorText = e.code == 'wrong-password' ||
+                  errorText =
+                      e.code == 'wrong-password' ||
                           e.code == 'invalid-credential'
                       ? 'Current password is incorrect.'
                       : 'Could not update password (${e.code}).';
@@ -575,10 +554,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                       const SizedBox(height: 10),
                       Text(
                         errorText!,
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.red,
-                        ),
+                        style: const TextStyle(fontSize: 12, color: Colors.red),
                       ),
                     ],
                   ],
@@ -659,9 +635,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () {
                 confirmDelete = true;
                 Navigator.of(dialogContext).pop(true);
@@ -699,13 +673,11 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       await authService.deleteAccount();
     } on FirebaseAuthException catch (error) {
       if (!mounted) return;
-      final msg = error.code == 'wrong-password' ||
-              error.code == 'invalid-credential'
+      final msg =
+          error.code == 'wrong-password' || error.code == 'invalid-credential'
           ? 'Incorrect password. Account was not deleted.'
           : 'Could not delete account (${error.code}).';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(msg)),
-      );
+      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
     } catch (_) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -750,9 +722,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () {
                 Navigator.pop(context, true);
               },
@@ -799,11 +769,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       if (!mounted) return;
 
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text(
-            'Could not log out. Please try again.',
-          ),
-        ),
+        const SnackBar(content: Text('Could not log out. Please try again.')),
       );
     } finally {
       if (mounted) {
@@ -840,10 +806,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(
-          color: AppTheme.sageAccent,
-          width: 1.5,
-        ),
+        borderSide: const BorderSide(color: AppTheme.sageAccent, width: 1.5),
       ),
     );
   }

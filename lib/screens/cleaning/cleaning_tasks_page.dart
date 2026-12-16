@@ -1,5 +1,3 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -10,35 +8,26 @@ import 'add_room_page.dart';
 export 'add_room_page.dart';
 part 'widgets/room_card.dart';
 
-enum _RoomMenuAction {
-  deleteTasks,
-  renameRoom,
-  deleteRoom,
-}
+enum _RoomMenuAction { deleteTasks, renameRoom, deleteRoom }
 
 class CleaningTasksPage extends ConsumerStatefulWidget {
   const CleaningTasksPage({super.key});
 
   @override
-  ConsumerState<CleaningTasksPage> createState() =>
-      _CleaningTasksPageState();
+  ConsumerState<CleaningTasksPage> createState() => _CleaningTasksPageState();
 }
 
-class _CleaningTasksPageState
-    extends ConsumerState<CleaningTasksPage> {
+class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
   Future<void> addRoom() async {
     final roomName = await Navigator.of(context).push<String>(
-      MaterialPageRoute(
-        builder: (context) => const AddRoomPage(),
-      ),
+      MaterialPageRoute(builder: (context) => const AddRoomPage()),
     );
 
     if (!mounted || roomName == null || roomName.isEmpty) {
       return;
     }
 
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
 
     if (activeGroup == null) {
       return;
@@ -52,9 +41,7 @@ class _CleaningTasksPageState
 
     if (!added) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('This room already exists.'),
-        ),
+        const SnackBar(content: Text('This room already exists.')),
       );
     }
   }
@@ -112,24 +99,18 @@ class _CleaningTasksPageState
       return;
     }
 
-    final activeGroup =
-        ref.read(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
 
     if (activeGroup == null) {
       return;
     }
 
-    await ref.read(cleaningTasksProvider.notifier).addTask(
-          activeGroup,
-          roomName,
-          newTask,
-        );
+    await ref
+        .read(cleaningTasksProvider.notifier)
+        .addTask(activeGroup, roomName, newTask);
   }
 
-  Future<void> _manageTasksModal(
-    HomeGroup activeGroup,
-    String roomName,
-  ) async {
+  Future<void> _manageTasksModal(HomeGroup activeGroup, String roomName) async {
     await showModalBottomSheet<void>(
       context: context,
       backgroundColor: AppTheme.cardBg,
@@ -141,10 +122,9 @@ class _CleaningTasksPageState
         return Consumer(
           builder: (context, sheetRef, _) {
             final latestGroup =
-                sheetRef.watch(homeGroupsProvider).activeGroup ??
-                    activeGroup;
-            final roomsMap = sheetRef
-                    .watch(cleaningTasksProvider)[latestGroup] ??
+                sheetRef.watch(homeGroupsProvider).activeGroup ?? activeGroup;
+            final roomsMap =
+                sheetRef.watch(cleaningTasksProvider)[latestGroup] ??
                 initialCleaningTasks();
             final tasks = roomsMap[roomName] ?? const <CleaningTask>[];
 
@@ -166,10 +146,7 @@ class _CleaningTasksPageState
                     const SizedBox(height: 4),
                     const Text(
                       'Tap the trash icon to remove a task from this room.',
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 13, color: AppTheme.inkMuted),
                     ),
                     const SizedBox(height: 12),
                     if (tasks.isEmpty)
@@ -185,7 +162,7 @@ class _CleaningTasksPageState
                         child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: tasks.length,
-                          separatorBuilder: (_, __) => const Divider(
+                          separatorBuilder: (_, _) => const Divider(
                             height: 1,
                             color: AppTheme.cardBorder,
                           ),
@@ -212,15 +189,8 @@ class _CleaningTasksPageState
                                 ),
                                 onPressed: () {
                                   sheetRef
-                                      .read(
-                                        cleaningTasksProvider
-                                            .notifier,
-                                      )
-                                      .deleteTask(
-                                        latestGroup,
-                                        roomName,
-                                        index,
-                                      );
+                                      .read(cleaningTasksProvider.notifier)
+                                      .deleteTask(latestGroup, roomName, index);
                                 },
                               ),
                             );
@@ -296,9 +266,7 @@ class _CleaningTasksPageState
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Colors.red,
-              ),
+              style: FilledButton.styleFrom(backgroundColor: Colors.red),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Delete'),
             ),
@@ -316,8 +284,7 @@ class _CleaningTasksPageState
 
   @override
   Widget build(BuildContext context) {
-    final activeGroup =
-        ref.watch(homeGroupsProvider).activeGroup;
+    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
 
     final cleaningTasks = ref.watch(cleaningTasksProvider);
 
@@ -369,10 +336,7 @@ class _CleaningTasksPageState
                     Text(
                       'Create or select a home group first to organize cleaning tasks by room.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
                     ),
                   ],
                 ),
@@ -383,8 +347,7 @@ class _CleaningTasksPageState
       );
     }
 
-    final rawRooms =
-        cleaningTasks[activeGroup] ?? initialCleaningTasks();
+    final rawRooms = cleaningTasks[activeGroup] ?? initialCleaningTasks();
 
     const preferredOrder = ['Kitchen', 'Bathroom', 'Living Room'];
     final sortedKeys = rawRooms.keys.toList()
@@ -429,10 +392,7 @@ class _CleaningTasksPageState
           const SizedBox(height: 6),
           const Text(
             'Check off tasks when they are completed.',
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 16),
           Align(
@@ -467,12 +427,7 @@ class _CleaningTasksPageState
               onToggleTask: (index, value) {
                 ref
                     .read(cleaningTasksProvider.notifier)
-                    .setTaskCompleted(
-                      activeGroup,
-                      room.key,
-                      index,
-                      value,
-                    );
+                    .setTaskCompleted(activeGroup, room.key, index, value);
               },
               onAddTask: () => addTask(room.key),
               onMenuSelected: (action) {

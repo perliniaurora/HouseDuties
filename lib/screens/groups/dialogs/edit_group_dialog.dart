@@ -5,10 +5,8 @@ import '../../../app/app_theme.dart';
 class EditGroupDialog extends StatefulWidget {
   final String initialName;
   final String initialLocation;
-  final InputDecoration Function({
-    required String labelText,
-    String? hintText,
-  }) fieldDecoration;
+  final InputDecoration Function({required String labelText, String? hintText})
+  fieldDecoration;
 
   const EditGroupDialog({
     super.key,
@@ -44,9 +42,7 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: const Text(
         'Edit group',
         style: TextStyle(color: AppTheme.inkDark),
@@ -75,9 +71,8 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
                 labelText: 'Location',
                 hintText: 'e.g. Milan',
               ),
-              validator: (v) => (v == null || v.trim().isEmpty)
-                  ? 'Enter a location'
-                  : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Enter a location' : null,
             ),
           ],
         ),
@@ -88,9 +83,7 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.sageAccent,
-          ),
+          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.of(context).pop((

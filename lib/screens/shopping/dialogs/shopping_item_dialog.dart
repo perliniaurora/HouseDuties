@@ -14,8 +14,7 @@ class _ShoppingItemDialog extends StatefulWidget {
   });
 
   @override
-  State<_ShoppingItemDialog> createState() =>
-      _ShoppingItemDialogState();
+  State<_ShoppingItemDialog> createState() => _ShoppingItemDialogState();
 }
 
 class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
@@ -50,19 +49,17 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
     final parsedQty = int.tryParse(_qtyController.text.trim()) ?? 1;
     final quantity = parsedQty < 1 ? 1 : parsedQty;
 
-    Navigator.pop<_ShoppingItemFormData>(
-      context,
-      (name: name, quantity: quantity),
-    );
+    Navigator.pop<_ShoppingItemFormData>(context, (
+      name: name,
+      quantity: quantity,
+    ));
   }
 
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
       backgroundColor: AppTheme.cardBg,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(20),
-      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         widget.dialogTitle,
         style: const TextStyle(color: AppTheme.inkDark),
@@ -99,9 +96,7 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(
-            backgroundColor: AppTheme.sageAccent,
-          ),
+          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
           onPressed: _submit,
           child: Text(widget.confirmLabel),
         ),

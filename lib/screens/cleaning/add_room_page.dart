@@ -10,8 +10,7 @@ class AddRoomPage extends StatefulWidget {
 }
 
 class _AddRoomPageState extends State<AddRoomPage> {
-  final TextEditingController _roomController =
-      TextEditingController();
+  final TextEditingController _roomController = TextEditingController();
 
   void _saveRoom() {
     final roomName = _roomController.text.trim();
@@ -80,13 +79,11 @@ class _AddRoomPageState extends State<AddRoomPage> {
                     fillColor: AppTheme.creamBg,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide:
-                          const BorderSide(color: AppTheme.cardBorder),
+                      borderSide: const BorderSide(color: AppTheme.cardBorder),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide:
-                          const BorderSide(color: AppTheme.cardBorder),
+                      borderSide: const BorderSide(color: AppTheme.cardBorder),
                     ),
                   ),
                   onSubmitted: (_) {
@@ -106,10 +103,7 @@ class _AddRoomPageState extends State<AddRoomPage> {
                   onPressed: _saveRoom,
                   child: const Text(
                     'Save Room',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
                   ),
                 ),
               ],

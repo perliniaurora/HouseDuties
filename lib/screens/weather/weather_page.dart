@@ -1,6 +1,3 @@
-
-
-
 import 'package:flutter/material.dart';
 
 import '../../app/app_theme.dart';
@@ -11,10 +8,7 @@ import '../../utils/weather_utils.dart';
 class WeatherPage extends StatefulWidget {
   final String location;
 
-  const WeatherPage({
-    super.key,
-    required this.location,
-  });
+  const WeatherPage({super.key, required this.location});
 
   @override
   State<WeatherPage> createState() => _WeatherPageState();
@@ -140,10 +134,7 @@ class _WeatherPageState extends State<WeatherPage> {
 
                   const Text(
                     'Plan outdoor and indoor chores based on the forecast.',
-                    style: TextStyle(
-                      fontSize: 15,
-                      color: AppTheme.inkMuted,
-                    ),
+                    style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
                   ),
 
                   const SizedBox(height: 18),
@@ -426,9 +417,11 @@ class _WeatherPageState extends State<WeatherPage> {
                         ),
                         child: Column(
                           children: [
-                            for (int index = 0;
-                                index < forecast.length;
-                                index++) ...[
+                            for (
+                              int index = 0;
+                              index < forecast.length;
+                              index++
+                            ) ...[
                               if (index > 0)
                                 const Divider(
                                   height: 1,
@@ -458,9 +451,9 @@ class _WeatherPageState extends State<WeatherPage> {
                                         children: [
                                           Text(
                                             isSameCalendarDay(
-                                              forecast[index].date,
-                                              now,
-                                            )
+                                                  forecast[index].date,
+                                                  now,
+                                                )
                                                 ? 'Today (${forecast[index].date.day}/${forecast[index].date.month})'
                                                 : '${weekdays[forecast[index].date.weekday - 1]} ${forecast[index].date.day}/${forecast[index].date.month}',
                                             style: const TextStyle(
@@ -494,7 +487,8 @@ class _WeatherPageState extends State<WeatherPage> {
                                             ),
                                           ),
                                           TextSpan(
-                                            text: ' / ${forecast[index].minTemp}°',
+                                            text:
+                                                ' / ${forecast[index].minTemp}°',
                                             style: const TextStyle(
                                               fontWeight: FontWeight.w500,
                                               color: AppTheme.inkMuted,

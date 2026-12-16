@@ -13,10 +13,7 @@ class AppTheme {
 
   static ThemeData get light => ThemeData(
     scaffoldBackgroundColor: creamBg,
-    colorScheme: ColorScheme.fromSeed(
-      seedColor: sageAccent,
-      surface: creamBg,
-    ),
+    colorScheme: ColorScheme.fromSeed(seedColor: sageAccent, surface: creamBg),
     useMaterial3: true,
   );
 }

@@ -12,8 +12,7 @@ class AuthPage extends ConsumerStatefulWidget {
   ConsumerState<AuthPage> createState() => _AuthPageState();
 }
 
-class _AuthPageState extends ConsumerState<AuthPage>
-    with _AuthPageLogic {
+class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -25,20 +24,13 @@ class _AuthPageState extends ConsumerState<AuthPage>
           child: SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
-              constraints: const BoxConstraints(
-                maxWidth: 450,
-              ),
+              constraints: const BoxConstraints(maxWidth: 450),
               child: Form(
                 key: _formKey,
                 child: Column(
-                  crossAxisAlignment:
-                      CrossAxisAlignment.stretch,
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    Icon(
-                      Icons.home_outlined,
-                      size: 72,
-                      color: colors.primary,
-                    ),
+                    Icon(Icons.home_outlined, size: 72, color: colors.primary),
 
                     const SizedBox(height: 16),
 
@@ -53,9 +45,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                     const SizedBox(height: 8),
 
                     Text(
-                      _isRegistering
-                          ? 'Create your account'
-                          : 'Welcome back!',
+                      _isRegistering ? 'Create your account' : 'Welcome back!',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.titleLarge,
                     ),
@@ -67,16 +57,14 @@ class _AuthPageState extends ConsumerState<AuthPage>
                       TextFormField(
                         controller: _nameController,
                         enabled: !_isLoading,
-                        textCapitalization:
-                            TextCapitalization.words,
+                        textCapitalization: TextCapitalization.words,
                         decoration: const InputDecoration(
                           labelText: 'Name',
                           prefixIcon: Icon(Icons.person_outline),
                           border: OutlineInputBorder(),
                         ),
                         validator: (value) {
-                          if (value == null ||
-                              value.trim().isEmpty) {
+                          if (value == null || value.trim().isEmpty) {
                             return 'Enter your name';
                           }
 
@@ -101,9 +89,8 @@ class _AuthPageState extends ConsumerState<AuthPage>
                       validator: (value) {
                         final email = value?.trim() ?? '';
 
-                        if (!RegExp(
-                          r'^[^@\s]+@[^@\s]+\.[^@\s]+$',
-                        ).hasMatch(email)) {
+                        if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+                            .hasMatch(email)) {
                           return 'Enter a valid email address';
                         }
 
@@ -122,16 +109,14 @@ class _AuthPageState extends ConsumerState<AuthPage>
                       enableSuggestions: false,
                       decoration: InputDecoration(
                         labelText: 'Password',
-                        prefixIcon:
-                            const Icon(Icons.lock_outline),
+                        prefixIcon: const Icon(Icons.lock_outline),
                         border: const OutlineInputBorder(),
                         suffixIcon: IconButton(
                           onPressed: _isLoading
                               ? null
                               : () {
                                   setState(() {
-                                    _obscurePassword =
-                                        !_obscurePassword;
+                                    _obscurePassword = !_obscurePassword;
                                   });
                                 },
                           icon: Icon(
@@ -146,8 +131,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                           return 'Enter your password';
                         }
 
-                        if (_isRegistering &&
-                            value.length < 6) {
+                        if (_isRegistering && value.length < 6) {
                           return 'Use at least 6 characters';
                         }
 
@@ -189,8 +173,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                       Align(
                         alignment: Alignment.centerRight,
                         child: TextButton(
-                          onPressed:
-                              _isLoading ? null : _resetPassword,
+                          onPressed: _isLoading ? null : _resetPassword,
                           child: const Text('Forgot password?'),
                         ),
                       ),
@@ -202,9 +185,7 @@ class _AuthPageState extends ConsumerState<AuthPage>
                       Text(
                         _errorMessage!,
                         textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: colors.error,
-                        ),
+                        style: TextStyle(color: colors.error),
                       ),
 
                       const SizedBox(height: 16),
@@ -214,31 +195,22 @@ class _AuthPageState extends ConsumerState<AuthPage>
                     FilledButton(
                       onPressed: _isLoading ? null : _submit,
                       style: FilledButton.styleFrom(
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 16,
-                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
                       child: _isLoading
                           ? const SizedBox(
                               width: 22,
                               height: 22,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                              ),
+                              child: CircularProgressIndicator(strokeWidth: 2),
                             )
-                          : Text(
-                              _isRegistering
-                                  ? 'Create account'
-                                  : 'Login',
-                            ),
+                          : Text(_isRegistering ? 'Create account' : 'Login'),
                     ),
 
                     const SizedBox(height: 16),
 
                     // SWITCH BETWEEN LOGIN AND REGISTRATION
                     TextButton(
-                      onPressed:
-                          _isLoading ? null : _switchMode,
+                      onPressed: _isLoading ? null : _switchMode,
                       child: Text(
                         _isRegistering
                             ? 'Already have an account? Login'

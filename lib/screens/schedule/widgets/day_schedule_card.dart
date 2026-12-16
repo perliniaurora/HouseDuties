@@ -19,10 +19,8 @@ class _DayScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completedCount =
-        shifts.where((shift) => shift.isCompleted).length;
-    final allDone =
-        shifts.isNotEmpty && completedCount == shifts.length;
+    final completedCount = shifts.where((shift) => shift.isCompleted).length;
+    final allDone = shifts.isNotEmpty && completedCount == shifts.length;
 
     return Card(
       color: AppTheme.cardBg,
@@ -102,10 +100,7 @@ class _DayScheduleCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<_DayMenuAction>(
-                  icon: const Icon(
-                    Icons.more_vert,
-                    color: AppTheme.inkMuted,
-                  ),
+                  icon: const Icon(Icons.more_vert, color: AppTheme.inkMuted),
                   color: AppTheme.cardBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -155,18 +150,14 @@ class _DayScheduleCard extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(18, 8, 18, 16),
               child: Text(
                 'No shifts scheduled for this day.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.inkMuted,
-                ),
+                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
               ),
             )
           else
             for (int index = 0; index < shifts.length; index++)
               CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
                 activeColor: AppTheme.sageAccent,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
@@ -214,9 +205,7 @@ class _DayScheduleCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: AppTheme.sageAccent,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.sageAccent),
               onPressed: onAddShift,
               icon: const Icon(Icons.add, size: 19),
               label: const Text(

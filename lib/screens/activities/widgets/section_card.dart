@@ -74,10 +74,7 @@ class SectionCard extends StatelessWidget {
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: const TextStyle(
-                  fontSize: 13,
-                  color: AppTheme.inkMuted,
-                ),
+                style: const TextStyle(fontSize: 13, color: AppTheme.inkMuted),
               ),
             ],
           ),

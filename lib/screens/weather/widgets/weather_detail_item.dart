@@ -19,10 +19,7 @@ class WeatherDetailItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: AppTheme.inkMuted,
-          ),
+          style: const TextStyle(fontSize: 12, color: AppTheme.inkMuted),
         ),
         const SizedBox(height: 4),
         Text(

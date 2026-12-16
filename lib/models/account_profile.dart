@@ -3,16 +3,10 @@ class AccountProfile {
   final String name;
   final String email;
 
-  const AccountProfile({
-    this.name = '',
-    this.email = '',
-  });
+  const AccountProfile({this.name = '', this.email = ''});
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'email': email,
-    };
+    return {'name': name, 'email': email};
   }
 
   factory AccountProfile.fromJson(Map<String, dynamic> json) {

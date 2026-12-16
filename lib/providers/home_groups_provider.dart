@@ -18,9 +18,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
     final sync = ref.watch(syncServiceProvider);
     final uid = ref.watch(currentUserIdProvider);
 
-    listenSelf(
-      (previous, next) => storage.write('homeGroups', next.toJson()),
-    );
+    listenSelf((previous, next) => storage.write('homeGroups', next.toJson()));
 
     _sub?.cancel();
     _sub = sync.watchGroupsForUser(uid).listen((groups) {
@@ -38,7 +36,8 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
 
       nextActive ??= groups.isNotEmpty ? groups.first : null;
 
-      final sameGroups = state.groups.length == groups.length &&
+      final sameGroups =
+          state.groups.length == groups.length &&
           [
             for (int i = 0; i < groups.length; i++)
               state.groups[i].id == groups[i].id &&
@@ -46,7 +45,8 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
                   state.groups[i].location == groups[i].location,
           ].every((same) => same);
 
-      final sameActive = state.activeGroup?.id == nextActive?.id &&
+      final sameActive =
+          state.activeGroup?.id == nextActive?.id &&
           state.activeGroup?.name == nextActive?.name &&
           state.activeGroup?.location == nextActive?.location;
 
@@ -54,10 +54,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
         return;
       }
 
-      state = HomeGroupsState(
-        groups: groups,
-        activeGroup: nextActive,
-      );
+      state = HomeGroupsState(groups: groups, activeGroup: nextActive);
     });
 
     ref.onDispose(() {
@@ -69,10 +66,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
       return HomeGroupsState.fromJson(saved);
     }
 
-    return const HomeGroupsState(
-      groups: [],
-      activeGroup: null,
-    );
+    return const HomeGroupsState(groups: [], activeGroup: null);
   }
 
   Future<void> addGroup(String name, String location) async {
@@ -86,7 +80,9 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
         ? profileName
         : ref.read(currentUserDisplayNameProvider);
 
-    final created = await ref.read(syncServiceProvider).createGroup(
+    final created = await ref
+        .read(syncServiceProvider)
+        .createGroup(
           uid: uid,
           name: groupName,
           location: groupLocation,
@@ -99,10 +95,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
       created,
     ];
 
-    state = HomeGroupsState(
-      groups: updatedGroups,
-      activeGroup: created,
-    );
+    state = HomeGroupsState(groups: updatedGroups, activeGroup: created);
   }
 
   Future<bool> joinGroup(String groupId) async {
@@ -112,11 +105,9 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
         ? profileName
         : ref.read(currentUserDisplayNameProvider);
 
-    final ok = await ref.read(syncServiceProvider).joinGroupById(
-          groupId: groupId,
-          uid: uid,
-          displayName: displayName,
-        );
+    final ok = await ref
+        .read(syncServiceProvider)
+        .joinGroupById(groupId: groupId, uid: uid, displayName: displayName);
 
     if (ok) {
       final trimmedId = groupId.trim();
@@ -130,12 +121,8 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
 
       state = HomeGroupsState(
         groups: state.groups,
-        activeGroup: matchedGroup ??
-            HomeGroup(
-              id: trimmedId,
-              name: '',
-              location: '',
-            ),
+        activeGroup:
+            matchedGroup ?? HomeGroup(id: trimmedId, name: '', location: ''),
       );
     }
 
@@ -143,10 +130,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
   }
 
   void selectGroup(HomeGroup group) {
-    state = HomeGroupsState(
-      groups: state.groups,
-      activeGroup: group,
-    );
+    state = HomeGroupsState(groups: state.groups, activeGroup: group);
   }
 
   Future<void> updateGroup(
@@ -160,7 +144,9 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
       return;
     }
 
-    await ref.read(syncServiceProvider).updateGroup(
+    await ref
+        .read(syncServiceProvider)
+        .updateGroup(
           groupId: group.id,
           name: groupName,
           location: groupLocation,
@@ -179,8 +165,9 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
 
     state = HomeGroupsState(
       groups: updatedGroups,
-      activeGroup:
-          state.activeGroup?.id == group.id ? updatedGroup : state.activeGroup,
+      activeGroup: state.activeGroup?.id == group.id
+          ? updatedGroup
+          : state.activeGroup,
     );
   }
 
@@ -189,21 +176,19 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
 
     await ref.read(syncServiceProvider).deleteGroup(group.id);
 
-    final remainingGroups =
-        state.groups.where((g) => g.id != group.id).toList();
+    final remainingGroups = state.groups
+        .where((g) => g.id != group.id)
+        .toList();
 
     final nextActive = state.activeGroup?.id == group.id
         ? (remainingGroups.isNotEmpty ? remainingGroups.first : null)
         : state.activeGroup;
 
-    state = HomeGroupsState(
-      groups: remainingGroups,
-      activeGroup: nextActive,
-    );
+    state = HomeGroupsState(groups: remainingGroups, activeGroup: nextActive);
   }
 }
 
 final homeGroupsProvider =
     NotifierProvider<HomeGroupsNotifier, HomeGroupsState>(
-  HomeGroupsNotifier.new,
-);
+      HomeGroupsNotifier.new,
+    );

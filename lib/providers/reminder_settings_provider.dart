@@ -47,15 +47,9 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
         return false;
       }
 
-      await reminders.scheduleDaily(
-        title: title,
-        body: body,
-      );
+      await reminders.scheduleDaily(title: title, body: body);
 
-      await reminders.showNow(
-        title: title,
-        body: confirmation,
-      );
+      await reminders.showNow(title: title, body: confirmation);
     } else {
       await reminders.cancel();
     }
@@ -105,15 +99,12 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
             continue;
           }
 
-          tasks.add(
-            '${shift.task} (${shift.room}, ${group.name})',
-          );
+          tasks.add('${shift.task} (${shift.room}, ${group.name})');
         }
       }
 
       if (tasks.isNotEmpty) {
-        messages[index + 1] =
-            'Your cleaning tasks: ${tasks.join(', ')}';
+        messages[index + 1] = 'Your cleaning tasks: ${tasks.join(', ')}';
       }
     }
 
@@ -123,5 +114,5 @@ class ReminderSettingsNotifier extends Notifier<ReminderSettings>
 
 final reminderSettingsProvider =
     NotifierProvider<ReminderSettingsNotifier, ReminderSettings>(
-  ReminderSettingsNotifier.new,
-);
+      ReminderSettingsNotifier.new,
+    );

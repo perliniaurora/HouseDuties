@@ -10,11 +10,7 @@ class ShoppingItem {
     this.isBought = false,
   });
 
-  ShoppingItem copyWith({
-    String? name,
-    int? quantity,
-    bool? isBought,
-  }) {
+  ShoppingItem copyWith({String? name, int? quantity, bool? isBought}) {
     return ShoppingItem(
       name: name ?? this.name,
       quantity: quantity ?? this.quantity,
@@ -23,11 +19,7 @@ class ShoppingItem {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'quantity': quantity,
-      'isBought': isBought,
-    };
+    return {'name': name, 'quantity': quantity, 'isBought': isBought};
   }
 
   factory ShoppingItem.fromJson(Map<String, dynamic> json) {

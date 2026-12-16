@@ -25,11 +25,11 @@ List<DayForecast> forecastFromJson(Map<String, dynamic> json) {
     final entry = item as Map<String, dynamic>;
     final offset =
         ((json['city'] as Map<String, dynamic>?)?['timezone'] as num?)
-            ?.toInt() ?? 0;
+            ?.toInt() ??
+        0;
 
-    final localTime = DateTime.parse(
-      '${entry['dt_txt']}Z',
-    ).add(Duration(seconds: offset));
+    final localTime = DateTime.parse('${entry['dt_txt']}Z')
+        .add(Duration(seconds: offset));
 
     final date = localTime.toIso8601String().substring(0, 10);
 
@@ -42,13 +42,15 @@ List<DayForecast> forecastFromJson(Map<String, dynamic> json) {
     final items = grouped[date]!;
 
     final minimum = items
-        .map((item) =>
-            ((item['main'] as Map<String, dynamic>)['temp_min'] as num))
+        .map(
+          (item) => ((item['main'] as Map<String, dynamic>)['temp_min'] as num),
+        )
         .reduce((a, b) => a < b ? a : b);
 
     final maximum = items
-        .map((item) =>
-            ((item['main'] as Map<String, dynamic>)['temp_max'] as num))
+        .map(
+          (item) => ((item['main'] as Map<String, dynamic>)['temp_max'] as num),
+        )
         .reduce((a, b) => a > b ? a : b);
 
     final midday = items.reduce((a, b) {
@@ -69,15 +71,11 @@ List<DayForecast> forecastFromJson(Map<String, dynamic> json) {
       final rainy = conditions.any((condition) {
         final main = condition['main'];
 
-        return main == 'Rain' ||
-            main == 'Drizzle' ||
-            main == 'Thunderstorm';
+        return main == 'Rain' || main == 'Drizzle' || main == 'Thunderstorm';
       });
 
       if (rainy) {
-        rainTimes.add(
-          DateTime.parse('${item['dt_txt']}Z'),
-        );
+        rainTimes.add(DateTime.parse('${item['dt_txt']}Z'));
       }
     }
 
@@ -89,8 +87,7 @@ List<DayForecast> forecastFromJson(Map<String, dynamic> json) {
         minTemp: minimum.round(),
         maxTemp: maximum.round(),
         condition: weather['main'] as String,
-        firstRainAtUtc:
-            rainTimes.isEmpty ? null : rainTimes.first,
+        firstRainAtUtc: rainTimes.isEmpty ? null : rainTimes.first,
         hasRain: items.any((item) {
           final conditions = item['weather'] as List<dynamic>;
 

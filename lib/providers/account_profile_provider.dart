@@ -21,14 +21,11 @@ class AccountProfileNotifier extends Notifier<AccountProfile> {
   }
 
   void updateProfile(String name, String email) {
-    state = AccountProfile(
-      name: name.trim(),
-      email: email.trim(),
-    );
+    state = AccountProfile(name: name.trim(), email: email.trim());
   }
 }
 
 final accountProfileProvider =
     NotifierProvider<AccountProfileNotifier, AccountProfile>(
-  AccountProfileNotifier.new,
-);
+      AccountProfileNotifier.new,
+    );

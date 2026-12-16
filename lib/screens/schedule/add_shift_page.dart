@@ -20,8 +20,7 @@ class AddShiftPage extends StatefulWidget {
   });
 
   @override
-  State<AddShiftPage> createState() =>
-      _AddShiftPageState();
+  State<AddShiftPage> createState() => _AddShiftPageState();
 }
 
 class _AddShiftPageState extends State<AddShiftPage> {
@@ -31,8 +30,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
   List<MapEntry<String, String>> get availableTasks {
     return [
       for (final room in widget.tasksByRoom.entries)
-        for (final task in room.value)
-          MapEntry(room.key, task.name),
+        for (final task in room.value) MapEntry(room.key, task.name),
     ];
   }
 
@@ -74,14 +72,10 @@ class _AddShiftPageState extends State<AddShiftPage> {
     final roommateUid = selectedRoommateUid;
     final index = selectedTaskIndex;
 
-    if (index == null ||
-        index >= tasks.length ||
-        roommateUid == null) {
+    if (index == null || index >= tasks.length || roommateUid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Select a cleaning task and select a roommate.',
-          ),
+          content: Text('Select a cleaning task and select a roommate.'),
         ),
       );
       return;
@@ -98,9 +92,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
     if (selectedMember == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text(
-            'Selected roommate is no longer available.',
-          ),
+          content: Text('Selected roommate is no longer available.'),
         ),
       );
       return;
@@ -179,20 +171,20 @@ class _AddShiftPageState extends State<AddShiftPage> {
                       fillColor: AppTheme.creamBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide:
-                            const BorderSide(color: AppTheme.cardBorder),
+                        borderSide: const BorderSide(
+                          color: AppTheme.cardBorder,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide:
-                            const BorderSide(color: AppTheme.cardBorder),
+                        borderSide: const BorderSide(
+                          color: AppTheme.cardBorder,
+                        ),
                       ),
                     ),
                     hint: const Text('Select a task'),
                     items: [
-                      for (int index = 0;
-                          index < tasks.length;
-                          index++)
+                      for (int index = 0; index < tasks.length; index++)
                         DropdownMenuItem<int>(
                           value: index,
                           child: Text(
@@ -237,13 +229,15 @@ class _AddShiftPageState extends State<AddShiftPage> {
                       fillColor: AppTheme.creamBg,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide:
-                            const BorderSide(color: AppTheme.cardBorder),
+                        borderSide: const BorderSide(
+                          color: AppTheme.cardBorder,
+                        ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide:
-                            const BorderSide(color: AppTheme.cardBorder),
+                        borderSide: const BorderSide(
+                          color: AppTheme.cardBorder,
+                        ),
                       ),
                     ),
                     hint: const Text('Select a roommate'),

@@ -18,8 +18,7 @@ class WeatherException implements Exception {
 }
 
 class WeatherService {
-  static const String _apiKey =
-      String.fromEnvironment('OPENWEATHER_API_KEY');
+  static const String _apiKey = String.fromEnvironment('OPENWEATHER_API_KEY');
 
   Future<Map<String, dynamic>> _get(String path, String city) async {
     if (_apiKey.isEmpty || _apiKey == 'YOUR_KEY') {
@@ -28,22 +27,16 @@ class WeatherService {
       );
     }
 
-    final uri = Uri.https(
-      'api.openweathermap.org',
-      path,
-      {
-        'q': city,
-        'units': 'metric',
-        'appid': _apiKey,
-      },
-    );
+    final uri = Uri.https('api.openweathermap.org', path, {
+      'q': city,
+      'units': 'metric',
+      'appid': _apiKey,
+    });
 
     late http.Response response;
 
     try {
-      response = await http.get(uri).timeout(
-        const Duration(seconds: 15),
-      );
+      response = await http.get(uri).timeout(const Duration(seconds: 15));
     } catch (_) {
       throw const WeatherException(
         'No connection. Check the internet and try again.',
@@ -59,9 +52,7 @@ class WeatherService {
     }
 
     if (response.statusCode == 429) {
-      throw const WeatherException(
-        'Too many requests. Try again later.',
-      );
+      throw const WeatherException('Too many requests. Try again later.');
     }
 
     if (response.statusCode != 200) {
@@ -74,9 +65,7 @@ class WeatherService {
       final data = jsonDecode(response.body);
       return data as Map<String, dynamic>;
     } catch (_) {
-      throw const WeatherException(
-        'Invalid weather data received.',
-      );
+      throw const WeatherException('Invalid weather data received.');
     }
   }
 
@@ -86,9 +75,7 @@ class WeatherService {
     try {
       return Weather.fromJson(json);
     } catch (_) {
-      throw const WeatherException(
-        'Invalid current weather data.',
-      );
+      throw const WeatherException('Invalid current weather data.');
     }
   }
 
@@ -98,9 +85,7 @@ class WeatherService {
     try {
       return forecastFromJson(json);
     } catch (_) {
-      throw const WeatherException(
-        'Invalid forecast data.',
-      );
+      throw const WeatherException('Invalid forecast data.');
     }
   }
 }

@@ -3,15 +3,9 @@ class CleaningTask {
   final String name;
   final bool isCompleted;
 
-  const CleaningTask({
-    required this.name,
-    this.isCompleted = false,
-  });
+  const CleaningTask({required this.name, this.isCompleted = false});
 
-  CleaningTask copyWith({
-    String? name,
-    bool? isCompleted,
-  }) {
+  CleaningTask copyWith({String? name, bool? isCompleted}) {
     return CleaningTask(
       name: name ?? this.name,
       isCompleted: isCompleted ?? this.isCompleted,
@@ -19,10 +13,7 @@ class CleaningTask {
   }
 
   Map<String, dynamic> toJson() {
-    return {
-      'name': name,
-      'isCompleted': isCompleted,
-    };
+    return {'name': name, 'isCompleted': isCompleted};
   }
 
   factory CleaningTask.fromJson(Map<String, dynamic> json) {

@@ -129,8 +129,7 @@ mixin _AuthPageLogic on ConsumerState<AuthPage> {
 
     final email = _emailController.text.trim();
 
-    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
-        .hasMatch(email)) {
+    if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$').hasMatch(email)) {
       setState(() {
         _errorMessage = 'Enter your email address first.';
       });

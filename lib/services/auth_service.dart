@@ -5,8 +5,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 class AuthService {
   final FirebaseAuth _auth;
 
-  AuthService({FirebaseAuth? auth})
-      : _auth = auth ?? FirebaseAuth.instance;
+  AuthService({FirebaseAuth? auth}) : _auth = auth ?? FirebaseAuth.instance;
 
   // Returns the currently authenticated user.
   User? get currentUser => _auth.currentUser;
@@ -55,9 +54,7 @@ class AuthService {
 
   // Sends an email to reset the user's password.
   Future<void> resetPassword(String email) async {
-    await _auth.sendPasswordResetEmail(
-      email: email.trim(),
-    );
+    await _auth.sendPasswordResetEmail(email: email.trim());
   }
 
   // Signs out the currently authenticated user.
@@ -65,8 +62,7 @@ class AuthService {
     await _auth.signOut();
   }
 
-
-Future<void> reauthenticate(String currentPassword) async {
+  Future<void> reauthenticate(String currentPassword) async {
     final user = currentUser;
     if (user == null || user.email == null || user.email!.isEmpty) {
       throw StateError('No authenticated user with email.');
@@ -98,8 +94,7 @@ Future<void> reauthenticate(String currentPassword) async {
     await user.delete();
   }
 
-
-Future<void> updateAvatar(String? avatarCode) async {
+  Future<void> updateAvatar(String? avatarCode) async {
     final user = currentUser;
     if (user == null) {
       throw StateError('No authenticated user.');
@@ -108,5 +103,4 @@ Future<void> updateAvatar(String? avatarCode) async {
     await user.updatePhotoURL(avatarCode);
     await user.reload();
   }
-
 }

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'app_theme.dart';
 import 'app_scroll_behavior.dart';
 import 'app_navigation.dart';
@@ -6,10 +7,7 @@ import 'app_navigation.dart';
 class MyApp extends StatelessWidget {
   final Widget home;
 
-  const MyApp({
-    super.key,
-    this.home = const MyHomePage(),
-  });
+  const MyApp({super.key, this.home = const MyHomePage()});
 
   @override
   Widget build(BuildContext context) {

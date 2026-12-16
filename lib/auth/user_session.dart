@@ -35,8 +35,7 @@ class UserSession extends StatefulWidget {
   State<UserSession> createState() => _UserSessionState();
 }
 
-class _UserSessionState extends State<UserSession>
-    with WidgetsBindingObserver {
+class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   late Future<void> _initialization;
 
   ProviderContainer? _container;
@@ -50,9 +49,7 @@ class _UserSessionState extends State<UserSession>
 
     if (container == null) return;
 
-    container
-        .read(reminderSettingsProvider.notifier)
-        .refreshWeatherAlerts();
+    container.read(reminderSettingsProvider.notifier).refreshWeatherAlerts();
   }
 
   @override
@@ -81,9 +78,7 @@ class _UserSessionState extends State<UserSession>
       return false;
     }
 
-    container
-        .read(accountProfileProvider.notifier)
-        .updateProfile(name, email);
+    container.read(accountProfileProvider.notifier).updateProfile(name, email);
 
     return true;
   }
@@ -94,8 +89,7 @@ class _UserSessionState extends State<UserSession>
   void didUpdateWidget(covariant UserSession oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.name == widget.name &&
-        oldWidget.email == widget.email) {
+    if (oldWidget.name == widget.name && oldWidget.email == widget.email) {
       return;
     }
 
@@ -146,13 +140,11 @@ class _UserSessionState extends State<UserSession>
       // Synchronize the authenticated user's personal details.
       _syncProfile(container);
 
-      final reminderSettings =
-          container.read(reminderSettingsProvider);
+      final reminderSettings = container.read(reminderSettingsProvider);
 
       // Restore reminders previously enabled by this user.
       if (reminderSettings.reminder) {
-        final reminderService =
-            container.read(reminderServiceProvider);
+        final reminderService = container.read(reminderServiceProvider);
 
         await reminderService.scheduleDaily(
           title: 'HouseDuties',
@@ -196,12 +188,12 @@ class _UserSessionState extends State<UserSession>
       // Refresh weather alerts when home locations change.
       container.listen<String>(
         homeGroupsProvider.select((value) {
-          final locations = value.groups
-              .where((group) => group.id.isNotEmpty)
-              .map((group) =>
-                  '${group.id}:${group.location}')
-              .toList()
-            ..sort();
+          final locations =
+              value.groups
+                  .where((group) => group.id.isNotEmpty)
+                  .map((group) => '${group.id}:${group.location}')
+                  .toList()
+                ..sort();
 
           return locations.join('|');
         }),
@@ -220,34 +212,33 @@ class _UserSessionState extends State<UserSession>
       );
 
       // Refresh local reminders when shared schedules change.
-      container.listen<GroupScheduleMap>(
-        weeklyScheduleProvider,
-        (previous, next) {
-          _weeklyRefreshTimer?.cancel();
+      container.listen<GroupScheduleMap>(weeklyScheduleProvider, (
+        previous,
+        next,
+      ) {
+        _weeklyRefreshTimer?.cancel();
 
-          _weeklyRefreshTimer = Timer(
-            const Duration(milliseconds: 300),
-            () async {
-              if (!mounted || !identical(_container, container)) {
-                return;
-              }
+        _weeklyRefreshTimer = Timer(
+          const Duration(milliseconds: 300),
+          () async {
+            if (!mounted || !identical(_container, container)) {
+              return;
+            }
 
-              if (!container.read(reminderSettingsProvider).reminder) {
-                return;
-              }
+            if (!container.read(reminderSettingsProvider).reminder) {
+              return;
+            }
 
-              try {
-                await container
-                    .read(reminderSettingsProvider.notifier)
-                    .refreshWeeklyCleaningReminders();
-              } catch (error) {
-                debugPrint('Weekly reminder refresh failed: $error');
-              }
-            },
-          );
-        },
-        fireImmediately: true,
-      );
+            try {
+              await container
+                  .read(reminderSettingsProvider.notifier)
+                  .refreshWeeklyCleaningReminders();
+            } catch (error) {
+              debugPrint('Weekly reminder refresh failed: $error');
+            }
+          },
+        );
+      }, fireImmediately: true);
     } catch (error) {
       container.dispose();
       rethrow;
@@ -278,11 +269,7 @@ class _UserSessionState extends State<UserSession>
       builder: (context, snapshot) {
         if (snapshot.connectionState != ConnectionState.done) {
           return widget.appBuilder(
-            const Scaffold(
-              body: Center(
-                child: CircularProgressIndicator(),
-              ),
-            ),
+            const Scaffold(body: Center(child: CircularProgressIndicator())),
           );
         }
 
@@ -293,9 +280,7 @@ class _UserSessionState extends State<UserSession>
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Text(
-                      'Could not initialize your session.',
-                    ),
+                    const Text('Could not initialize your session.'),
                     const SizedBox(height: 16),
                     FilledButton(
                       onPressed: _retry,
@@ -309,9 +294,7 @@ class _UserSessionState extends State<UserSession>
         }
 
         if (widget.uid == null) {
-          return widget.appBuilder(
-            const AuthPage(),
-          );
+          return widget.appBuilder(const AuthPage());
         }
 
         return UncontrolledProviderScope(

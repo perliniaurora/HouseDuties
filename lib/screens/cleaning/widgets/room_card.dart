@@ -17,10 +17,8 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final completedCount =
-        tasks.where((task) => task.isCompleted).length;
-    final allDone =
-        tasks.isNotEmpty && completedCount == tasks.length;
+    final completedCount = tasks.where((task) => task.isCompleted).length;
+    final allDone = tasks.isNotEmpty && completedCount == tasks.length;
 
     return Card(
       color: AppTheme.cardBg,
@@ -79,10 +77,7 @@ class _RoomCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<_RoomMenuAction>(
-                  icon: const Icon(
-                    Icons.more_vert,
-                    color: AppTheme.inkMuted,
-                  ),
+                  icon: const Icon(Icons.more_vert, color: AppTheme.inkMuted),
                   color: AppTheme.cardBg,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
@@ -146,18 +141,14 @@ class _RoomCard extends StatelessWidget {
               padding: EdgeInsets.fromLTRB(18, 4, 18, 10),
               child: Text(
                 'No tasks yet. Tap "Add Task" below to create one.',
-                style: TextStyle(
-                  fontSize: 14,
-                  color: AppTheme.inkMuted,
-                ),
+                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
               ),
             )
           else
             for (int index = 0; index < tasks.length; index++)
               CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
-                contentPadding:
-                    const EdgeInsets.symmetric(horizontal: 10),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 10),
                 activeColor: AppTheme.sageAccent,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
@@ -197,9 +188,7 @@ class _RoomCard extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
-              style: TextButton.styleFrom(
-                foregroundColor: AppTheme.sageAccent,
-              ),
+              style: TextButton.styleFrom(foregroundColor: AppTheme.sageAccent),
               onPressed: onAddTask,
               icon: const Icon(Icons.add, size: 19),
               label: const Text(

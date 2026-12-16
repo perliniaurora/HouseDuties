@@ -13,15 +13,18 @@ import 'service_providers.dart';
 class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
   @override
   GroupShoppingMap build() {
-    ref.watch(homeGroupsProvider.select((value) {
-      final ids = value.groups
-          .map((group) => group.id)
-          .where((id) => id.isNotEmpty)
-          .toList()
-        ..sort();
+    ref.watch(
+      homeGroupsProvider.select((value) {
+        final ids =
+            value.groups
+                .map((group) => group.id)
+                .where((id) => id.isNotEmpty)
+                .toList()
+              ..sort();
 
-      return ids.join(',');
-    }));
+        return ids.join(',');
+      }),
+    );
 
     final groups = ref.read(homeGroupsProvider).groups;
     final sync = ref.watch(syncServiceProvider);
@@ -32,20 +35,19 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
     for (final group in groups) {
       if (group.id.isEmpty) continue;
 
-      final sub = sync.watchShoppingList(group.id).listen(
-        (items) {
-          if (disposed) return;
+      final sub = sync
+          .watchShoppingList(group.id)
+          .listen(
+            (items) {
+              if (disposed) return;
 
-          state = {
-            ...state,
-            group: items,
-          };
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          if (disposed) return;
-          debugPrint('Shopping list sync error: $error');
-        },
-      );
+              state = {...state, group: items};
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (disposed) return;
+              debugPrint('Shopping list sync error: $error');
+            },
+          );
 
       subscriptions.add(sub);
     }
@@ -84,15 +86,9 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
       ShoppingItem(name: name, quantity: safeQty),
     ];
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateShoppingList(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateShoppingList(group.id, updated);
   }
 
   Future<void> updateItem(
@@ -115,15 +111,9 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
       quantity: safeQty,
     );
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateShoppingList(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateShoppingList(group.id, updated);
   }
 
   Future<void> renameItem(
@@ -134,12 +124,7 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
     final items = itemsFor(group);
     if (itemIndex < 0 || itemIndex >= items.length) return;
 
-    await updateItem(
-      group,
-      itemIndex,
-      newName,
-      items[itemIndex].quantity,
-    );
+    await updateItem(group, itemIndex, newName, items[itemIndex].quantity);
   }
 
   Future<void> removeItem(HomeGroup group, int itemIndex) async {
@@ -150,15 +135,9 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
 
     final updated = List<ShoppingItem>.from(items)..removeAt(itemIndex);
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateShoppingList(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateShoppingList(group.id, updated);
   }
 
   Future<void> setItemBought(
@@ -174,19 +153,13 @@ class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
     final updated = List<ShoppingItem>.from(items);
     updated[itemIndex] = items[itemIndex].copyWith(isBought: isBought);
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateShoppingList(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateShoppingList(group.id, updated);
   }
 }
 
 final shoppingListProvider =
     NotifierProvider<ShoppingListNotifier, GroupShoppingMap>(
-  ShoppingListNotifier.new,
-);
+      ShoppingListNotifier.new,
+    );

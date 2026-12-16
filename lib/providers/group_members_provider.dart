@@ -24,10 +24,7 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
     }
 
     _sub = sync.watchMembers(activeGroup.id).listen((members) {
-      state = {
-        ...state,
-        activeGroup.id: members,
-      };
+      state = {...state, activeGroup.id: members};
     });
 
     ref.onDispose(() {
@@ -51,12 +48,11 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
     final memberUid = 'local_${DateTime.now().millisecondsSinceEpoch}';
     final updated = [...current, GroupMember(uid: memberUid, name: name)];
 
-    state = {
-      ...state,
-      group.id: updated,
-    };
+    state = {...state, group.id: updated};
 
-    await ref.read(syncServiceProvider).upsertMember(
+    await ref
+        .read(syncServiceProvider)
+        .upsertMember(
           groupId: group.id,
           uid: memberUid,
           displayName: name,
@@ -69,15 +65,13 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
     if (group.id.isEmpty || member.uid.isEmpty) return;
 
     final current = state[group.id] ?? const <GroupMember>[];
-    final updated =
-        current.where((item) => item.uid != member.uid).toList();
+    final updated = current.where((item) => item.uid != member.uid).toList();
 
-    state = {
-      ...state,
-      group.id: updated,
-    };
+    state = {...state, group.id: updated};
 
-    await ref.read(syncServiceProvider).removeMemberFromGroup(
+    await ref
+        .read(syncServiceProvider)
+        .removeMemberFromGroup(
           groupId: group.id,
           uid: member.uid,
           displayName: member.name,
@@ -87,5 +81,5 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
 
 final groupMembersProvider =
     NotifierProvider<GroupMembersNotifier, GroupMembersMap>(
-  GroupMembersNotifier.new,
-);
+      GroupMembersNotifier.new,
+    );

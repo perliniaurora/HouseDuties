@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import '../providers/home_groups_provider.dart';
 import '../screens/account/account_page.dart';
 import '../screens/groups/groups_page.dart';
@@ -10,12 +11,10 @@ class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
 
   @override
-  ConsumerState<MyHomePage> createState() =>
-      _MyHomePageState();
+  ConsumerState<MyHomePage> createState() => _MyHomePageState();
 }
 
-class _MyHomePageState
-    extends ConsumerState<MyHomePage> {
+class _MyHomePageState extends ConsumerState<MyHomePage> {
   int selectedIndex = 0;
 
   final ScrollController _activitiesController = ScrollController();
@@ -57,9 +56,7 @@ class _MyHomePageState
       bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           color: Color(0xFFEDE8DF),
-          border: Border(
-            top: BorderSide(color: AppTheme.cardBorder),
-          ),
+          border: Border(top: BorderSide(color: AppTheme.cardBorder)),
         ),
         child: SafeArea(
           top: false,

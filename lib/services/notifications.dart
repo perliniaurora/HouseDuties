@@ -15,9 +15,7 @@ class ReminderService {
 
   static Future<void> _rainQueue = Future<void>.value();
 
-  Future<void> _enqueueRain(
-    Future<void> Function() work,
-  ) {
+  Future<void> _enqueueRain(Future<void> Function() work) {
     final next = _rainQueue.then((_) => work());
 
     _rainQueue = next.then<void>(
@@ -27,6 +25,7 @@ class ReminderService {
 
     return next;
   }
+
   static const hour = 8;
 
   final _plugin = FlutterLocalNotificationsPlugin();
@@ -51,15 +50,11 @@ class ReminderService {
       tz.setLocalLocation(tz.getLocation(zoneId));
     }
 
-    debugPrint(
-      'HouseDuties timezone: $zoneId -> ${tz.local.name}',
-    );
+    debugPrint('HouseDuties timezone: $zoneId -> ${tz.local.name}');
 
     await _plugin.initialize(
       settings: const InitializationSettings(
-        android: AndroidInitializationSettings(
-          '@mipmap/ic_launcher',
-        ),
+        android: AndroidInitializationSettings('@mipmap/ic_launcher'),
         iOS: DarwinInitializationSettings(
           requestAlertPermission: false,
           requestBadgePermission: false,
@@ -74,27 +69,23 @@ class ReminderService {
 
     final android = _plugin
         .resolvePlatformSpecificImplementation<
-            AndroidFlutterLocalNotificationsPlugin>();
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     final ios = _plugin
         .resolvePlatformSpecificImplementation<
-            IOSFlutterLocalNotificationsPlugin>();
+          IOSFlutterLocalNotificationsPlugin
+        >();
 
     final granted =
         await android?.requestNotificationsPermission() ??
-        await ios?.requestPermissions(
-          alert: true,
-          sound: true,
-        );
+        await ios?.requestPermissions(alert: true, sound: true);
 
     return granted ?? false;
   }
 
   static const _details = NotificationDetails(
-    android: AndroidNotificationDetails(
-      'daily_reminder',
-      'Daily reminder',
-    ),
+    android: AndroidNotificationDetails('daily_reminder', 'Daily reminder'),
     iOS: DarwinNotificationDetails(),
   );
 
@@ -106,13 +97,7 @@ class ReminderService {
 
     final now = tz.TZDateTime.now(tz.local);
 
-    var next = tz.TZDateTime(
-      tz.local,
-      now.year,
-      now.month,
-      now.day,
-      hour,
-    );
+    var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
 
     if (!next.isAfter(now)) {
       next = next.add(const Duration(days: 1));
@@ -122,8 +107,7 @@ class ReminderService {
       id: _dailyId,
       scheduledDate: next,
       notificationDetails: _details,
-      androidScheduleMode:
-          AndroidScheduleMode.inexactAllowWhileIdle,
+      androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
       title: title,
       body: body,
       matchDateTimeComponents: DateTimeComponents.time,
@@ -155,8 +139,7 @@ class ReminderService {
       final pending = await _plugin.pendingNotificationRequests();
 
       for (final request in pending) {
-        if (request.id >= _rainFirstId &&
-            request.id <= _rainLastId) {
+        if (request.id >= _rainFirstId && request.id <= _rainLastId) {
           await _plugin.cancel(id: request.id);
         }
       }
@@ -164,15 +147,11 @@ class ReminderService {
       final scheduledIds = <int>[];
 
       for (final entry in alerts.entries) {
-        if (entry.key < _rainFirstId ||
-            entry.key > _rainLastId) {
+        if (entry.key < _rainFirstId || entry.key > _rainLastId) {
           continue;
         }
 
-        final date = tz.TZDateTime.from(
-          entry.value.at,
-          tz.local,
-        );
+        final date = tz.TZDateTime.from(entry.value.at, tz.local);
 
         if (!date.isAfter(tz.TZDateTime.now(tz.local))) {
           continue;
@@ -190,16 +169,13 @@ class ReminderService {
             ),
             iOS: DarwinNotificationDetails(),
           ),
-          androidScheduleMode:
-              AndroidScheduleMode.inexactAllowWhileIdle,
+          androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
         );
 
         scheduledIds.add(entry.key);
       }
 
-      debugPrint(
-        'HouseDuties general rain alerts scheduled: $scheduledIds',
-      );
+      debugPrint('HouseDuties general rain alerts scheduled: $scheduledIds');
     });
   }
 
@@ -220,14 +196,11 @@ class ReminderService {
   Future<void> cancel() async {
     await _start();
     await _plugin.cancel(id: _dailyId);
-
   }
 
   // Weekly cleaning reminders - one notification per weekday.
   // IDs 101-107 do not interfere with the daily reminder (ID 1).
-  Future<void> updateWeeklyReminders(
-    Map<int, String> messages,
-  ) async {
+  Future<void> updateWeeklyReminders(Map<int, String> messages) async {
     await _start();
 
     final now = tz.TZDateTime.now(tz.local);
@@ -245,16 +218,9 @@ class ReminderService {
       }
 
       // Find the next occurrence of this weekday at 8:00.
-      var next = tz.TZDateTime(
-        tz.local,
-        now.year,
-        now.month,
-        now.day,
-        hour,
-      );
+      var next = tz.TZDateTime(tz.local, now.year, now.month, now.day, hour);
 
-      while (next.weekday != weekday ||
-          !next.isAfter(now)) {
+      while (next.weekday != weekday || !next.isAfter(now)) {
         next = tz.TZDateTime(
           tz.local,
           next.year,
@@ -270,24 +236,20 @@ class ReminderService {
         body: message,
         scheduledDate: next,
         notificationDetails: _details,
-        androidScheduleMode:
-            AndroidScheduleMode.inexactAllowWhileIdle,
-        matchDateTimeComponents:
-            DateTimeComponents.dayOfWeekAndTime,
+        androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
+        matchDateTimeComponents: DateTimeComponents.dayOfWeekAndTime,
       );
     }
 
     final pending = await _plugin.pendingNotificationRequests();
 
-    final weeklyIds = pending
-        .where((request) => request.id >= 101 && request.id <= 107)
-        .map((request) => request.id)
-        .toList()
-      ..sort();
+    final weeklyIds =
+        pending
+            .where((request) => request.id >= 101 && request.id <= 107)
+            .map((request) => request.id)
+            .toList()
+          ..sort();
 
-    debugPrint(
-      'HouseDuties weekly reminders scheduled: $weeklyIds',
-    );
+    debugPrint('HouseDuties weekly reminders scheduled: $weeklyIds');
   }
-
 }

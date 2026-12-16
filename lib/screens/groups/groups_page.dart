@@ -1,8 +1,3 @@
-
-
-
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -17,18 +12,13 @@ part 'groups_page_logic.dart';
 class GroupsPage extends ConsumerStatefulWidget {
   final ValueChanged<HomeGroup>? onGroupSelected;
 
-  const GroupsPage({
-    super.key,
-    this.onGroupSelected,
-  });
+  const GroupsPage({super.key, this.onGroupSelected});
 
   @override
-  ConsumerState<GroupsPage> createState() =>
-      _GroupsPageState();
+  ConsumerState<GroupsPage> createState() => _GroupsPageState();
 }
 
-class _GroupsPageState extends ConsumerState<GroupsPage>
-    with _GroupsPageLogic {
+class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
   @override
   Widget build(BuildContext context) {
     final groupsState = ref.watch(homeGroupsProvider);
@@ -54,10 +44,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
           const SizedBox(height: 6),
           const Text(
             'Create a home or join one using an invite ID.',
-            style: TextStyle(
-              fontSize: 15,
-              color: AppTheme.inkMuted,
-            ),
+            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
           ),
           const SizedBox(height: 14),
 
@@ -144,10 +131,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
                     Text(
                       'Create a new group (you will enter automatically) or join one with a shared Group ID.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: AppTheme.inkMuted,
-                      ),
+                      style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
                     ),
                   ],
                 ),
@@ -158,8 +142,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
             Builder(
               builder: (context) {
                 final isSelected = selectedGroup == group;
-                final members =
-                    membersMap[group.id] ?? const <GroupMember>[];
+                final members = membersMap[group.id] ?? const <GroupMember>[];
 
                 return Card(
                   color: AppTheme.cardBg,
@@ -183,12 +166,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
                         ),
                         onTap: () => selectGroup(group),
                         child: Padding(
-                          padding: const EdgeInsets.fromLTRB(
-                            18,
-                            16,
-                            10,
-                            12,
-                          ),
+                          padding: const EdgeInsets.fromLTRB(18, 16, 10, 12),
                           child: Row(
                             children: [
                               Container(
@@ -206,8 +184,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
                               const SizedBox(width: 12),
                               Expanded(
                                 child: Column(
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.start,
+                                  crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
                                     Text(
                                       group.name,
@@ -343,9 +320,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage>
                                         SizedBox(width: 10),
                                         Text(
                                           'Delete group',
-                                          style: TextStyle(
-                                            color: Colors.red,
-                                          ),
+                                          style: TextStyle(color: Colors.red),
                                         ),
                                       ],
                                     ),

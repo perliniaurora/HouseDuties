@@ -32,11 +32,10 @@ IconData iconForCondition(String rawCondition) {
   return Icons.cloud_outlined;
 }
 
-({IconData icon, String title, String subtitle}) cleaningTip(
-  Weather weather,
-) {
+({IconData icon, String title, String subtitle}) cleaningTip(Weather weather) {
   final desc = weather.description.toLowerCase();
-  final isRainy = desc.contains('rain') ||
+  final isRainy =
+      desc.contains('rain') ||
       desc.contains('drizzle') ||
       desc.contains('storm') ||
       desc.contains('snow');
@@ -63,8 +62,7 @@ IconData iconForCondition(String rawCondition) {
     return (
       icon: Icons.water_outlined,
       title: 'High humidity today',
-      subtitle:
-          'Floors and laundry may take longer to dry — keep rooms well ventilated.',
+      subtitle: 'Floors and laundry may take longer to dry — keep rooms well ventilated.',
     );
   }
 
@@ -72,8 +70,7 @@ IconData iconForCondition(String rawCondition) {
     return (
       icon: Icons.ac_unit_outlined,
       title: 'Chilly weather outside',
-      subtitle:
-          'Cold air — keep openings brief when airing out rooms and prioritize indoor tasks.',
+      subtitle: 'Cold air — keep openings brief when airing out rooms and prioritize indoor tasks.',
     );
   }
 
@@ -81,16 +78,14 @@ IconData iconForCondition(String rawCondition) {
     return (
       icon: Icons.wb_sunny_outlined,
       title: 'Hot day outside',
-      subtitle:
-          'Avoid peak afternoon heat for outdoor or window chores; tackle them earlier.',
+      subtitle: 'Avoid peak afternoon heat for outdoor or window chores; tackle them earlier.',
     );
   }
 
   return (
     icon: Icons.wb_sunny_outlined,
     title: 'Great day for laundry & windows',
-    subtitle:
-        'Dry weather — ideal for airing out the house, washing windows, or hanging laundry.',
+    subtitle: 'Dry weather — ideal for airing out the house, washing windows, or hanging laundry.',
   );
 }
 

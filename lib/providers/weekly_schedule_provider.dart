@@ -40,8 +40,7 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
     return {
       for (final entry in schedule.entries)
         entry.key: [
-          for (final shift in entry.value)
-            shift.copyWith(isCompleted: false),
+          for (final shift in entry.value) shift.copyWith(isCompleted: false),
         ],
     };
   }
@@ -79,14 +78,10 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
     _resettingGroups.add(group.id);
     try {
       final resetSchedule = _resetCompletedShifts(schedule);
-      state = {
-        ...state,
-        group: resetSchedule,
-      };
-      await ref.read(syncServiceProvider).updateWeeklySchedule(
-            group.id,
-            resetSchedule,
-          );
+      state = {...state, group: resetSchedule};
+      await ref
+          .read(syncServiceProvider)
+          .updateWeeklySchedule(group.id, resetSchedule);
     } finally {
       _resettingGroups.remove(group.id);
     }
@@ -111,44 +106,44 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
 
   @override
   GroupScheduleMap build() {
-    ref.watch(homeGroupsProvider.select((value) {
-      final ids = value.groups
-          .map((group) => group.id)
-          .where((id) => id.isNotEmpty)
-          .toList()
-        ..sort();
+    ref.watch(
+      homeGroupsProvider.select((value) {
+        final ids =
+            value.groups
+                .map((group) => group.id)
+                .where((id) => id.isNotEmpty)
+                .toList()
+              ..sort();
 
-      return ids.join(',');
-    }));
+        return ids.join(',');
+      }),
+    );
 
     final groups = ref.read(homeGroupsProvider).groups;
     final sync = ref.watch(syncServiceProvider);
 
-    final subscriptions =
-        <StreamSubscription<WeeklyShiftsMap>>[];
+    final subscriptions = <StreamSubscription<WeeklyShiftsMap>>[];
 
     var disposed = false;
 
     for (final group in groups) {
       if (group.id.isEmpty) continue;
 
-      final subscription =
-          sync.watchWeeklySchedule(group.id).listen(
-        (schedule) {
-          if (disposed) return;
+      final subscription = sync
+          .watchWeeklySchedule(group.id)
+          .listen(
+            (schedule) {
+              if (disposed) return;
 
-          state = {
-            ...state,
-            group: schedule,
-          };
+              state = {...state, group: schedule};
 
-          unawaited(_maybeResetForNewWeek(group, schedule));
-        },
-        onError: (Object error, StackTrace stackTrace) {
-          if (disposed) return;
-          debugPrint('Weekly schedule sync error: $error');
-        },
-      );
+              unawaited(_maybeResetForNewWeek(group, schedule));
+            },
+            onError: (Object error, StackTrace stackTrace) {
+              if (disposed) return;
+              debugPrint('Weekly schedule sync error: $error');
+            },
+          );
 
       subscriptions.add(subscription);
     }
@@ -184,15 +179,9 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
       day: [...shifts, shift],
     };
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateWeeklySchedule(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateWeeklySchedule(group.id, updated);
   }
 
   Future<void> setShiftCompleted(
@@ -214,20 +203,11 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
       isCompleted: isCompleted,
     );
 
-    final updated = {
-      ...schedule,
-      day: updatedShifts,
-    };
+    final updated = {...schedule, day: updatedShifts};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateWeeklySchedule(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateWeeklySchedule(group.id, updated);
   }
 
   Future<void> updateShift(
@@ -247,27 +227,14 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
     final updatedShifts = List<CleaningShift>.from(shifts);
     updatedShifts[shiftIndex] = updatedShift;
 
-    final updated = {
-      ...schedule,
-      day: updatedShifts,
-    };
+    final updated = {...schedule, day: updatedShifts};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateWeeklySchedule(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateWeeklySchedule(group.id, updated);
   }
 
-  Future<void> deleteShift(
-    HomeGroup group,
-    String day,
-    int shiftIndex,
-  ) async {
+  Future<void> deleteShift(HomeGroup group, String day, int shiftIndex) async {
     if (group.id.isEmpty) return;
 
     final schedule = shiftsFor(group);
@@ -279,24 +246,15 @@ class WeeklyScheduleNotifier extends Notifier<GroupScheduleMap> {
     final updatedShifts = List<CleaningShift>.from(shifts)
       ..removeAt(shiftIndex);
 
-    final updated = {
-      ...schedule,
-      day: updatedShifts,
-    };
+    final updated = {...schedule, day: updatedShifts};
 
-    state = {
-      ...state,
-      group: updated,
-    };
+    state = {...state, group: updated};
 
-    await ref.read(syncServiceProvider).updateWeeklySchedule(
-          group.id,
-          updated,
-        );
+    await ref.read(syncServiceProvider).updateWeeklySchedule(group.id, updated);
   }
 }
 
 final weeklyScheduleProvider =
     NotifierProvider<WeeklyScheduleNotifier, GroupScheduleMap>(
-  WeeklyScheduleNotifier.new,
-);
+      WeeklyScheduleNotifier.new,
+    );
