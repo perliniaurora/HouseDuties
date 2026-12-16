@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import 'dialogs/edit_group_dialog.dart';
 
@@ -21,6 +21,9 @@ class GroupsPage extends ConsumerStatefulWidget {
 class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     final groupsState = ref.watch(homeGroupsProvider);
     final membersMap = ref.watch(groupMembersProvider);
     final currentUid = ref.watch(currentUserIdProvider);
@@ -29,22 +32,25 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
     final selectedGroup = groupsState.activeGroup;
 
     return ColoredBox(
-      color: AppTheme.creamBg,
+      color: Theme.of(context).scaffoldBackgroundColor,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
         children: [
-          const Text(
+          Text(
             'My Groups',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Create a home or join one using an invite ID.',
-            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+            style: TextStyle(
+              fontSize: 15,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 14),
 
@@ -54,8 +60,8 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
             children: [
               FilledButton.icon(
                 style: FilledButton.styleFrom(
-                  backgroundColor: AppTheme.sageAccent,
-                  foregroundColor: Colors.white,
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  foregroundColor: Theme.of(context).colorScheme.onPrimary,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -73,9 +79,9 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
               ),
               OutlinedButton.icon(
                 style: OutlinedButton.styleFrom(
-                  backgroundColor: AppTheme.cardBg,
-                  foregroundColor: AppTheme.inkDark,
-                  side: const BorderSide(color: AppTheme.cardBorder),
+                  backgroundColor: Theme.of(context).cardColor,
+                  foregroundColor: Theme.of(context).colorScheme.onSurface,
+                  side: BorderSide(color: Theme.of(context).dividerColor),
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 12,
@@ -85,10 +91,10 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                   ),
                 ),
                 onPressed: showJoinGroupDialog,
-                icon: const Icon(
+                icon: Icon(
                   Icons.link,
                   size: 20,
-                  color: AppTheme.sageAccent,
+                  color: Theme.of(context).colorScheme.primary,
                 ),
                 label: const Text(
                   'Join with ID',
@@ -102,21 +108,21 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
 
           if (groups.isEmpty)
             Card(
-              color: AppTheme.cardBg,
+              color: Theme.of(context).cardColor,
               elevation: 0,
               margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppTheme.cardBorder),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   children: [
                     Icon(
                       Icons.add_home_outlined,
                       size: 44,
-                      color: AppTheme.sageAccent,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -124,14 +130,17 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'Create a new group (you will enter automatically) or join one with a shared Group ID.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -145,15 +154,15 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                 final members = membersMap[group.id] ?? const <GroupMember>[];
 
                 return Card(
-                  color: AppTheme.cardBg,
+                  color: Theme.of(context).cardColor,
                   elevation: 0,
                   margin: EdgeInsets.zero,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
                     side: BorderSide(
                       color: isSelected
-                          ? AppTheme.sageAccent
-                          : AppTheme.cardBorder,
+                          ? Theme.of(context).colorScheme.primary
+                          : Theme.of(context).dividerColor,
                       width: isSelected ? 1.5 : 1,
                     ),
                   ),
@@ -172,13 +181,15 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                               Container(
                                 padding: const EdgeInsets.all(10),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFEDE8DF),
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .surfaceContainerHighest,
                                   borderRadius: BorderRadius.circular(14),
                                 ),
-                                child: const Icon(
+                                child: Icon(
                                   Icons.home_outlined,
                                   size: 22,
-                                  color: AppTheme.sageAccent,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                               ),
                               const SizedBox(width: 12),
@@ -188,28 +199,34 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                   children: [
                                     Text(
                                       group.name,
-                                      style: const TextStyle(
+                                      style: TextStyle(
                                         fontSize: 19,
                                         fontWeight: FontWeight.bold,
-                                        color: AppTheme.inkDark,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurface,
                                       ),
                                     ),
                                     const SizedBox(height: 2),
                                     Row(
                                       children: [
-                                        const Icon(
+                                        Icon(
                                           Icons.location_on_outlined,
                                           size: 14,
-                                          color: AppTheme.inkMuted,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .onSurfaceVariant,
                                         ),
                                         const SizedBox(width: 3),
                                         Flexible(
                                           child: Text(
                                             group.location,
                                             overflow: TextOverflow.ellipsis,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13,
-                                              color: AppTheme.inkMuted,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                             ),
                                           ),
                                         ),
@@ -226,16 +243,16 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFDDF0E2),
+                                    color: successColor.withValues(alpha: 0.14),
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Row(
+                                  child: Row(
                                     mainAxisSize: MainAxisSize.min,
                                     children: [
                                       Icon(
                                         Icons.check_circle,
                                         size: 14,
-                                        color: Color(0xFF3E7A4D),
+                                        color: successColor,
                                       ),
                                       SizedBox(width: 4),
                                       Text(
@@ -243,7 +260,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                         style: TextStyle(
                                           fontSize: 12,
                                           fontWeight: FontWeight.w600,
-                                          color: Color(0xFF3E7A4D),
+                                          color: successColor,
                                         ),
                                       ),
                                     ],
@@ -256,30 +273,36 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                     vertical: 4,
                                   ),
                                   decoration: BoxDecoration(
-                                    color: const Color(0xFFEDE8DF),
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .surfaceContainerHighest,
                                     borderRadius: BorderRadius.circular(12),
                                   ),
-                                  child: const Text(
+                                  child: Text(
                                     'Enter',
                                     style: TextStyle(
                                       fontSize: 12,
                                       fontWeight: FontWeight.w600,
-                                      color: AppTheme.inkDark,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                 ),
                               PopupMenuButton<String>(
-                                color: AppTheme.cardBg,
+                                color: Theme.of(context).cardColor,
                                 shape: RoundedRectangleBorder(
                                   borderRadius: BorderRadius.circular(14),
-                                  side: const BorderSide(
-                                    color: AppTheme.cardBorder,
+                                  side: BorderSide(
+                                    color: Theme.of(context).dividerColor,
                                   ),
                                 ),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.more_vert,
                                   size: 20,
-                                  color: AppTheme.inkMuted,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                                 onSelected: (value) {
                                   if (value == 'edit') {
@@ -288,7 +311,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                     _confirmDeleteGroup(group);
                                   }
                                 },
-                                itemBuilder: (context) => const [
+                                itemBuilder: (context) => [
                                   PopupMenuItem(
                                     value: 'edit',
                                     child: Row(
@@ -296,13 +319,17 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                         Icon(
                                           Icons.edit_outlined,
                                           size: 18,
-                                          color: AppTheme.sageAccent,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .primary,
                                         ),
                                         SizedBox(width: 10),
                                         Text(
                                           'Edit group',
                                           style: TextStyle(
-                                            color: AppTheme.inkDark,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                           ),
                                         ),
                                       ],
@@ -315,12 +342,18 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                         Icon(
                                           Icons.delete_outline,
                                           size: 18,
-                                          color: Colors.red,
+                                          color: Theme.of(context)
+                                              .colorScheme
+                                              .error,
                                         ),
                                         SizedBox(width: 10),
                                         Text(
                                           'Delete group',
-                                          style: TextStyle(color: Colors.red),
+                                          style: TextStyle(
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .error,
+                                          ),
                                         ),
                                       ],
                                     ),
@@ -341,25 +374,29 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: AppTheme.creamBg,
+                            color: Theme.of(context).scaffoldBackgroundColor,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: AppTheme.cardBorder),
+                            border: Border.all(
+                              color: Theme.of(context).dividerColor,
+                            ),
                           ),
                           child: Row(
                             children: [
-                              const Icon(
+                              Icon(
                                 Icons.key_outlined,
                                 size: 15,
-                                color: AppTheme.sageAccent,
+                                color: Theme.of(context).colorScheme.primary,
                               ),
                               const SizedBox(width: 6),
                               Expanded(
                                 child: Text(
                                   'Invite ID: ${group.id}',
                                   overflow: TextOverflow.ellipsis,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12,
-                                    color: AppTheme.inkMuted,
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
                                   ),
                                 ),
                               ),
@@ -367,10 +404,10 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                 tooltip: 'Copy Group ID',
                                 constraints: const BoxConstraints(),
                                 padding: const EdgeInsets.all(6),
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.copy,
                                   size: 16,
-                                  color: AppTheme.sageAccent,
+                                  color: Theme.of(context).colorScheme.primary,
                                 ),
                                 onPressed: () {
                                   Clipboard.setData(
@@ -390,33 +427,37 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         ),
                       ),
 
-                      const Divider(
+                      Divider(
                         height: 1,
                         indent: 16,
                         endIndent: 16,
-                        color: AppTheme.cardBorder,
+                        color: Theme.of(context).dividerColor,
                       ),
 
                       Padding(
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
                         child: Text(
                           'Members (${members.length})',
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
-                            color: AppTheme.inkMuted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ),
 
                       if (members.isEmpty)
-                        const Padding(
+                        Padding(
                           padding: EdgeInsets.fromLTRB(18, 4, 18, 12),
                           child: Text(
                             'You are in this group. Share the Invite ID so others can join.',
                             style: TextStyle(
                               fontSize: 14,
-                              color: AppTheme.inkMuted,
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onSurfaceVariant,
                             ),
                           ),
                         )
@@ -433,7 +474,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                   ? Icons.verified_user_outlined
                                   : Icons.person_outline,
                               size: 20,
-                              color: AppTheme.sageAccent,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             title: Row(
                               children: [
@@ -441,10 +482,12 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                   child: Text(
                                     member.displayName,
                                     overflow: TextOverflow.ellipsis,
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 15,
                                       fontWeight: FontWeight.w500,
-                                      color: AppTheme.inkDark,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                 ),
@@ -456,15 +499,19 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                       vertical: 2,
                                     ),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEDE8DF),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(8),
                                     ),
-                                    child: const Text(
+                                    child: Text(
                                       'You',
                                       style: TextStyle(
                                         fontSize: 11,
                                         fontWeight: FontWeight.w600,
-                                        color: AppTheme.inkMuted,
+                                        color: Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant,
                                       ),
                                     ),
                                   ),
@@ -475,10 +522,12 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                 ? null
                                 : IconButton(
                                     tooltip: 'Remove roommate',
-                                    icon: const Icon(
+                                    icon: Icon(
                                       Icons.person_remove_outlined,
                                       size: 20,
-                                      color: Colors.red,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .error,
                                     ),
                                     onPressed: () {
                                       confirmRemoveMember(group, member);
@@ -486,11 +535,11 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                   ),
                           ),
 
-                      const Divider(
+                      Divider(
                         height: 1,
                         indent: 16,
                         endIndent: 16,
-                        color: AppTheme.cardBorder,
+                        color: Theme.of(context).dividerColor,
                       ),
 
                       // INFO NOTE REPLACING "ADD ROOMMATE"
@@ -499,10 +548,10 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const Icon(
+                            Icon(
                               Icons.info_outline,
                               size: 16,
-                              color: AppTheme.sageAccent,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                             const SizedBox(width: 8),
                             Expanded(
@@ -510,9 +559,11 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                 isSelected
                                     ? 'Roommates join using the Invite ID above. As creator, you enter automatically without an invite.'
                                     : 'Roommates join using the Invite ID above. Tap this card to enter directly without an invite.',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12.5,
-                                  color: AppTheme.inkMuted,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
                             ),

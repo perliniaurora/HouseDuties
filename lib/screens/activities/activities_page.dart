@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../../models/home_group.dart';
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../cleaning/cleaning_tasks_page.dart';
 import '../schedule/weekly_schedule_page.dart';
 import '../shopping/shopping_list_page.dart';
@@ -22,18 +22,22 @@ class ActivitiesPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final shoppingColor = isDark ? AppColors.darkSuccess : AppColors.success;
+    final weatherColor = isDark ? AppColors.darkWarning : AppColors.warning;
     return Column(
       children: [
         // TOP BAR FISSA
         Container(
           width: double.infinity,
           padding: const EdgeInsets.fromLTRB(20, 14, 20, 10),
-          child: const Text(
+          child: Text(
             'HouseDuties',
             style: TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w500,
-              color: AppTheme.inkDark,
+              color: colors.onSurface,
             ),
           ),
         ),
@@ -52,25 +56,28 @@ class ActivitiesPage extends StatelessWidget {
               ),
               padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
               children: [
-                const Text(
+                Text(
                   'Welcome home!',
                   style: TextStyle(
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.inkDark,
+                    color: colors.onSurface,
                   ),
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'Organize your shared home in one place.',
-                  style: TextStyle(fontSize: 17, color: AppTheme.inkMuted),
+                  style: TextStyle(
+                    fontSize: 17,
+                    color: colors.onSurfaceVariant,
+                  ),
                 ),
 
                 const SizedBox(height: 22),
 
                 // ACTIVE GROUP BANNER
                 Card(
-                  color: AppTheme.sageBanner,
+                  color: colors.primary,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
@@ -86,7 +93,7 @@ class ActivitiesPage extends StatelessWidget {
                           Container(
                             padding: const EdgeInsets.all(10),
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: 0.18),
+                              color: colors.onPrimary.withValues(alpha: 0.18),
                               borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(
@@ -94,7 +101,7 @@ class ActivitiesPage extends StatelessWidget {
                                   ? Icons.add_home_outlined
                                   : Icons.home_outlined,
                               size: 32,
-                              color: Colors.white,
+                              color: colors.onPrimary,
                             ),
                           ),
                           const SizedBox(width: 14),
@@ -110,7 +117,7 @@ class ActivitiesPage extends StatelessWidget {
                                         vertical: 2,
                                       ),
                                       decoration: BoxDecoration(
-                                        color: Colors.white.withValues(
+                                        color: colors.onPrimary.withValues(
                                           alpha: 0.2,
                                         ),
                                         borderRadius: BorderRadius.circular(8),
@@ -119,19 +126,21 @@ class ActivitiesPage extends StatelessWidget {
                                         activeGroup == null
                                             ? 'NO GROUP SELECTED'
                                             : 'ACTIVE GROUP',
-                                        style: const TextStyle(
+                                        style: TextStyle(
                                           fontSize: 11,
                                           fontWeight: FontWeight.w700,
                                           letterSpacing: 0.5,
-                                          color: Colors.white,
+                                          color: colors.onPrimary,
                                         ),
                                       ),
                                     ),
                                     const Spacer(),
-                                    const Icon(
+                                    Icon(
                                       Icons.swap_horiz,
                                       size: 18,
-                                      color: Colors.white70,
+                                      color: colors.onPrimary.withValues(
+                                        alpha: 0.75,
+                                      ),
                                     ),
                                   ],
                                 ),
@@ -140,30 +149,34 @@ class ActivitiesPage extends StatelessWidget {
                                   activeGroup == null
                                       ? 'Choose a home group'
                                       : activeGroup!.name,
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.bold,
-                                    color: Colors.white,
+                                    color: colors.onPrimary,
                                   ),
                                 ),
                                 if (activeGroup != null) ...[
                                   const SizedBox(height: 2),
                                   Row(
                                     children: [
-                                      const Icon(
+                                      Icon(
                                         Icons.location_on_outlined,
                                         size: 14,
-                                        color: Colors.white70,
+                                        color: colors.onPrimary.withValues(
+                                          alpha: 0.75,
+                                        ),
                                       ),
                                       const SizedBox(width: 4),
                                       Expanded(
                                         child: Text(
                                           activeGroup!.location,
                                           overflow: TextOverflow.ellipsis,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 13,
                                             fontWeight: FontWeight.w500,
-                                            color: Colors.white70,
+                                            color: colors.onPrimary.withValues(
+                                              alpha: 0.75,
+                                            ),
                                           ),
                                         ),
                                       ),
@@ -175,10 +188,10 @@ class ActivitiesPage extends StatelessWidget {
                                   activeGroup == null
                                       ? 'Tap here to select or create a group. All sections below depend on your active home.'
                                       : 'Sections below show tasks, shifts, supplies and weather for this group. Tap to switch.',
-                                  style: const TextStyle(
+                                  style: TextStyle(
                                     fontSize: 12.5,
                                     height: 1.3,
-                                    color: Colors.white,
+                                    color: colors.onPrimary,
                                   ),
                                 ),
                               ],
@@ -192,12 +205,12 @@ class ActivitiesPage extends StatelessWidget {
 
                 const SizedBox(height: 26),
 
-                const Text(
+                Text(
                   'Sections',
                   style: TextStyle(
                     fontSize: 26,
                     fontWeight: FontWeight.bold,
-                    color: AppTheme.inkDark,
+                    color: colors.onSurface,
                   ),
                 ),
 
@@ -215,9 +228,9 @@ class ActivitiesPage extends StatelessWidget {
                     // CLEANING TASKS
                     SectionCard(
                       icon: Icons.cleaning_services_outlined,
-                      iconColor: const Color(0xFF4F86C6),
+                      iconColor: colors.primary,
                       badgeText: 'By room',
-                      badgeColor: const Color(0xFFDDE8FA),
+                      badgeColor: colors.primary.withValues(alpha: 0.14),
                       title: 'Cleaning Tasks',
                       subtitle: 'Manage tasks by room',
                       onTap: () {
@@ -233,9 +246,9 @@ class ActivitiesPage extends StatelessWidget {
                     // WEEKLY SCHEDULE
                     SectionCard(
                       icon: Icons.calendar_month_outlined,
-                      iconColor: const Color(0xFFE08A3C),
+                      iconColor: colors.secondary,
                       badgeText: 'Shifts',
-                      badgeColor: const Color(0xFFFCE7D2),
+                      badgeColor: colors.secondary.withValues(alpha: 0.14),
                       title: 'Weekly Schedule',
                       subtitle: 'Organize cleaning shifts',
                       onTap: () {
@@ -251,9 +264,9 @@ class ActivitiesPage extends StatelessWidget {
                     // SHOPPING LIST
                     SectionCard(
                       icon: Icons.shopping_cart_outlined,
-                      iconColor: const Color(0xFF5A9A68),
+                      iconColor: shoppingColor,
                       badgeText: 'Supplies',
-                      badgeColor: const Color(0xFFDDF0E2),
+                      badgeColor: shoppingColor.withValues(alpha: 0.14),
                       title: 'Shopping List',
                       subtitle: 'Track shared cleaning supplies',
                       onTap: () {
@@ -269,9 +282,9 @@ class ActivitiesPage extends StatelessWidget {
                     // WEATHER
                     SectionCard(
                       icon: Icons.wb_cloudy_outlined,
-                      iconColor: const Color(0xFFF2B738),
+                      iconColor: weatherColor,
                       badgeText: 'Forecast',
-                      badgeColor: const Color(0xFFEADDFB),
+                      badgeColor: weatherColor.withValues(alpha: 0.14),
                       title: 'Weather',
                       subtitle: 'Forecast for your home',
                       onTap: () {

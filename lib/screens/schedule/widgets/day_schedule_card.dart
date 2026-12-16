@@ -19,16 +19,19 @@ class _DayScheduleCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     final completedCount = shifts.where((shift) => shift.isCompleted).length;
     final allDone = shifts.isNotEmpty && completedCount == shifts.length;
 
     return Card(
-      color: AppTheme.cardBg,
+      color: Theme.of(context).cardColor,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.cardBorder),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -43,10 +46,10 @@ class _DayScheduleCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           dayName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -58,15 +61,19 @@ class _DayScheduleCard extends StatelessWidget {
                             vertical: 3,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFDDE8FA),
+                            color: Theme.of(context)
+                                .colorScheme
+                                .primaryContainer,
                             borderRadius: BorderRadius.circular(10),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Today',
                             style: TextStyle(
                               fontSize: 11,
                               fontWeight: FontWeight.w600,
-                              color: Color(0xFF355C8C),
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .onPrimaryContainer,
                             ),
                           ),
                         ),
@@ -79,8 +86,10 @@ class _DayScheduleCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: allDone
-                              ? const Color(0xFFDDF0E2)
-                              : const Color(0xFFEDE8DF),
+                              ? successColor.withValues(alpha: 0.14)
+                              : Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -91,8 +100,10 @@ class _DayScheduleCard extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: allDone
-                                ? const Color(0xFF3E7A4D)
-                                : AppTheme.inkMuted,
+                                ? successColor
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -100,14 +111,17 @@ class _DayScheduleCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<_DayMenuAction>(
-                  icon: const Icon(Icons.more_vert, color: AppTheme.inkMuted),
-                  color: AppTheme.cardBg,
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  color: Theme.of(context).cardColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppTheme.cardBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onSelected: onMenuSelected,
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: _DayMenuAction.editShifts,
                       child: Row(
@@ -115,7 +129,7 @@ class _DayScheduleCard extends StatelessWidget {
                           Icon(
                             Icons.edit_outlined,
                             size: 20,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           SizedBox(width: 10),
                           Text('Edit shifts'),
@@ -129,12 +143,14 @@ class _DayScheduleCard extends StatelessWidget {
                           Icon(
                             Icons.delete_outline,
                             size: 20,
-                            color: Colors.red,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                           SizedBox(width: 10),
                           Text(
                             'Delete shifts',
-                            style: TextStyle(color: Colors.red),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                         ],
                       ),
@@ -146,11 +162,14 @@ class _DayScheduleCard extends StatelessWidget {
           ),
 
           if (shifts.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(18, 8, 18, 16),
               child: Text(
                 'No shifts scheduled for this day.',
-                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             )
           else
@@ -158,7 +177,7 @@ class _DayScheduleCard extends StatelessWidget {
               CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: AppTheme.sageAccent,
+                activeColor: Theme.of(context).colorScheme.primary,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
                 ),
@@ -174,19 +193,21 @@ class _DayScheduleCard extends StatelessWidget {
                     height: 1.3,
                     fontWeight: FontWeight.w500,
                     color: shifts[index].isCompleted
-                        ? AppTheme.inkMuted
-                        : AppTheme.inkDark,
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : Theme.of(context).colorScheme.onSurface,
                     decoration: shifts[index].isCompleted
                         ? TextDecoration.lineThrough
                         : null,
-                    decorationColor: AppTheme.inkMuted,
+                    decorationColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                   ),
                 ),
                 subtitle: Text(
                   '${shifts[index].room} • Assigned to: ${shifts[index].assignedTo}',
-                  style: const TextStyle(
+                  style: TextStyle(
                     fontSize: 13,
-                    color: AppTheme.inkMuted,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
                   ),
                 ),
                 value: shifts[index].isCompleted,
@@ -195,17 +216,19 @@ class _DayScheduleCard extends StatelessWidget {
                 },
               ),
 
-          const Divider(
+          Divider(
             height: 1,
             indent: 16,
             endIndent: 16,
-            color: AppTheme.cardBorder,
+            color: Theme.of(context).dividerColor,
           ),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppTheme.sageAccent),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
               onPressed: onAddShift,
               icon: const Icon(Icons.add, size: 19),
               label: const Text(

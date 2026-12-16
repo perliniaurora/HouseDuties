@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
-
 class EditGroupDialog extends StatefulWidget {
   final String initialName;
   final String initialLocation;
@@ -41,11 +39,11 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      title: Text(
         'Edit group',
-        style: TextStyle(color: AppTheme.inkDark),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
       content: Form(
         key: _formKey,
@@ -83,7 +81,9 @@ class _EditGroupDialogState extends State<EditGroupDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
           onPressed: () {
             if (!_formKey.currentState!.validate()) return;
             Navigator.of(context).pop((

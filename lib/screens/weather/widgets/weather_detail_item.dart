@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
-
 class WeatherDetailItem extends StatelessWidget {
   final String label;
   final String value;
@@ -19,15 +17,18 @@ class WeatherDetailItem extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(fontSize: 12, color: AppTheme.inkMuted),
+          style: TextStyle(
+            fontSize: 12,
+            color: Theme.of(context).colorScheme.onSurfaceVariant,
+          ),
         ),
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
+          style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
           ),
         ),
       ],

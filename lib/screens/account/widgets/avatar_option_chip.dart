@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
-
 class AvatarOptionChip extends StatelessWidget {
   final bool selected;
   final VoidCallback? onTap;
@@ -24,10 +22,14 @@ class AvatarOptionChip extends StatelessWidget {
         height: 42,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-          color: selected ? const Color(0xFFDDF0E2) : AppTheme.creamBg,
+          color: selected
+              ? Theme.of(context).colorScheme.primaryContainer
+              : Theme.of(context).scaffoldBackgroundColor,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: selected ? AppTheme.sageAccent : AppTheme.cardBorder,
+            color: selected
+                ? Theme.of(context).colorScheme.primary
+                : Theme.of(context).dividerColor,
             width: selected ? 1.5 : 1,
           ),
         ),

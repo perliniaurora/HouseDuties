@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
-
 class RenameRoomDialog extends StatefulWidget {
   final String initialName;
 
@@ -29,11 +27,11 @@ class _RenameRoomDialogState extends State<RenameRoomDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-      title: const Text(
+      title: Text(
         'Rename room',
-        style: TextStyle(color: AppTheme.inkDark),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
       content: TextField(
         controller: _controller,
@@ -49,7 +47,9 @@ class _RenameRoomDialogState extends State<RenameRoomDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
           onPressed: () => Navigator.pop(context, _controller.text.trim()),
           child: const Text('Save'),
         ),

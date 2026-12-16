@@ -5,7 +5,6 @@ import '../providers/home_groups_provider.dart';
 import '../screens/account/account_page.dart';
 import '../screens/groups/groups_page.dart';
 import '../screens/activities/activities_page.dart';
-import 'app_theme.dart';
 
 class MyHomePage extends ConsumerStatefulWidget {
   const MyHomePage({super.key});
@@ -37,7 +36,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
     final activeGroup = groupsState.activeGroup;
 
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
         bottom: false,
         child: IndexedStack(
@@ -54,36 +53,47 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
         ),
       ),
       bottomNavigationBar: Container(
-        decoration: const BoxDecoration(
-          color: Color(0xFFEDE8DF),
-          border: Border(top: BorderSide(color: AppTheme.cardBorder)),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          border: Border(
+            top: BorderSide(color: Theme.of(context).dividerColor),
+          ),
         ),
         child: SafeArea(
           top: false,
           child: NavigationBar(
             backgroundColor: Colors.transparent,
             elevation: 0,
-            indicatorColor: AppTheme.sageAccent,
+            indicatorColor: Theme.of(context).colorScheme.primary,
             selectedIndex: selectedIndex,
             onDestinationSelected: (index) {
               setState(() {
                 selectedIndex = index;
               });
             },
-            destinations: const [
+            destinations: [
               NavigationDestination(
-                icon: Icon(Icons.checklist_outlined),
-                selectedIcon: Icon(Icons.checklist, color: Colors.white),
+                icon: const Icon(Icons.checklist_outlined),
+                selectedIcon: Icon(
+                  Icons.checklist,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
                 label: 'Activities',
               ),
               NavigationDestination(
-                icon: Icon(Icons.groups_outlined),
-                selectedIcon: Icon(Icons.groups, color: Colors.white),
+                icon: const Icon(Icons.groups_outlined),
+                selectedIcon: Icon(
+                  Icons.groups,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
                 label: 'Groups',
               ),
               NavigationDestination(
-                icon: Icon(Icons.account_circle_outlined),
-                selectedIcon: Icon(Icons.account_circle, color: Colors.white),
+                icon: const Icon(Icons.account_circle_outlined),
+                selectedIcon: Icon(
+                  Icons.account_circle,
+                  color: Theme.of(context).colorScheme.onPrimary,
+                ),
                 label: 'Account',
               ),
             ],

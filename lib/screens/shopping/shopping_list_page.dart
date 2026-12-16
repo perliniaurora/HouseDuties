@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 part 'dialogs/shopping_item_dialog.dart';
 
@@ -88,21 +88,24 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
 
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
 
     final shoppingList = ref.watch(shoppingListProvider);
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: AppTheme.creamBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: Text(
             'Shopping List',
             style: TextStyle(
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -111,13 +114,13 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: AppTheme.cardBg,
+              color: Theme.of(context).cardColor,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppTheme.cardBorder),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -125,7 +128,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                     Icon(
                       Icons.shopping_cart_outlined,
                       size: 44,
-                      color: AppTheme.sageAccent,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -133,14 +136,17 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'Create or select a home group first to track shared cleaning supplies.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -157,15 +163,15 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
         shoppingItems.isNotEmpty && boughtCount == shoppingItems.length;
 
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Shopping List',
           style: TextStyle(
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -173,20 +179,23 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
+          Text(
             'Shared cleaning supplies list',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
 
           const SizedBox(height: 6),
 
-          const Text(
+          Text(
             'Keep track of cleaning products needed at home.',
-            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+            style: TextStyle(
+              fontSize: 15,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
 
           const SizedBox(height: 14),
@@ -195,8 +204,8 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.sageAccent,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,
@@ -217,12 +226,12 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
           const SizedBox(height: 18),
 
           Card(
-            color: AppTheme.cardBg,
+            color: Theme.of(context).cardColor,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppTheme.cardBorder),
+              side: BorderSide(color: Theme.of(context).dividerColor),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -231,13 +240,13 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                   padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
                   child: Row(
                     children: [
-                      const Expanded(
+                      Expanded(
                         child: Text(
                           'Supplies to buy',
                           style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -249,8 +258,10 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                         ),
                         decoration: BoxDecoration(
                           color: allBought
-                              ? const Color(0xFFDDF0E2)
-                              : const Color(0xFFEDE8DF),
+                              ? successColor.withValues(alpha: 0.14)
+                              : Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -261,8 +272,10 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: allBought
-                                ? const Color(0xFF3E7A4D)
-                                : AppTheme.inkMuted,
+                                ? successColor
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -271,11 +284,14 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                 ),
 
                 if (shoppingItems.isEmpty)
-                  const Padding(
+                  Padding(
                     padding: EdgeInsets.fromLTRB(18, 4, 18, 18),
                     child: Text(
                       'No items in the shopping list yet. Tap "Add Product" above to create one.',
-                      style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   )
                 else
@@ -284,16 +300,16 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                     index < shoppingItems.length;
                     index++
                   ) ...[
-                    const Divider(
+                    Divider(
                       height: 1,
                       indent: 16,
                       endIndent: 16,
-                      color: AppTheme.cardBorder,
+                      color: Theme.of(context).dividerColor,
                     ),
                     CheckboxListTile(
                       controlAffinity: ListTileControlAffinity.leading,
                       contentPadding: const EdgeInsets.only(left: 10, right: 4),
-                      activeColor: AppTheme.sageAccent,
+                      activeColor: Theme.of(context).colorScheme.primary,
                       checkboxShape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(5),
                       ),
@@ -311,12 +327,16 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                                 fontSize: 16,
                                 height: 1.3,
                                 color: shoppingItems[index].isBought
-                                    ? AppTheme.inkMuted
-                                    : AppTheme.inkDark,
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant
+                                    : Theme.of(context).colorScheme.onSurface,
                                 decoration: shoppingItems[index].isBought
                                     ? TextDecoration.lineThrough
                                     : TextDecoration.none,
-                                decorationColor: AppTheme.inkMuted,
+                                decorationColor: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -328,15 +348,19 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                                 vertical: 2,
                               ),
                               decoration: BoxDecoration(
-                                color: const Color(0xFFEDE8DF),
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                                 borderRadius: BorderRadius.circular(10),
                               ),
                               child: Text(
                                 '×${shoppingItems[index].quantity}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
                                   fontWeight: FontWeight.w600,
-                                  color: AppTheme.inkMuted,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
                             ),
@@ -350,14 +374,16 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                             .setItemBought(activeGroup, index, value ?? false);
                       },
                       secondary: PopupMenuButton<_ShoppingItemMenuAction>(
-                        icon: const Icon(
+                        icon: Icon(
                           Icons.more_vert,
-                          color: AppTheme.inkMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
-                        color: AppTheme.cardBg,
+                        color: Theme.of(context).cardColor,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
-                          side: const BorderSide(color: AppTheme.cardBorder),
+                          side: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
                         ),
                         onSelected: (action) {
                           switch (action) {
@@ -371,7 +397,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                               removeItem(index);
                           }
                         },
-                        itemBuilder: (context) => const [
+                        itemBuilder: (context) => [
                           PopupMenuItem(
                             value: _ShoppingItemMenuAction.edit,
                             child: Row(
@@ -379,7 +405,9 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                                 Icon(
                                   Icons.edit_outlined,
                                   size: 20,
-                                  color: AppTheme.inkDark,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurface,
                                 ),
                                 SizedBox(width: 10),
                                 Text('Edit'),
@@ -393,12 +421,14 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                                 Icon(
                                   Icons.delete_outline,
                                   size: 20,
-                                  color: Colors.red,
+                                  color: Theme.of(context).colorScheme.error,
                                 ),
                                 SizedBox(width: 10),
                                 Text(
                                   'Delete',
-                                  style: TextStyle(color: Colors.red),
+                                  style: TextStyle(
+                                    color: Theme.of(context).colorScheme.error,
+                                  ),
                                 ),
                               ],
                             ),

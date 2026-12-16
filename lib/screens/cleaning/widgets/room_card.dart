@@ -17,16 +17,19 @@ class _RoomCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     final completedCount = tasks.where((task) => task.isCompleted).length;
     final allDone = tasks.isNotEmpty && completedCount == tasks.length;
 
     return Card(
-      color: AppTheme.cardBg,
+      color: Theme.of(context).cardColor,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.cardBorder),
+        side: BorderSide(color: Theme.of(context).dividerColor),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -41,10 +44,10 @@ class _RoomCard extends StatelessWidget {
                       Flexible(
                         child: Text(
                           roomName,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 20,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -56,8 +59,10 @@ class _RoomCard extends StatelessWidget {
                         ),
                         decoration: BoxDecoration(
                           color: allDone
-                              ? const Color(0xFFDDF0E2)
-                              : const Color(0xFFEDE8DF),
+                              ? successColor.withValues(alpha: 0.14)
+                              : Theme.of(context)
+                                    .colorScheme
+                                    .surfaceContainerHighest,
                           borderRadius: BorderRadius.circular(12),
                         ),
                         child: Text(
@@ -68,8 +73,10 @@ class _RoomCard extends StatelessWidget {
                             fontSize: 12,
                             fontWeight: FontWeight.w600,
                             color: allDone
-                                ? const Color(0xFF3E7A4D)
-                                : AppTheme.inkMuted,
+                                ? successColor
+                                : Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                           ),
                         ),
                       ),
@@ -77,14 +84,17 @@ class _RoomCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<_RoomMenuAction>(
-                  icon: const Icon(Icons.more_vert, color: AppTheme.inkMuted),
-                  color: AppTheme.cardBg,
+                  icon: Icon(
+                    Icons.more_vert,
+                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                  ),
+                  color: Theme.of(context).cardColor,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
-                    side: const BorderSide(color: AppTheme.cardBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
                   onSelected: onMenuSelected,
-                  itemBuilder: (context) => const [
+                  itemBuilder: (context) => [
                     PopupMenuItem(
                       value: _RoomMenuAction.deleteTasks,
                       child: Row(
@@ -92,7 +102,7 @@ class _RoomCard extends StatelessWidget {
                           Icon(
                             Icons.playlist_remove_outlined,
                             size: 20,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           SizedBox(width: 10),
                           Text('Delete tasks'),
@@ -106,7 +116,7 @@ class _RoomCard extends StatelessWidget {
                           Icon(
                             Icons.edit_outlined,
                             size: 20,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                           SizedBox(width: 10),
                           Text('Rename room'),
@@ -120,12 +130,14 @@ class _RoomCard extends StatelessWidget {
                           Icon(
                             Icons.delete_outline,
                             size: 20,
-                            color: Colors.red,
+                            color: Theme.of(context).colorScheme.error,
                           ),
                           SizedBox(width: 10),
                           Text(
                             'Delete room',
-                            style: TextStyle(color: Colors.red),
+                            style: TextStyle(
+                              color: Theme.of(context).colorScheme.error,
+                            ),
                           ),
                         ],
                       ),
@@ -137,11 +149,14 @@ class _RoomCard extends StatelessWidget {
           ),
 
           if (tasks.isEmpty)
-            const Padding(
+            Padding(
               padding: EdgeInsets.fromLTRB(18, 4, 18, 10),
               child: Text(
                 'No tasks yet. Tap "Add Task" below to create one.',
-                style: TextStyle(fontSize: 14, color: AppTheme.inkMuted),
+                style: TextStyle(
+                  fontSize: 14,
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
             )
           else
@@ -149,7 +164,7 @@ class _RoomCard extends StatelessWidget {
               CheckboxListTile(
                 controlAffinity: ListTileControlAffinity.leading,
                 contentPadding: const EdgeInsets.symmetric(horizontal: 10),
-                activeColor: AppTheme.sageAccent,
+                activeColor: Theme.of(context).colorScheme.primary,
                 checkboxShape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(5),
                 ),
@@ -164,12 +179,14 @@ class _RoomCard extends StatelessWidget {
                     fontSize: 16,
                     height: 1.3,
                     color: tasks[index].isCompleted
-                        ? AppTheme.inkMuted
-                        : AppTheme.inkDark,
+                        ? Theme.of(context).colorScheme.onSurfaceVariant
+                        : Theme.of(context).colorScheme.onSurface,
                     decoration: tasks[index].isCompleted
                         ? TextDecoration.lineThrough
                         : null,
-                    decorationColor: AppTheme.inkMuted,
+                    decorationColor: Theme.of(context)
+                        .colorScheme
+                        .onSurfaceVariant,
                   ),
                 ),
                 value: tasks[index].isCompleted,
@@ -178,17 +195,19 @@ class _RoomCard extends StatelessWidget {
                 },
               ),
 
-          const Divider(
+          Divider(
             height: 1,
             indent: 16,
             endIndent: 16,
-            color: AppTheme.cardBorder,
+            color: Theme.of(context).dividerColor,
           ),
 
           Padding(
             padding: const EdgeInsets.fromLTRB(10, 4, 10, 6),
             child: TextButton.icon(
-              style: TextButton.styleFrom(foregroundColor: AppTheme.sageAccent),
+              style: TextButton.styleFrom(
+                foregroundColor: Theme.of(context).colorScheme.primary,
+              ),
               onPressed: onAddTask,
               icon: const Icon(Icons.add, size: 19),
               label: const Text(

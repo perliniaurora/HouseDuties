@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../app/app_theme.dart';
 import '../../models/cleaning_shift.dart';
 import '../../models/cleaning_task.dart';
 import '../../models/group_member.dart';
@@ -117,17 +116,17 @@ class _AddShiftPageState extends State<AddShiftPage> {
     final isEditing = widget.initialShift != null;
 
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
         title: Text(
           isEditing
               ? 'Edit Shift - ${widget.day}'
               : 'Add Shift - ${widget.day}',
-          style: const TextStyle(
-            color: AppTheme.inkDark,
+          style: TextStyle(
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -136,11 +135,11 @@ class _AddShiftPageState extends State<AddShiftPage> {
         padding: const EdgeInsets.all(20),
         children: [
           Card(
-            color: AppTheme.cardBg,
+            color: Theme.of(context).cardColor,
             elevation: 0,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppTheme.cardBorder),
+              side: BorderSide(color: Theme.of(context).dividerColor),
             ),
             child: Padding(
               padding: const EdgeInsets.all(20),
@@ -151,10 +150,10 @@ class _AddShiftPageState extends State<AddShiftPage> {
                     isEditing
                         ? 'Edit cleaning shift'
                         : 'Create a cleaning shift',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 22,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.inkDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
 
@@ -164,21 +163,21 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   DropdownButtonFormField<int>(
                     initialValue: selectedTaskIndex,
                     isExpanded: true,
-                    dropdownColor: AppTheme.cardBg,
+                    dropdownColor: Theme.of(context).cardColor,
                     decoration: InputDecoration(
                       labelText: 'Cleaning task',
                       filled: true,
-                      fillColor: AppTheme.creamBg,
+                      fillColor: Theme.of(context).scaffoldBackgroundColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.cardBorder,
+                        borderSide: BorderSide(
+                          color: Theme.of(context).dividerColor,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.cardBorder,
+                        borderSide: BorderSide(
+                          color: Theme.of(context).dividerColor,
                         ),
                       ),
                     ),
@@ -204,14 +203,14 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   ),
 
                   if (tasks.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
                         'No cleaning tasks available. '
                         'Add a task in Cleaning Tasks first.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.inkMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -222,21 +221,21 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   DropdownButtonFormField<String>(
                     initialValue: selectedRoommateUid,
                     isExpanded: true,
-                    dropdownColor: AppTheme.cardBg,
+                    dropdownColor: Theme.of(context).cardColor,
                     decoration: InputDecoration(
                       labelText: 'Assigned to',
                       filled: true,
-                      fillColor: AppTheme.creamBg,
+                      fillColor: Theme.of(context).scaffoldBackgroundColor,
                       border: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.cardBorder,
+                        borderSide: BorderSide(
+                          color: Theme.of(context).dividerColor,
                         ),
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(14),
-                        borderSide: const BorderSide(
-                          color: AppTheme.cardBorder,
+                        borderSide: BorderSide(
+                          color: Theme.of(context).dividerColor,
                         ),
                       ),
                     ),
@@ -258,14 +257,14 @@ class _AddShiftPageState extends State<AddShiftPage> {
                   ),
 
                   if (widget.members.isEmpty)
-                    const Padding(
+                    Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
                         'No roommates available. '
                         'Add a roommate in Groups first.',
                         style: TextStyle(
                           fontSize: 13,
-                          color: AppTheme.inkMuted,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -274,8 +273,8 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
                   FilledButton(
                     style: FilledButton.styleFrom(
-                      backgroundColor: AppTheme.sageAccent,
-                      foregroundColor: Colors.white,
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
                       padding: const EdgeInsets.symmetric(vertical: 14),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(14),

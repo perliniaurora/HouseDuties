@@ -66,18 +66,21 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       labelText: labelText,
       hintText: hintText,
       filled: true,
-      fillColor: AppTheme.creamBg,
+      fillColor: Theme.of(context).scaffoldBackgroundColor,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.cardBorder),
+        borderSide: BorderSide(color: Theme.of(context).dividerColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.cardBorder),
+        borderSide: BorderSide(color: Theme.of(context).dividerColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.sageAccent, width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     );
   }
@@ -124,18 +127,20 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Delete group',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Text(
             'Delete "${group.name}"? This will remove shared access '
             'and all group data.',
-            style: const TextStyle(color: AppTheme.inkMuted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
@@ -143,7 +148,10 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () => Navigator.of(dialogContext).pop(true),
               child: const Text('Delete'),
             ),
@@ -180,18 +188,20 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Remove roommate',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Text(
             'Remove ${member.displayName} from ${group.name} '
             'and revoke access to this group?',
-            style: const TextStyle(color: AppTheme.inkMuted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
@@ -201,7 +211,10 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () {
                 Navigator.of(dialogContext).pop(true);
               },
@@ -243,13 +256,13 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'New Home Group',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
@@ -275,18 +288,21 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
                 ),
               ),
               const SizedBox(height: 12),
-              const Row(
+              Row(
                 children: [
                   Icon(
                     Icons.verified_user_outlined,
                     size: 16,
-                    color: AppTheme.sageAccent,
+                    color: Theme.of(context).colorScheme.primary,
                   ),
                   SizedBox(width: 6),
                   Expanded(
                     child: Text(
                       'You will enter this group automatically as its creator.',
-                      style: TextStyle(fontSize: 12, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ),
                 ],
@@ -302,7 +318,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.sageAccent,
+                backgroundColor: Theme.of(context).colorScheme.primary,
               ),
               onPressed: addGroup,
               child: const Text('Create & Enter'),
@@ -320,13 +336,13 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Join Home Group',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: TextField(
             controller: _joinGroupIdController,
@@ -347,7 +363,7 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.sageAccent,
+                backgroundColor: Theme.of(context).colorScheme.primary,
               ),
               onPressed: joinExistingGroup,
               child: const Text('Join'),

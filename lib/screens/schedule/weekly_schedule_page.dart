@@ -3,7 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import 'widgets/weekday_pill.dart';
 import 'add_shift_page.dart';
@@ -170,7 +170,7 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
   }) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).cardColor,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -196,10 +196,10 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                       deleteMode
                           ? 'Delete shifts — $dayName'
                           : 'Edit shifts — $dayName',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
@@ -207,18 +207,22 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                       deleteMode
                           ? 'Tap the trash icon to remove a shift from this day.'
                           : 'Tap the edit icon to modify a shift.',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: AppTheme.inkMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 12),
                     if (shifts.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Text(
                           'No shifts scheduled for this day.',
-                          style: TextStyle(color: AppTheme.inkMuted),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                       )
                     else
@@ -226,9 +230,9 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                         child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: shifts.length,
-                          separatorBuilder: (_, _) => const Divider(
+                          separatorBuilder: (_, _) => Divider(
                             height: 1,
-                            color: AppTheme.cardBorder,
+                            color: Theme.of(context).dividerColor,
                           ),
                           itemBuilder: (context, index) {
                             final shift = shifts[index];
@@ -238,8 +242,10 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                                 shift.task,
                                 style: TextStyle(
                                   color: shift.isCompleted
-                                      ? AppTheme.inkMuted
-                                      : AppTheme.inkDark,
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                      : Theme.of(context).colorScheme.onSurface,
                                   decoration: shift.isCompleted
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -247,9 +253,11 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                               ),
                               subtitle: Text(
                                 '${shift.room} • ${shift.assignedTo}',
-                                style: const TextStyle(
+                                style: TextStyle(
                                   fontSize: 12,
-                                  color: AppTheme.inkMuted,
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onSurfaceVariant,
                                 ),
                               ),
                               trailing: IconButton(
@@ -261,8 +269,8 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                                       ? Icons.delete_outline
                                       : Icons.edit_outlined,
                                   color: deleteMode
-                                      ? Colors.red
-                                      : AppTheme.sageAccent,
+                                      ? Theme.of(context).colorScheme.error
+                                      : Theme.of(context).colorScheme.primary,
                                 ),
                                 onPressed: () async {
                                   if (deleteMode) {
@@ -304,15 +312,15 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: AppTheme.creamBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: Text(
             'Weekly Schedule',
             style: TextStyle(
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -321,13 +329,13 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: AppTheme.cardBg,
+              color: Theme.of(context).cardColor,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppTheme.cardBorder),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -335,7 +343,7 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                     Icon(
                       Icons.calendar_month_outlined,
                       size: 44,
-                      color: AppTheme.sageAccent,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -343,14 +351,17 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'Create or select a home group first to organize weekly cleaning shifts.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -367,15 +378,15 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
     final daysToDisplay = _showAllWeek ? _weekdays : <String>[_selectedDay];
 
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Weekly Schedule',
           style: TextStyle(
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -383,18 +394,21 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
+          Text(
             'Cleaning schedule',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Organize shifts across the week.',
-            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+            style: TextStyle(
+              fontSize: 15,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 14),
           Align(
@@ -404,18 +418,18 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
               style: ButtonStyle(
                 backgroundColor: WidgetStateProperty.resolveWith((states) {
                   if (states.contains(WidgetState.selected)) {
-                    return AppTheme.sageAccent;
+                    return Theme.of(context).colorScheme.primary;
                   }
-                  return AppTheme.cardBg;
+                  return Theme.of(context).cardColor;
                 }),
                 foregroundColor: WidgetStateProperty.resolveWith((states) {
                   if (states.contains(WidgetState.selected)) {
-                    return Colors.white;
+                    return Theme.of(context).colorScheme.onPrimary;
                   }
-                  return AppTheme.inkDark;
+                  return Theme.of(context).colorScheme.onSurface;
                 }),
-                side: const WidgetStatePropertyAll(
-                  BorderSide(color: AppTheme.cardBorder),
+                side: WidgetStatePropertyAll(
+                  BorderSide(color: Theme.of(context).dividerColor),
                 ),
                 shape: WidgetStatePropertyAll(
                   RoundedRectangleBorder(
@@ -452,12 +466,12 @@ class _WeeklySchedulePageState extends ConsumerState<WeeklySchedulePage>
 
           // STRIP SETTIMANALE (MON - SUN)
           Card(
-            color: AppTheme.cardBg,
+            color: Theme.of(context).cardColor,
             elevation: 0,
             margin: EdgeInsets.zero,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(20),
-              side: const BorderSide(color: AppTheme.cardBorder),
+              side: BorderSide(color: Theme.of(context).dividerColor),
             ),
             child: Padding(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),

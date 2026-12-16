@@ -16,6 +16,8 @@ class MyApp extends StatelessWidget {
       scrollBehavior: const AppScrollBehavior(),
       title: 'HouseDuties',
       theme: AppTheme.light,
+      darkTheme: AppTheme.dark,
+      themeMode: ThemeMode.system,
       home: home,
     );
   }

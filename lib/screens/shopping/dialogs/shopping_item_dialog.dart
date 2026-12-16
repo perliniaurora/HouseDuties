@@ -58,11 +58,11 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).cardColor,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
       title: Text(
         widget.dialogTitle,
-        style: const TextStyle(color: AppTheme.inkDark),
+        style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
       ),
       content: Column(
         mainAxisSize: MainAxisSize.min,
@@ -96,7 +96,9 @@ class _ShoppingItemDialogState extends State<_ShoppingItemDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          style: FilledButton.styleFrom(backgroundColor: AppTheme.sageAccent),
+          style: FilledButton.styleFrom(
+            backgroundColor: Theme.of(context).colorScheme.primary,
+          ),
           onPressed: _submit,
           child: Text(widget.confirmLabel),
         ),

@@ -12,7 +12,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
   bool get _busy => _updatingReminder || _savingProfile || _loggingOut;
 
   static const Map<String, Color> _avatarColors = {
-    'sage': AppTheme.sageAccent,
+    'sage': AppColors.primary,
     'terracotta': Color(0xFFC27A63),
     'ochre': Color(0xFFC99B4E),
     'slate': Color(0xFF6B859E),
@@ -46,7 +46,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       }
     }
     return (
-      color: AppTheme.sageAccent,
+      color: AppColors.primary,
       icon: null,
       colorKey: 'sage',
       iconKey: 'initials',
@@ -98,13 +98,15 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
             }
 
             return AlertDialog(
-              backgroundColor: AppTheme.cardBg,
+              backgroundColor: Theme.of(context).cardColor,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text(
+              title: Text(
                 'Choose avatar',
-                style: TextStyle(color: AppTheme.inkDark),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               content: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -124,14 +126,14 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                           ),
                   ),
                   const SizedBox(height: 18),
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Color',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.inkMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -154,7 +156,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                             shape: BoxShape.circle,
                             border: Border.all(
                               color: isSelected
-                                  ? AppTheme.inkDark
+                                  ? Theme.of(context).colorScheme.onSurface
                                   : Colors.transparent,
                               width: 2.5,
                             ),
@@ -171,14 +173,14 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                     }).toList(),
                   ),
                   const SizedBox(height: 18),
-                  const Align(
+                  Align(
                     alignment: Alignment.centerLeft,
                     child: Text(
                       'Style',
                       style: TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
-                        color: AppTheme.inkMuted,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
@@ -196,10 +198,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                               ),
                         child: Text(
                           initials.isEmpty ? 'AB' : initials,
-                          style: const TextStyle(
+                          style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                       ),
@@ -214,7 +216,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                           child: Icon(
                             entry.value,
                             size: 20,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         );
                       }),
@@ -231,7 +233,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.sageAccent,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                   ),
                   onPressed: saving ? null : saveAvatar,
                   child: Text(saving ? 'Saving...' : 'Save'),
@@ -489,13 +491,15 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
             }
 
             return AlertDialog(
-              backgroundColor: AppTheme.cardBg,
+              backgroundColor: Theme.of(context).cardColor,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
               ),
-              title: const Text(
+              title: Text(
                 'Change password',
-                style: TextStyle(color: AppTheme.inkDark),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurface,
+                ),
               ),
               content: Form(
                 key: dialogFormKey,
@@ -554,7 +558,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                       const SizedBox(height: 10),
                       Text(
                         errorText!,
-                        style: const TextStyle(fontSize: 12, color: Colors.red),
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.error,
+                        ),
                       ),
                     ],
                   ],
@@ -569,7 +576,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 ),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.sageAccent,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
                   ),
                   onPressed: submitting ? null : submit,
                   child: Text(submitting ? 'Updating...' : 'Update'),
@@ -599,22 +606,24 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Delete account',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              Text(
                 'This permanently deletes your account and signs you out. '
                 'This action cannot be undone.',
-                style: TextStyle(color: AppTheme.inkMuted),
+                style: TextStyle(
+                  color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
               ),
               if (user.email != null && user.email!.isNotEmpty) ...[
                 const SizedBox(height: 14),
@@ -635,7 +644,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () {
                 confirmDelete = true;
                 Navigator.of(dialogContext).pop(true);
@@ -702,17 +714,19 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       context: context,
       builder: (context) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Log out',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
-          content: const Text(
+          content: Text(
             'Are you sure you want to log out of HouseDuties?',
-            style: TextStyle(color: AppTheme.inkMuted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
@@ -722,7 +736,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () {
                 Navigator.pop(context, true);
               },
@@ -789,24 +806,35 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     return InputDecoration(
       labelText: labelText,
       helperText: helperText,
-      helperStyle: const TextStyle(color: AppTheme.inkMuted),
-      prefixIcon: Icon(prefixIcon, color: AppTheme.sageAccent),
+      helperStyle: TextStyle(
+        color: Theme.of(context).colorScheme.onSurfaceVariant,
+      ),
+      prefixIcon: Icon(
+        prefixIcon,
+        color: Theme.of(context).colorScheme.primary,
+      ),
       suffixIcon: suffixIcon == null
           ? null
-          : Icon(suffixIcon, color: AppTheme.inkMuted),
+          : Icon(
+              suffixIcon,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
       filled: true,
-      fillColor: AppTheme.creamBg,
+      fillColor: Theme.of(context).scaffoldBackgroundColor,
       border: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.cardBorder),
+        borderSide: BorderSide(color: Theme.of(context).dividerColor),
       ),
       enabledBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.cardBorder),
+        borderSide: BorderSide(color: Theme.of(context).dividerColor),
       ),
       focusedBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(14),
-        borderSide: const BorderSide(color: AppTheme.sageAccent, width: 1.5),
+        borderSide: BorderSide(
+          color: Theme.of(context).colorScheme.primary,
+          width: 1.5,
+        ),
       ),
     );
   }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import 'dialogs/rename_room_dialog.dart';
 import 'add_room_page.dart';
@@ -53,13 +53,13 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             'Add task to $roomName',
-            style: const TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: TextField(
             autofocus: true,
@@ -83,7 +83,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.sageAccent,
+                backgroundColor: Theme.of(context).colorScheme.primary,
               ),
               onPressed: () {
                 Navigator.pop(dialogContext, taskName.trim());
@@ -113,7 +113,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
   Future<void> _manageTasksModal(HomeGroup activeGroup, String roomName) async {
     await showModalBottomSheet<void>(
       context: context,
-      backgroundColor: AppTheme.cardBg,
+      backgroundColor: Theme.of(context).cardColor,
       showDragHandle: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
@@ -137,24 +137,31 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                   children: [
                     Text(
                       'Delete tasks — $roomName',
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    Text(
                       'Tap the trash icon to remove a task from this room.',
-                      style: TextStyle(fontSize: 13, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 13,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                     const SizedBox(height: 12),
                     if (tasks.isEmpty)
-                      const Padding(
+                      Padding(
                         padding: EdgeInsets.symmetric(vertical: 20),
                         child: Text(
                           'No tasks in this room yet.',
-                          style: TextStyle(color: AppTheme.inkMuted),
+                          style: TextStyle(
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
                         ),
                       )
                     else
@@ -162,9 +169,9 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                         child: ListView.separated(
                           shrinkWrap: true,
                           itemCount: tasks.length,
-                          separatorBuilder: (_, _) => const Divider(
+                          separatorBuilder: (_, _) => Divider(
                             height: 1,
-                            color: AppTheme.cardBorder,
+                            color: Theme.of(context).dividerColor,
                           ),
                           itemBuilder: (context, index) {
                             final task = tasks[index];
@@ -174,8 +181,10 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                                 task.name,
                                 style: TextStyle(
                                   color: task.isCompleted
-                                      ? AppTheme.inkMuted
-                                      : AppTheme.inkDark,
+                                      ? Theme.of(context)
+                                            .colorScheme
+                                            .onSurfaceVariant
+                                      : Theme.of(context).colorScheme.onSurface,
                                   decoration: task.isCompleted
                                       ? TextDecoration.lineThrough
                                       : null,
@@ -183,9 +192,9 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                               ),
                               trailing: IconButton(
                                 tooltip: 'Delete task',
-                                icon: const Icon(
+                                icon: Icon(
                                   Icons.delete_outline,
-                                  color: Colors.red,
+                                  color: Theme.of(context).colorScheme.error,
                                 ),
                                 onPressed: () {
                                   sheetRef
@@ -248,17 +257,19 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: AppTheme.cardBg,
+          backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: const Text(
+          title: Text(
             'Delete room',
-            style: TextStyle(color: AppTheme.inkDark),
+            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
           content: Text(
             'Remove "$roomName" and all its tasks?',
-            style: const TextStyle(color: AppTheme.inkMuted),
+            style: TextStyle(
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           actions: [
             TextButton(
@@ -266,7 +277,10 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
               child: const Text('Cancel'),
             ),
             FilledButton(
-              style: FilledButton.styleFrom(backgroundColor: Colors.red),
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+                foregroundColor: Theme.of(context).colorScheme.onError,
+              ),
               onPressed: () => Navigator.pop(dialogContext, true),
               child: const Text('Delete'),
             ),
@@ -290,15 +304,15 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
 
     if (activeGroup == null) {
       return Scaffold(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         appBar: AppBar(
-          backgroundColor: AppTheme.creamBg,
+          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text(
+          title: Text(
             'Cleaning Tasks',
             style: TextStyle(
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
               fontWeight: FontWeight.w600,
             ),
           ),
@@ -307,13 +321,13 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
           child: Padding(
             padding: const EdgeInsets.all(24),
             child: Card(
-              color: AppTheme.cardBg,
+              color: Theme.of(context).cardColor,
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(20),
-                side: const BorderSide(color: AppTheme.cardBorder),
+                side: BorderSide(color: Theme.of(context).dividerColor),
               ),
-              child: const Padding(
+              child: Padding(
                 padding: EdgeInsets.all(24),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
@@ -321,7 +335,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                     Icon(
                       Icons.cleaning_services_outlined,
                       size: 44,
-                      color: AppTheme.sageAccent,
+                      color: Theme.of(context).colorScheme.primary,
                     ),
                     SizedBox(height: 12),
                     Text(
@@ -329,14 +343,17 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.bold,
-                        color: AppTheme.inkDark,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
                     SizedBox(height: 6),
                     Text(
                       'Create or select a home group first to organize cleaning tasks by room.',
                       textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+                      style: TextStyle(
+                        fontSize: 15,
+                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      ),
                     ),
                   ],
                 ),
@@ -365,15 +382,15 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
     };
 
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Cleaning Tasks',
           style: TextStyle(
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -381,26 +398,29 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
         children: [
-          const Text(
+          Text(
             'Tasks by room',
             style: TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.bold,
-              color: AppTheme.inkDark,
+              color: Theme.of(context).colorScheme.onSurface,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'Check off tasks when they are completed.',
-            style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+            style: TextStyle(
+              fontSize: 15,
+              color: Theme.of(context).colorScheme.onSurfaceVariant,
+            ),
           ),
           const SizedBox(height: 16),
           Align(
             alignment: Alignment.centerLeft,
             child: FilledButton.icon(
               style: FilledButton.styleFrom(
-                backgroundColor: AppTheme.sageAccent,
-                foregroundColor: Colors.white,
+                backgroundColor: Theme.of(context).colorScheme.primary,
+                foregroundColor: Theme.of(context).colorScheme.onPrimary,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 12,

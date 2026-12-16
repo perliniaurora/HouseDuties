@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
+import '../../../constants/design_tokens.dart';
 import '../../../models/cleaning_shift.dart';
 
 class WeekdayPill extends StatelessWidget {
@@ -21,6 +21,9 @@ class WeekdayPill extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     final shortLabel = dayName.substring(0, 3);
     final hasShifts = shifts.isNotEmpty;
     final allDone = hasShifts && shifts.every((shift) => shift.isCompleted);
@@ -29,11 +32,11 @@ class WeekdayPill extends StatelessWidget {
     if (!hasShifts) {
       dotColor = Colors.transparent;
     } else if (isSelected) {
-      dotColor = Colors.white;
+      dotColor = Theme.of(context).colorScheme.onPrimary;
     } else if (allDone) {
-      dotColor = const Color(0xFF3E7A4D);
+      dotColor = successColor;
     } else {
-      dotColor = AppTheme.sageAccent;
+      dotColor = Theme.of(context).colorScheme.primary;
     }
 
     return Padding(
@@ -45,9 +48,9 @@ class WeekdayPill extends StatelessWidget {
           padding: const EdgeInsets.symmetric(vertical: 10),
           decoration: BoxDecoration(
             color: isSelected
-                ? AppTheme.sageAccent
+                ? Theme.of(context).colorScheme.primary
                 : isToday
-                ? const Color(0xFFEDE8DF)
+                ? Theme.of(context).colorScheme.surfaceContainerHighest
                 : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
           ),
@@ -61,7 +64,9 @@ class WeekdayPill extends StatelessWidget {
                   fontWeight: isSelected || isToday
                       ? FontWeight.w700
                       : FontWeight.w500,
-                  color: isSelected ? Colors.white : AppTheme.inkDark,
+                  color: isSelected
+                      ? Theme.of(context).colorScheme.onPrimary
+                      : Theme.of(context).colorScheme.onSurface,
                 ),
               ),
               const SizedBox(height: 6),

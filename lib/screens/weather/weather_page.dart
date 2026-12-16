@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-import '../../app/app_theme.dart';
+import '../../constants/design_tokens.dart';
 import '../../services/weather_api.dart';
 import 'widgets/weather_detail_item.dart';
 import '../../utils/weather_utils.dart';
@@ -54,16 +54,19 @@ class _WeatherPageState extends State<WeatherPage> {
 
   @override
   Widget build(BuildContext context) {
+    final successColor = Theme.of(context).brightness == Brightness.dark
+        ? AppColors.darkSuccess
+        : const Color(0xFF047857);
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Weather',
           style: TextStyle(
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -73,13 +76,13 @@ class _WeatherPageState extends State<WeatherPage> {
               child: Padding(
                 padding: const EdgeInsets.all(24),
                 child: Card(
-                  color: AppTheme.cardBg,
+                  color: Theme.of(context).cardColor,
                   elevation: 0,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(20),
-                    side: const BorderSide(color: AppTheme.cardBorder),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
                   ),
-                  child: const Padding(
+                  child: Padding(
                     padding: EdgeInsets.all(24),
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
@@ -87,7 +90,7 @@ class _WeatherPageState extends State<WeatherPage> {
                         Icon(
                           Icons.cloud_outlined,
                           size: 44,
-                          color: AppTheme.sageAccent,
+                          color: Theme.of(context).colorScheme.primary,
                         ),
                         SizedBox(height: 12),
                         Text(
@@ -95,7 +98,7 @@ class _WeatherPageState extends State<WeatherPage> {
                           style: TextStyle(
                             fontSize: 19,
                             fontWeight: FontWeight.bold,
-                            color: AppTheme.inkDark,
+                            color: Theme.of(context).colorScheme.onSurface,
                           ),
                         ),
                         SizedBox(height: 6),
@@ -104,7 +107,9 @@ class _WeatherPageState extends State<WeatherPage> {
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             fontSize: 15,
-                            color: AppTheme.inkMuted,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
                       ],
@@ -114,8 +119,8 @@ class _WeatherPageState extends State<WeatherPage> {
               ),
             )
           : RefreshIndicator(
-              color: AppTheme.sageAccent,
-              backgroundColor: AppTheme.cardBg,
+              color: Theme.of(context).colorScheme.primary,
+              backgroundColor: Theme.of(context).cardColor,
               onRefresh: _refreshWeather,
               child: ListView(
                 physics: const AlwaysScrollableScrollPhysics(),
@@ -123,18 +128,21 @@ class _WeatherPageState extends State<WeatherPage> {
                 children: [
                   Text(
                     'Weather for ${widget.location}',
-                    style: const TextStyle(
+                    style: TextStyle(
                       fontSize: 28,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.inkDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
 
                   const SizedBox(height: 6),
 
-                  const Text(
+                  Text(
                     'Plan outdoor and indoor chores based on the forecast.',
-                    style: TextStyle(fontSize: 15, color: AppTheme.inkMuted),
+                    style: TextStyle(
+                      fontSize: 15,
+                      color: Theme.of(context).colorScheme.onSurfaceVariant,
+                    ),
                   ),
 
                   const SizedBox(height: 18),
@@ -145,20 +153,24 @@ class _WeatherPageState extends State<WeatherPage> {
                     builder: (context, snapshot) {
                       if (snapshot.hasError) {
                         return Card(
-                          color: AppTheme.cardBg,
+                          color: Theme.of(context).cardColor,
                           elevation: 0,
                           margin: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: AppTheme.cardBorder),
+                            side: BorderSide(
+                              color: Theme.of(context).dividerColor,
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: Text(
                               snapshot.error.toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.inkMuted,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -166,11 +178,11 @@ class _WeatherPageState extends State<WeatherPage> {
                       }
 
                       if (!snapshot.hasData) {
-                        return const Padding(
+                        return Padding(
                           padding: EdgeInsets.all(32),
                           child: Center(
                             child: CircularProgressIndicator(
-                              color: AppTheme.sageAccent,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                         );
@@ -180,12 +192,14 @@ class _WeatherPageState extends State<WeatherPage> {
                       final tip = cleaningTip(weather);
 
                       return Card(
-                        color: AppTheme.cardBg,
+                        color: Theme.of(context).cardColor,
                         elevation: 0,
                         margin: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(color: AppTheme.cardBorder),
+                          side: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
                         ),
                         child: Padding(
                           padding: const EdgeInsets.all(20),
@@ -198,13 +212,18 @@ class _WeatherPageState extends State<WeatherPage> {
                                   Container(
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFEDE8DF),
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary
+                                          .withValues(alpha: 0.12),
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Icon(
                                       iconForCondition(weather.description),
                                       size: 34,
-                                      color: AppTheme.sageAccent,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                   ),
                                   const SizedBox(width: 14),
@@ -215,18 +234,22 @@ class _WeatherPageState extends State<WeatherPage> {
                                       children: [
                                         Text(
                                           weather.name,
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 20,
                                             fontWeight: FontWeight.bold,
-                                            color: AppTheme.inkDark,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurface,
                                           ),
                                         ),
                                         const SizedBox(height: 2),
                                         Text(
                                           capitalize(weather.description),
-                                          style: const TextStyle(
+                                          style: TextStyle(
                                             fontSize: 14,
-                                            color: AppTheme.inkMuted,
+                                            color: Theme.of(context)
+                                                .colorScheme
+                                                .onSurfaceVariant,
                                           ),
                                         ),
                                       ],
@@ -234,19 +257,21 @@ class _WeatherPageState extends State<WeatherPage> {
                                   ),
                                   Text(
                                     '${weather.temp}°',
-                                    style: const TextStyle(
+                                    style: TextStyle(
                                       fontSize: 42,
                                       fontWeight: FontWeight.bold,
-                                      color: AppTheme.inkDark,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .onSurface,
                                     ),
                                   ),
                                 ],
                               ),
 
                               const SizedBox(height: 16),
-                              const Divider(
+                              Divider(
                                 height: 1,
-                                color: AppTheme.cardBorder,
+                                color: Theme.of(context).dividerColor,
                               ),
                               const SizedBox(height: 14),
 
@@ -275,8 +300,7 @@ class _WeatherPageState extends State<WeatherPage> {
                               Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: const Color(0xFFDDF0E2)
-                                      .withValues(alpha: 0.65),
+                                  color: successColor.withValues(alpha: 0.14),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -285,7 +309,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                     Icon(
                                       tip.icon,
                                       size: 20,
-                                      color: const Color(0xFF3E7A4D),
+                                      color: successColor,
                                     ),
                                     const SizedBox(width: 10),
                                     Expanded(
@@ -295,18 +319,20 @@ class _WeatherPageState extends State<WeatherPage> {
                                         children: [
                                           Text(
                                             tip.title,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 13,
                                               fontWeight: FontWeight.w700,
-                                              color: Color(0xFF3E7A4D),
+                                              color: successColor,
                                             ),
                                           ),
                                           const SizedBox(height: 2),
                                           Text(
                                             tip.subtitle,
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: AppTheme.inkDark,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                             ),
                                           ),
                                         ],
@@ -324,12 +350,12 @@ class _WeatherPageState extends State<WeatherPage> {
 
                   const SizedBox(height: 22),
 
-                  const Text(
+                  Text(
                     '5-Day Forecast',
                     style: TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
-                      color: AppTheme.inkDark,
+                      color: Theme.of(context).colorScheme.onSurface,
                     ),
                   ),
 
@@ -341,20 +367,24 @@ class _WeatherPageState extends State<WeatherPage> {
                     builder: (context, snapshot) {
                       if (snapshot.hasError) {
                         return Card(
-                          color: AppTheme.cardBg,
+                          color: Theme.of(context).cardColor,
                           elevation: 0,
                           margin: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: AppTheme.cardBorder),
+                            side: BorderSide(
+                              color: Theme.of(context).dividerColor,
+                            ),
                           ),
                           child: Padding(
                             padding: const EdgeInsets.all(18),
                             child: Text(
                               snapshot.error.toString(),
-                              style: const TextStyle(
+                              style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.inkMuted,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -362,11 +392,11 @@ class _WeatherPageState extends State<WeatherPage> {
                       }
 
                       if (!snapshot.hasData) {
-                        return const Padding(
+                        return Padding(
                           padding: EdgeInsets.all(32),
                           child: Center(
                             child: CircularProgressIndicator(
-                              color: AppTheme.sageAccent,
+                              color: Theme.of(context).colorScheme.primary,
                             ),
                           ),
                         );
@@ -376,20 +406,24 @@ class _WeatherPageState extends State<WeatherPage> {
 
                       if (forecast.isEmpty) {
                         return Card(
-                          color: AppTheme.cardBg,
+                          color: Theme.of(context).cardColor,
                           elevation: 0,
                           margin: EdgeInsets.zero,
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(20),
-                            side: const BorderSide(color: AppTheme.cardBorder),
+                            side: BorderSide(
+                              color: Theme.of(context).dividerColor,
+                            ),
                           ),
-                          child: const Padding(
+                          child: Padding(
                             padding: EdgeInsets.all(18),
                             child: Text(
                               'No forecast available.',
                               style: TextStyle(
                                 fontSize: 14,
-                                color: AppTheme.inkMuted,
+                                color: Theme.of(context)
+                                    .colorScheme
+                                    .onSurfaceVariant,
                               ),
                             ),
                           ),
@@ -408,12 +442,14 @@ class _WeatherPageState extends State<WeatherPage> {
                       final now = DateTime.now();
 
                       return Card(
-                        color: AppTheme.cardBg,
+                        color: Theme.of(context).cardColor,
                         elevation: 0,
                         margin: EdgeInsets.zero,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(20),
-                          side: const BorderSide(color: AppTheme.cardBorder),
+                          side: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
                         ),
                         child: Column(
                           children: [
@@ -423,11 +459,11 @@ class _WeatherPageState extends State<WeatherPage> {
                               index++
                             ) ...[
                               if (index > 0)
-                                const Divider(
+                                Divider(
                                   height: 1,
                                   indent: 16,
                                   endIndent: 16,
-                                  color: AppTheme.cardBorder,
+                                  color: Theme.of(context).dividerColor,
                                 ),
                               Padding(
                                 padding: const EdgeInsets.symmetric(
@@ -441,7 +477,9 @@ class _WeatherPageState extends State<WeatherPage> {
                                         forecast[index].condition,
                                       ),
                                       size: 22,
-                                      color: AppTheme.sageAccent,
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .primary,
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
@@ -456,19 +494,23 @@ class _WeatherPageState extends State<WeatherPage> {
                                                 )
                                                 ? 'Today (${forecast[index].date.day}/${forecast[index].date.month})'
                                                 : '${weekdays[forecast[index].date.weekday - 1]} ${forecast[index].date.day}/${forecast[index].date.month}',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 15,
                                               fontWeight: FontWeight.w600,
-                                              color: AppTheme.inkDark,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                             ),
                                           ),
                                           Text(
                                             capitalize(
                                               forecast[index].condition,
                                             ),
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontSize: 12,
-                                              color: AppTheme.inkMuted,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                             ),
                                           ),
                                         ],
@@ -481,17 +523,21 @@ class _WeatherPageState extends State<WeatherPage> {
                                         children: [
                                           TextSpan(
                                             text: '${forecast[index].maxTemp}°',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w700,
-                                              color: AppTheme.inkDark,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurface,
                                             ),
                                           ),
                                           TextSpan(
                                             text:
                                                 ' / ${forecast[index].minTemp}°',
-                                            style: const TextStyle(
+                                            style: TextStyle(
                                               fontWeight: FontWeight.w500,
-                                              color: AppTheme.inkMuted,
+                                              color: Theme.of(context)
+                                                  .colorScheme
+                                                  .onSurfaceVariant,
                                             ),
                                           ),
                                         ],

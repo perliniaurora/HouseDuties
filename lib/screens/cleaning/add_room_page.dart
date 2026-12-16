@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../app/app_theme.dart';
-
 class AddRoomPage extends StatefulWidget {
   const AddRoomPage({super.key});
 
@@ -31,15 +29,15 @@ class _AddRoomPageState extends State<AddRoomPage> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppTheme.creamBg,
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
-        backgroundColor: AppTheme.creamBg,
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text(
+        title: Text(
           'Add Room',
           style: TextStyle(
-            color: AppTheme.inkDark,
+            color: Theme.of(context).colorScheme.onSurface,
             fontWeight: FontWeight.w600,
           ),
         ),
@@ -47,11 +45,11 @@ class _AddRoomPageState extends State<AddRoomPage> {
       body: Padding(
         padding: const EdgeInsets.all(20),
         child: Card(
-          color: AppTheme.cardBg,
+          color: Theme.of(context).cardColor,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
-            side: const BorderSide(color: AppTheme.cardBorder),
+            side: BorderSide(color: Theme.of(context).dividerColor),
           ),
           child: Padding(
             padding: const EdgeInsets.all(20),
@@ -59,12 +57,12 @@ class _AddRoomPageState extends State<AddRoomPage> {
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.stretch,
               children: [
-                const Text(
+                Text(
                   'Enter the name of the new room.',
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w600,
-                    color: AppTheme.inkDark,
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
                 ),
                 const SizedBox(height: 16),
@@ -76,14 +74,18 @@ class _AddRoomPageState extends State<AddRoomPage> {
                     labelText: 'Room name',
                     hintText: 'e.g. Bedroom',
                     filled: true,
-                    fillColor: AppTheme.creamBg,
+                    fillColor: Theme.of(context).scaffoldBackgroundColor,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppTheme.cardBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).dividerColor,
+                      ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: AppTheme.cardBorder),
+                      borderSide: BorderSide(
+                        color: Theme.of(context).dividerColor,
+                      ),
                     ),
                   ),
                   onSubmitted: (_) {
@@ -93,8 +95,8 @@ class _AddRoomPageState extends State<AddRoomPage> {
                 const SizedBox(height: 20),
                 FilledButton(
                   style: FilledButton.styleFrom(
-                    backgroundColor: AppTheme.sageAccent,
-                    foregroundColor: Colors.white,
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    foregroundColor: Theme.of(context).colorScheme.onPrimary,
                     padding: const EdgeInsets.symmetric(vertical: 14),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(14),

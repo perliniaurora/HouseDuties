@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-import '../../../app/app_theme.dart';
-
 class SectionCard extends StatelessWidget {
   final IconData icon;
   final Color iconColor;
@@ -24,12 +22,14 @@ class SectionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Card(
-      color: AppTheme.cardBg,
+      color: theme.cardColor,
       elevation: 0,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(20),
-        side: const BorderSide(color: AppTheme.cardBorder),
+        side: BorderSide(color: theme.dividerColor),
       ),
       child: InkWell(
         borderRadius: BorderRadius.circular(20),
@@ -54,7 +54,7 @@ class SectionCard extends StatelessWidget {
                     ),
                     child: Text(
                       badgeText,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 12,
                         fontWeight: FontWeight.w600,
                       ),
@@ -65,16 +65,16 @@ class SectionCard extends StatelessWidget {
               const Spacer(),
               Text(
                 title,
-                style: const TextStyle(
+                style: TextStyle(
                   fontSize: 18,
                   fontWeight: FontWeight.bold,
-                  color: AppTheme.inkDark,
+                  color: colors.onSurface,
                 ),
               ),
               const SizedBox(height: 4),
               Text(
                 subtitle,
-                style: const TextStyle(fontSize: 13, color: AppTheme.inkMuted),
+                style: TextStyle(fontSize: 13, color: colors.onSurfaceVariant),
               ),
             ],
           ),
