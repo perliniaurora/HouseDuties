@@ -14,6 +14,7 @@ export 'providers/session_providers.dart';
 export 'providers/home_groups_provider.dart';
 export 'providers/cleaning_tasks_provider.dart';
 export 'providers/shopping_list_provider.dart';
+export 'providers/shopping_repayments_provider.dart';
 export 'providers/calendar_schedule_provider.dart';
 export 'providers/group_members_provider.dart';
 export 'providers/account_profile_provider.dart';

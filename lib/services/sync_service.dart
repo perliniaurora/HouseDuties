@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/group_data.dart';
@@ -5,6 +7,9 @@ import '../models/group_member.dart';
 import '../models/home_group.dart';
 import '../models/cleaning_task.dart';
 import '../models/shopping_item.dart';
+import '../models/shopping_purchase.dart';
+import '../models/shopping_repayment.dart';
+import '../utils/shopping_balance_calculator.dart';
 import '../models/cleaning_shift.dart';
 import '../models/calendar_schedule.dart';
 import '../utils/schedule_dates.dart';
@@ -412,11 +417,182 @@ class GroupSyncService {
 
   Future<void> updateShoppingList(
     String groupId,
-    List<ShoppingItem> items,
-  ) async {
-    await _groupDoc(groupId).update({
-      'shoppingList': items.map((item) => item.toJson()).toList(),
-      'updatedAt': FieldValue.serverTimestamp(),
+    List<ShoppingItem> items, {
+    required List<ShoppingItem> expectedItems,
+    ShoppingPurchase? newPurchase,
+  }) async {
+    final doc = _groupDoc(groupId);
+
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw StateError('Group not found.');
+      }
+
+      final rawItems = data['shoppingList'];
+
+      if (rawItems is! List || rawItems.any((item) => item is! Map)) {
+        throw StateError('Shopping list unavailable.');
+      }
+
+      final current = [
+        for (final item in rawItems)
+          ShoppingItem.fromJson(Map<String, dynamic>.from(item as Map)),
+      ];
+
+      if (current.length != expectedItems.length) {
+        throw StateError('Shopping list changed. Please try again.');
+      }
+
+      for (var index = 0; index < current.length; index++) {
+        if (jsonEncode(current[index].toJson()) !=
+            jsonEncode(expectedItems[index].toJson())) {
+          throw StateError('Shopping list changed. Please try again.');
+        }
+      }
+
+      if (newPurchase != null) {
+        final rawNames = data['memberNames'];
+        final rawUids = data['memberUids'];
+
+        final memberIds = <String>{
+          if (rawNames is Map) ...rawNames.keys.whereType<String>(),
+          if (rawUids is List) ...rawUids.whereType<String>(),
+        };
+
+        final purchaseIndex = items.indexWhere(
+          (item) => identical(item.purchase, newPurchase),
+        );
+
+        if (purchaseIndex < 0 || purchaseIndex >= current.length) {
+          throw StateError('Product not found.');
+        }
+
+        final previousPurchase = current[purchaseIndex].purchase;
+
+        if (previousPurchase != null &&
+            current[purchaseIndex].id == items[purchaseIndex].id) {
+          memberIds.add(previousPurchase.paidBy.uid);
+          memberIds.addAll(
+            previousPurchase.splitBetween.map((member) => member.uid),
+          );
+        }
+
+        if (!memberIds.contains(newPurchase.paidBy.uid) ||
+            newPurchase.splitBetween.any(
+              (member) => !memberIds.contains(member.uid),
+            )) {
+          throw StateError('Group members changed. Please try again.');
+        }
+      }
+
+      final updated = [
+        for (final item in items)
+          if (item.id.isEmpty) item.copyWith(id: _groupsCol.doc().id) else item,
+      ];
+
+      transaction.update(doc, {
+        'shoppingList': updated.map((item) => item.toJson()).toList(),
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  // --- SHOPPING REPAYMENTS ---
+
+  List<ShoppingRepayment> _decodeShoppingRepayments(Object? raw) {
+    if (raw == null) return [];
+
+    if (raw is! List || raw.any((item) => item is! Map)) {
+      throw StateError('Shopping repayments unavailable.');
+    }
+
+    return [
+      for (final item in raw)
+        ShoppingRepayment.fromJson(Map<String, dynamic>.from(item as Map)),
+    ];
+  }
+
+  Stream<List<ShoppingRepayment>> watchShoppingRepayments(String groupId) {
+    return _groupDoc(groupId).snapshots().map((snapshot) {
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw StateError('Group not found.');
+      }
+
+      return _decodeShoppingRepayments(data['shoppingRepayments']);
+    });
+  }
+
+  Future<void> registerShoppingRepayment({
+    required String groupId,
+    required GroupMember fromMember,
+    required GroupMember toMember,
+    required int amountCents,
+    required String recordedByUid,
+  }) async {
+    final doc = _groupDoc(groupId);
+
+    final repayment = ShoppingRepayment(
+      id: _groupsCol.doc().id,
+      fromMember: fromMember,
+      toMember: toMember,
+      amountCents: amountCents,
+      recordedAt: DateTime.now(),
+      recordedByUid: recordedByUid,
+    );
+
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw StateError('Group not found.');
+      }
+
+      final memberUids = data['memberUids'];
+
+      if (memberUids is! List || !memberUids.contains(recordedByUid)) {
+        throw StateError('You are no longer a group member.');
+      }
+
+      final rawItems = data['shoppingList'];
+
+      if (rawItems is! List || rawItems.any((item) => item is! Map)) {
+        throw StateError('Shopping list unavailable.');
+      }
+
+      final items = [
+        for (final item in rawItems)
+          ShoppingItem.fromJson(Map<String, dynamic>.from(item as Map)),
+      ];
+
+      final repayments = _decodeShoppingRepayments(data['shoppingRepayments']);
+
+      final balances = ShoppingBalanceCalculator.calculate(
+        items,
+        repayments: repayments,
+      );
+
+      final debt = -(balances[fromMember.uid] ?? 0);
+      final credit = balances[toMember.uid] ?? 0;
+
+      if (amountCents > debt || amountCents > credit) {
+        throw StateError(
+          'Outstanding balances changed. Check them and try again.',
+        );
+      }
+
+      transaction.update(doc, {
+        'shoppingRepayments': [
+          ...repayments.map((item) => item.toJson()),
+          repayment.toJson(),
+        ],
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
     });
   }
 
@@ -506,10 +682,18 @@ class GroupSyncService {
         }
       }
 
+      final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
+
+      if (shifts.isEmpty) {
+        updatedSchedule.remove(dateKey);
+      } else {
+        updatedSchedule[dateKey] = shifts
+            .map((shift) => shift.toJson())
+            .toList();
+      }
+
       transaction.update(doc, {
-        'calendarSchedule.$dateKey': shifts.isEmpty
-            ? FieldValue.delete()
-            : shifts.map((shift) => shift.toJson()).toList(),
+        'calendarSchedule': updatedSchedule,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });

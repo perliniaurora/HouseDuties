@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/calendar_schedule.dart';
 import '../models/cleaning_shift.dart';
 import '../models/home_group.dart';
+import '../models/home_groups_state.dart';
 import '../utils/schedule_dates.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
@@ -17,6 +18,8 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
   CalendarSchedulesState build() {
     ref.watch(
       homeGroupsProvider.select((value) {
+        if (value.syncStatus != GroupSyncStatus.ready) return null;
+
         final ids =
             value.groups
                 .map((group) => group.id)
@@ -28,7 +31,13 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
       }),
     );
 
-    final groups = ref.read(homeGroupsProvider).groups;
+    final groupsState = ref.read(homeGroupsProvider);
+
+    if (groupsState.syncStatus != GroupSyncStatus.ready) {
+      return {};
+    }
+
+    final groups = groupsState.groups;
     final sync = ref.watch(syncServiceProvider);
 
     final subscriptions = <StreamSubscription<DatedShiftsMap>>[];
@@ -48,7 +57,9 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
             onError: (Object error, StackTrace stackTrace) {
               if (disposed) return;
 
-              debugPrint('Calendar schedule sync error: $error');
+              debugPrint(
+                'Calendar schedule sync error for ${group.name}: $error',
+              );
 
               state = {...state, group.id: AsyncError(error, stackTrace)};
             },

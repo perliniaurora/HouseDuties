@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../constants/design_tokens.dart';
+import '../../models/shopping_purchase.dart';
 import '../../providers.dart';
-part 'dialogs/shopping_item_dialog.dart';
+import 'dialogs/shopping_purchase_dialog.dart';
+import 'dialogs/shopping_repayment_dialog.dart';
+import 'widgets/shopping_pending_list.dart';
+import 'widgets/shopping_history_list.dart';
+import 'widgets/shopping_balances_view.dart';
 
-enum _ShoppingItemMenuAction { edit, delete }
+part 'dialogs/shopping_item_dialog.dart';
 
 typedef _ShoppingItemFormData = ({String name, int quantity});
 
@@ -17,430 +21,361 @@ class ShoppingListPage extends ConsumerStatefulWidget {
 }
 
 class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
-  Future<void> addItem() async {
+  bool _busy = false;
+
+  bool _isActive(HomeGroup group) {
+    return mounted && ref.read(homeGroupsProvider).activeGroup?.id == group.id;
+  }
+
+  void _showMessage(String message) {
+    if (!mounted) return;
+
+    ScaffoldMessenger.of(context)
+        .showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _save(Future<void> Function() action) async {
+    if (_busy || !mounted) return;
+
+    setState(() => _busy = true);
+
+    try {
+      await action();
+    } catch (error) {
+      _showMessage(
+        error is StateError
+            ? error.message.toString()
+            : 'Unable to save. Check your connection and try again.',
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _busy = false);
+      }
+    }
+  }
+
+  Future<void> _addItem(HomeGroup group) async {
     final result = await showDialog<_ShoppingItemFormData>(
       context: context,
-      builder: (dialogContext) {
-        return const _ShoppingItemDialog(
-          dialogTitle: 'New cleaning product',
-          confirmLabel: 'Add',
-          initialName: '',
-          initialQuantity: 1,
-        );
-      },
+      builder: (context) => const _ShoppingItemDialog(
+        dialogTitle: 'New product',
+        confirmLabel: 'Add',
+        initialName: '',
+        initialQuantity: 1,
+      ),
     );
 
-    if (!mounted || result == null || result.name.isEmpty) {
-      return;
-    }
+    if (!_isActive(group) || result == null) return;
 
-    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
-
-    if (activeGroup == null) {
-      return;
-    }
-
-    await ref
-        .read(shoppingListProvider.notifier)
-        .addItem(activeGroup, result.name, quantity: result.quantity);
+    await _save(
+      () => ref
+          .read(shoppingListProvider.notifier)
+          .addItem(group, result.name, quantity: result.quantity),
+    );
   }
 
   Future<void> _editItem(
-    HomeGroup activeGroup,
-    int itemIndex,
-    ShoppingItem currentItem,
+    HomeGroup group,
+    List<ShoppingItem> items,
+    int index,
   ) async {
+    final item = items[index];
+
     final result = await showDialog<_ShoppingItemFormData>(
       context: context,
-      builder: (dialogContext) {
-        return _ShoppingItemDialog(
-          dialogTitle: 'Edit product',
-          confirmLabel: 'Save',
-          initialName: currentItem.name,
-          initialQuantity: currentItem.quantity,
-        );
-      },
+      builder: (context) => _ShoppingItemDialog(
+        dialogTitle: 'Edit product',
+        confirmLabel: 'Save',
+        initialName: item.name,
+        initialQuantity: item.quantity,
+      ),
     );
 
-    if (!mounted || result == null || result.name.isEmpty) {
-      return;
-    }
+    if (!_isActive(group) || result == null) return;
 
-    if (result.name == currentItem.name &&
-        result.quantity == currentItem.quantity) {
-      return;
-    }
-
-    await ref
-        .read(shoppingListProvider.notifier)
-        .updateItem(activeGroup, itemIndex, result.name, result.quantity);
+    await _save(
+      () => ref
+          .read(shoppingListProvider.notifier)
+          .updateItem(
+            group,
+            index,
+            result.name,
+            result.quantity,
+            expectedItems: items,
+          ),
+    );
   }
 
-  void removeItem(int itemIndex) {
-    final activeGroup = ref.read(homeGroupsProvider).activeGroup;
+  Future<void> _deleteItem(
+    HomeGroup group,
+    List<ShoppingItem> items,
+    int index,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete product?'),
+        content: Text('Remove ${items[index].name} from the shopping list?'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
 
-    if (activeGroup == null) {
+    if (!_isActive(group) || confirmed != true) return;
+
+    await _save(
+      () => ref
+          .read(shoppingListProvider.notifier)
+          .removeItem(group, index, expectedItems: items),
+    );
+  }
+
+  Future<void> _buyItem(
+    HomeGroup group,
+    List<ShoppingItem> items,
+    List<GroupMember> members,
+    int index,
+  ) async {
+    final currentUid = ref.read(currentUserIdProvider);
+    final item = items[index];
+
+    final availableMembers = <String, GroupMember>{
+      for (final member in members)
+        if (member.uid.isNotEmpty && !member.uid.startsWith('legacy_'))
+          member.uid: member,
+    };
+
+    if (!availableMembers.containsKey(currentUid)) {
+      _showMessage('Group members are not ready. Please try again.');
       return;
     }
 
-    ref.read(shoppingListProvider.notifier).removeItem(activeGroup, itemIndex);
+    final previousPurchase = item.purchase;
+
+    if (previousPurchase != null) {
+      availableMembers.putIfAbsent(
+        previousPurchase.paidBy.uid,
+        () => previousPurchase.paidBy,
+      );
+
+      for (final member in previousPurchase.splitBetween) {
+        availableMembers.putIfAbsent(member.uid, () => member);
+      }
+    }
+
+    final purchase = await showDialog<ShoppingPurchase>(
+      context: context,
+      builder: (context) => ShoppingPurchaseDialog(
+        item: item,
+        members: availableMembers.values.toList(),
+        currentUserUid: currentUid,
+      ),
+    );
+
+    if (!_isActive(group) || purchase == null) return;
+
+    await _save(() {
+      final notifier = ref.read(shoppingListProvider.notifier);
+
+      if (item.isBought) {
+        return notifier.updatePurchase(
+          group,
+          index,
+          purchase,
+          expectedItems: items,
+        );
+      }
+
+      return notifier.registerPurchase(
+        group,
+        index,
+        purchase,
+        expectedItems: items,
+      );
+    });
+  }
+
+  Future<void> _undoPurchase(
+    HomeGroup group,
+    List<ShoppingItem> items,
+    int index,
+  ) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Undo purchase?'),
+        content: const Text(
+          'The product will return to To buy and balances will be '
+          'recalculated. Recorded repayments will remain unchanged.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: const Text('Undo purchase'),
+          ),
+        ],
+      ),
+    );
+
+    if (!_isActive(group) || confirmed != true) return;
+
+    await _save(
+      () => ref
+          .read(shoppingListProvider.notifier)
+          .undoPurchase(group, index, expectedItems: items),
+    );
+  }
+
+  Future<void> _recordRepayment(
+    HomeGroup group,
+    GroupMember fromMember,
+    GroupMember toMember,
+    int maxCents,
+  ) async {
+    final amount = await showDialog<int>(
+      context: context,
+      builder: (context) => ShoppingRepaymentDialog(
+        fromMember: fromMember,
+        toMember: toMember,
+        maxCents: maxCents,
+      ),
+    );
+
+    if (!_isActive(group) || amount == null) return;
+
+    await _save(
+      () => ref
+          .read(shoppingRepaymentsProvider.notifier)
+          .registerRepayment(
+            group,
+            fromMember: fromMember,
+            toMember: toMember,
+            amountCents: amount,
+          ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
-    final successColor = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkSuccess
-        : const Color(0xFF047857);
-    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
+    final theme = Theme.of(context);
+    final group = ref.watch(homeGroupsProvider).activeGroup;
+    final shopping = ref.watch(shoppingListProvider);
 
-    final shoppingList = ref.watch(shoppingListProvider);
-
-    if (activeGroup == null) {
+    if (group == null) {
       return Scaffold(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        appBar: AppBar(
-          backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-          elevation: 0,
-          scrolledUnderElevation: 0,
-          title: Text(
-            'Shopping List',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ),
-        body: Center(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Card(
-              color: Theme.of(context).cardColor,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-                side: BorderSide(color: Theme.of(context).dividerColor),
-              ),
-              child: Padding(
-                padding: EdgeInsets.all(24),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(
-                      Icons.shopping_cart_outlined,
-                      size: 44,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    SizedBox(height: 12),
-                    Text(
-                      'No active home group',
-                      style: TextStyle(
-                        fontSize: 19,
-                        fontWeight: FontWeight.bold,
-                        color: Theme.of(context).colorScheme.onSurface,
-                      ),
-                    ),
-                    SizedBox(height: 6),
-                    Text(
-                      'Create or select a home group first to track shared cleaning supplies.',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        fontSize: 15,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ),
+        appBar: AppBar(title: const Text('Shopping List')),
+        body: const Center(child: Text('Select a home group first.')),
       );
     }
 
-    final shoppingItems = shoppingList[activeGroup] ?? initialShoppingItems();
-    final boughtCount = shoppingItems.where((item) => item.isBought).length;
-    final allBought =
-        shoppingItems.isNotEmpty && boughtCount == shoppingItems.length;
+    final items = shopping[group];
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      appBar: AppBar(
-        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        title: Text(
-          'Shopping List',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
+    if (items == null) {
+      return Scaffold(
+        appBar: AppBar(title: const Text('Shopping List')),
+        body: const Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    final members =
+        ref.watch(groupMembersProvider)[group.id] ?? const <GroupMember>[];
+
+    final currentUid = ref.watch(currentUserIdProvider);
+    final repaymentState = ref.watch(shoppingRepaymentsProvider)[group.id];
+
+    return DefaultTabController(
+      key: ValueKey(group.id),
+      length: 3,
+      child: Scaffold(
+        backgroundColor: theme.scaffoldBackgroundColor,
+        appBar: AppBar(
+          backgroundColor: theme.scaffoldBackgroundColor,
+          elevation: 0,
+          scrolledUnderElevation: 0,
+          title: const Text('Shopping List'),
+          bottom: const TabBar(
+            tabs: [
+              Tab(text: 'To buy'),
+              Tab(text: 'History'),
+              Tab(text: 'Balances'),
+            ],
           ),
         ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
-          Text(
-            'Shared cleaning supplies list',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-
-          const SizedBox(height: 6),
-
-          Text(
-            'Keep track of cleaning products needed at home.',
-            style: TextStyle(
-              fontSize: 15,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-
-          const SizedBox(height: 14),
-
-          Align(
-            alignment: Alignment.centerLeft,
-            child: FilledButton.icon(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-                foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 16,
-                  vertical: 12,
-                ),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              onPressed: addItem,
-              icon: const Icon(Icons.add, size: 20),
-              label: const Text(
-                'Add Product',
-                style: TextStyle(fontWeight: FontWeight.w600),
-              ),
-            ),
-          ),
-
-          const SizedBox(height: 18),
-
-          Card(
-            color: Theme.of(context).cardColor,
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: Text(
-                          'Supplies to buy',
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 10),
-                      Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 10,
-                          vertical: 4,
-                        ),
-                        decoration: BoxDecoration(
-                          color: allBought
-                              ? successColor.withValues(alpha: 0.14)
-                              : Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          shoppingItems.isEmpty
-                              ? 'Empty'
-                              : '$boughtCount/${shoppingItems.length}',
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.w600,
-                            color: allBought
-                                ? successColor
-                                : Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                          ),
-                        ),
-                      ),
-                    ],
+        body: Column(
+          children: [
+            if (_busy) const LinearProgressIndicator(),
+            Expanded(
+              child: TabBarView(
+                children: [
+                  ShoppingPendingList(
+                    items: items,
+                    busy: _busy,
+                    onAdd: () => _addItem(group),
+                    onBuy: (index) => _buyItem(group, items, members, index),
+                    onEdit: (index) => _editItem(group, items, index),
+                    onDelete: (index) => _deleteItem(group, items, index),
                   ),
-                ),
-
-                if (shoppingItems.isEmpty)
-                  Padding(
-                    padding: EdgeInsets.fromLTRB(18, 4, 18, 18),
-                    child: Text(
-                      'No items in the shopping list yet. Tap "Add Product" above to create one.',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                  )
-                else
-                  for (
-                    int index = 0;
-                    index < shoppingItems.length;
-                    index++
-                  ) ...[
-                    Divider(
-                      height: 1,
-                      indent: 16,
-                      endIndent: 16,
-                      color: Theme.of(context).dividerColor,
-                    ),
-                    CheckboxListTile(
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: const EdgeInsets.only(left: 10, right: 4),
-                      activeColor: Theme.of(context).colorScheme.primary,
-                      checkboxShape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(5),
-                      ),
-                      title: Row(
-                        children: [
-                          Flexible(
-                            child: Text(
-                              shoppingItems[index].name,
-                              strutStyle: const StrutStyle(
-                                fontSize: 16,
-                                height: 1.3,
-                                forceStrutHeight: true,
-                              ),
-                              style: TextStyle(
-                                fontSize: 16,
-                                height: 1.3,
-                                color: shoppingItems[index].isBought
-                                    ? Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant
-                                    : Theme.of(context).colorScheme.onSurface,
-                                decoration: shoppingItems[index].isBought
-                                    ? TextDecoration.lineThrough
-                                    : TextDecoration.none,
-                                decorationColor: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant,
-                              ),
-                            ),
-                          ),
-                          if (shoppingItems[index].quantity > 1) ...[
-                            const SizedBox(width: 8),
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 8,
-                                vertical: 2,
-                              ),
-                              decoration: BoxDecoration(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .surfaceContainerHighest,
-                                borderRadius: BorderRadius.circular(10),
-                              ),
-                              child: Text(
-                                '×${shoppingItems[index].quantity}',
-                                style: TextStyle(
-                                  fontSize: 12,
-                                  fontWeight: FontWeight.w600,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurfaceVariant,
-                                ),
-                              ),
+                  ShoppingHistoryList(
+                    items: items,
+                    busy: _busy,
+                    onEditProduct: (index) => _editItem(group, items, index),
+                    onEditPurchase: (index) =>
+                        _buyItem(group, items, members, index),
+                    onUndoPurchase: (index) =>
+                        _undoPurchase(group, items, index),
+                  ),
+                  if (repaymentState == null)
+                    const Center(child: CircularProgressIndicator())
+                  else
+                    repaymentState.when(
+                      loading: () =>
+                          const Center(child: CircularProgressIndicator()),
+                      error: (error, stackTrace) => Center(
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            const Text('Unable to load repayments.'),
+                            TextButton(
+                              onPressed: () =>
+                                  ref.invalidate(shoppingRepaymentsProvider),
+                              child: const Text('Retry'),
                             ),
                           ],
-                        ],
+                        ),
                       ),
-                      value: shoppingItems[index].isBought,
-                      onChanged: (bool? value) {
-                        ref
-                            .read(shoppingListProvider.notifier)
-                            .setItemBought(activeGroup, index, value ?? false);
-                      },
-                      secondary: PopupMenuButton<_ShoppingItemMenuAction>(
-                        icon: Icon(
-                          Icons.more_vert,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
-                        color: Theme.of(context).cardColor,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          side: BorderSide(
-                            color: Theme.of(context).dividerColor,
-                          ),
-                        ),
-                        onSelected: (action) {
-                          switch (action) {
-                            case _ShoppingItemMenuAction.edit:
-                              _editItem(
-                                activeGroup,
-                                index,
-                                shoppingItems[index],
-                              );
-                            case _ShoppingItemMenuAction.delete:
-                              removeItem(index);
-                          }
+                      data: (repayments) => ShoppingBalancesView(
+                        items: items,
+                        members: members,
+                        repayments: repayments,
+                        currentUserUid: currentUid,
+                        busy: _busy,
+                        onRecordRepayment: (fromMember, toMember, maxCents) {
+                          _recordRepayment(
+                            group,
+                            fromMember,
+                            toMember,
+                            maxCents,
+                          );
                         },
-                        itemBuilder: (context) => [
-                          PopupMenuItem(
-                            value: _ShoppingItemMenuAction.edit,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.edit_outlined,
-                                  size: 20,
-                                  color: Theme.of(context)
-                                      .colorScheme
-                                      .onSurface,
-                                ),
-                                SizedBox(width: 10),
-                                Text('Edit'),
-                              ],
-                            ),
-                          ),
-                          PopupMenuItem(
-                            value: _ShoppingItemMenuAction.delete,
-                            child: Row(
-                              children: [
-                                Icon(
-                                  Icons.delete_outline,
-                                  size: 20,
-                                  color: Theme.of(context).colorScheme.error,
-                                ),
-                                SizedBox(width: 10),
-                                Text(
-                                  'Delete',
-                                  style: TextStyle(
-                                    color: Theme.of(context).colorScheme.error,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
                       ),
                     ),
-                  ],
-              ],
+                ],
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
