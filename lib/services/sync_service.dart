@@ -1,18 +1,21 @@
+
+
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/calendar_schedule.dart';
+import '../models/cleaning_shift.dart';
+import '../models/cleaning_task.dart';
 import '../models/group_data.dart';
 import '../models/group_member.dart';
 import '../models/home_group.dart';
-import '../models/cleaning_task.dart';
 import '../models/shopping_item.dart';
 import '../models/shopping_purchase.dart';
 import '../models/shopping_repayment.dart';
-import '../utils/shopping_balance_calculator.dart';
-import '../models/cleaning_shift.dart';
-import '../models/calendar_schedule.dart';
 import '../utils/schedule_dates.dart';
+import '../utils/shopping_balance_calculator.dart';
 
 typedef FirestoreDocMap = Map<String, dynamic>;
 typedef FirestoreColRef = CollectionReference<FirestoreDocMap>;
@@ -27,8 +30,6 @@ class GroupSyncService {
   FirestoreColRef get _groupsCol => _db.collection('groups');
 
   FirestoreDocRef _groupDoc(String groupId) => _groupsCol.doc(groupId);
-
-  // --- GRUPPI E MEMBRI ---
 
   Stream<List<HomeGroup>> watchGroupsForUser(String uid) {
     final knownGroupIds = <String>{};
@@ -134,8 +135,6 @@ class GroupSyncService {
     await _groupDoc(trimmedId).delete();
   }
 
-  // Join a group without reading its private data first.
-  // Firestore Security Rules validate the membership update.
   Future<bool> joinGroupById({
     required String groupId,
     required String uid,
@@ -244,8 +243,6 @@ class GroupSyncService {
     });
   }
 
-  // --- PULIZIE (CLEANING TASKS) ---
-
   Stream<RoomTasksMap> watchCleaningTasks(String groupId) {
     return _groupDoc(groupId).snapshots().map((snap) {
       final data = snap.data();
@@ -289,7 +286,7 @@ class GroupSyncService {
 
     final doc = _groupDoc(groupId);
 
-    return doc.firestore.runTransaction<bool>((transaction) async {
+    return _db.runTransaction<bool>((transaction) async {
       final snapshot = await transaction.get(doc);
       final data = snapshot.data();
       final rawRooms = data?['cleaningTasks'];
@@ -393,8 +390,6 @@ class GroupSyncService {
       'updatedAt': FieldValue.serverTimestamp(),
     });
   }
-
-  // --- LISTA DELLA SPESA (SHOPPING LIST) ---
 
   Stream<List<ShoppingItem>> watchShoppingList(String groupId) {
     return _groupDoc(groupId).snapshots().map((snap) {
@@ -500,8 +495,6 @@ class GroupSyncService {
     });
   }
 
-  // --- SHOPPING REPAYMENTS ---
-
   List<ShoppingRepayment> _decodeShoppingRepayments(Object? raw) {
     if (raw == null) return [];
 
@@ -595,8 +588,6 @@ class GroupSyncService {
       });
     });
   }
-
-  // --- CALENDARIO CON DATE EFFETTIVE ---
 
   Future<void> ensureCalendarSchedule(String groupId) async {
     final doc = _groupDoc(groupId);
@@ -694,6 +685,207 @@ class GroupSyncService {
 
       transaction.update(doc, {
         'calendarSchedule': updatedSchedule,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  Future<int> applyGeneratedShifts(
+    String groupId,
+    Map<String, List<CleaningShift>> additions,
+  ) async {
+    if (groupId.isEmpty || additions.isEmpty) return 0;
+
+    final doc = _groupDoc(groupId);
+    var addedCount = 0;
+
+    await _db.runTransaction<void>((transaction) async {
+      final snapshot = await transaction.get(doc);
+      final data = snapshot.data();
+
+      if (data == null) {
+        throw StateError('Group not found.');
+      }
+
+      final rawSchedule = data['calendarSchedule'];
+      if (rawSchedule is! Map) {
+        throw StateError('Calendar not available.');
+      }
+
+      final rawNames = data['memberNames'];
+      final rawUids = data['memberUids'];
+      final validMemberIds = <String>{
+        if (rawNames is Map) ...rawNames.keys.map((e) => e.toString().trim()),
+        if (rawUids is List) ...rawUids.map((e) => e.toString().trim()),
+      };
+
+      final absencesByDate = _decodeAbsencesMap(data);
+
+      final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
+      final decoded = CalendarScheduleData.decode(rawSchedule);
+      addedCount = 0;
+
+      for (final entry in additions.entries) {
+        final dateKey = entry.key;
+        if (ScheduleDates.fromKey(dateKey) == null) continue;
+
+        final existingShifts = List<CleaningShift>.from(
+          decoded[dateKey] ?? const <CleaningShift>[],
+        );
+
+        final existingRooms = <String>{
+          for (final s in existingShifts) s.room.trim().toLowerCase(),
+        };
+
+        final absentToday = absencesByDate[dateKey] ?? const <String>{};
+
+        for (final shift in entry.value) {
+          final uid = shift.assignedToUid.trim();
+          if (uid.isEmpty ||
+              uid.startsWith('legacy_') ||
+              !validMemberIds.contains(uid)) {
+            continue;
+          }
+
+          if (absentToday.contains(uid)) continue;
+
+          final roomKey = shift.room.trim().toLowerCase();
+          if (existingRooms.contains(roomKey)) continue;
+
+          existingShifts.add(shift);
+          existingRooms.add(roomKey);
+          addedCount++;
+        }
+
+        if (existingShifts.isNotEmpty) {
+          updatedSchedule[dateKey] = [
+            for (final s in existingShifts) s.toJson(),
+          ];
+        }
+      }
+
+      if (addedCount == 0) return;
+
+      transaction.update(doc, {
+        'calendarSchedule': updatedSchedule,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+
+    return addedCount;
+  }
+
+  Map<String, Set<String>> _decodeAbsencesMap(Map<String, dynamic>? data) {
+    final raw = data?['absences'];
+    if (raw is! Map) {
+      return <String, Set<String>>{};
+    }
+
+    final result = <String, Set<String>>{};
+    for (final entry in raw.entries) {
+      final dateKey = entry.key.toString().trim();
+      if (ScheduleDates.fromKey(dateKey) == null) continue;
+
+      final list = entry.value;
+      if (list is! List) continue;
+
+      final uids = <String>{};
+      for (final uid in list) {
+        if (uid is String && uid.trim().isNotEmpty) {
+          uids.add(uid.trim());
+        }
+      }
+      if (uids.isNotEmpty) {
+        result[dateKey] = uids;
+      }
+    }
+    return result;
+  }
+
+  Stream<Map<String, Set<String>>> watchAbsences(String groupId) {
+    if (groupId.isEmpty) {
+      return Stream.value(<String, Set<String>>{});
+    }
+    return _groupDoc(groupId).snapshots().map(
+      (snap) => _decodeAbsencesMap(snap.data()),
+    );
+  }
+
+  Future<Map<String, Set<String>>> fetchAbsencesOnce(String groupId) async {
+    if (groupId.isEmpty) {
+      return <String, Set<String>>{};
+    }
+    final snap = await _groupDoc(groupId).get();
+    return _decodeAbsencesMap(snap.data());
+  }
+
+  Future<void> setAbsenceRange({
+    required String groupId,
+    required String uid,
+    required List<String> dateKeys,
+  }) async {
+    if (groupId.isEmpty || uid.isEmpty || dateKeys.isEmpty) return;
+
+    final doc = _groupDoc(groupId);
+    await _db.runTransaction<void>((transaction) async {
+      final snap = await transaction.get(doc);
+      final data = snap.data();
+      if (data == null) throw StateError('Group not found.');
+
+      final updated = _decodeAbsencesMap(data);
+
+      for (final key in dateKeys) {
+        if (ScheduleDates.fromKey(key) == null) continue;
+        updated.putIfAbsent(key, () => <String>{}).add(uid);
+      }
+
+      final encoded = <String, List<String>>{};
+      for (final entry in updated.entries) {
+        if (entry.value.isNotEmpty) {
+          final sorted = entry.value.toList()..sort();
+          encoded[entry.key] = sorted;
+        }
+      }
+
+      transaction.update(doc, {
+        'absences': encoded,
+        'updatedAt': FieldValue.serverTimestamp(),
+      });
+    });
+  }
+
+  Future<void> removeAbsenceDate({
+    required String groupId,
+    required String uid,
+    required String dateKey,
+  }) async {
+    if (groupId.isEmpty || uid.isEmpty) return;
+
+    final doc = _groupDoc(groupId);
+    await _db.runTransaction<void>((transaction) async {
+      final snap = await transaction.get(doc);
+      final data = snap.data();
+      if (data == null) throw StateError('Group not found.');
+
+      final updated = _decodeAbsencesMap(data);
+      final setForDay = updated[dateKey];
+      if (setForDay != null) {
+        setForDay.remove(uid);
+        if (setForDay.isEmpty) {
+          updated.remove(dateKey);
+        }
+      }
+
+      final encoded = <String, List<String>>{};
+      for (final entry in updated.entries) {
+        if (entry.value.isNotEmpty) {
+          final sorted = entry.value.toList()..sort();
+          encoded[entry.key] = sorted;
+        }
+      }
+
+      transaction.update(doc, {
+        'absences': encoded,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });

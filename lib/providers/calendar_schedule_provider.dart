@@ -11,6 +11,9 @@ import '../utils/schedule_dates.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 
+import '../models/group_member.dart';
+import '../utils/shift_generator.dart';
+
 typedef CalendarSchedulesState = Map<String, AsyncValue<DatedShiftsMap>>;
 
 class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
@@ -161,6 +164,39 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
       shifts.removeAt(shiftIndex);
     });
   }
+
+Future<int> generateAndSaveShifts(
+    HomeGroup group, {
+    required List<String> dateKeys,
+    required List<String> rooms,
+    required List<GroupMember> members,
+    required ShiftGenerationConfig config,
+  }) async {
+    if (group.id.isEmpty) {
+      throw StateError('Invalid home group.');
+    }
+
+    final existing = scheduleFor(group);
+    if (existing == null) {
+      throw StateError('Calendar not loaded.');
+    }
+
+    final additions = ShiftGenerator.generateAdditions(
+      dateKeys: dateKeys,
+      rooms: rooms,
+      members: members,
+      existingSchedule: existing,
+      config: config,
+    );
+
+    if (additions.isEmpty) return 0;
+
+    return ref
+        .read(syncServiceProvider)
+        .applyGeneratedShifts(group.id, additions);
+  }
+
+
 }
 
 final calendarScheduleProvider =

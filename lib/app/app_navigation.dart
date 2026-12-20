@@ -146,7 +146,7 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               _destination(
                 Icons.shopping_cart_outlined,
                 Icons.shopping_cart,
-                'Shopping List',
+                'To buy',
               ),
             ],
           ),

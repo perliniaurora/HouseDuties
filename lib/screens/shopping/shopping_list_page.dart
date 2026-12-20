@@ -275,7 +275,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
 
     if (group == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Shopping List')),
+        appBar: AppBar(title: const Text('To buy')),
         body: const Center(child: Text('Select a home group first.')),
       );
     }
@@ -284,7 +284,7 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
 
     if (items == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Shopping List')),
+        appBar: AppBar(title: const Text('To buy')),
         body: const Center(child: CircularProgressIndicator()),
       );
     }
@@ -304,10 +304,10 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
           backgroundColor: theme.scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text('Shopping List'),
+          title: const Text('To buy'),
           bottom: const TabBar(
             tabs: [
-              Tab(text: 'To buy'),
+              Tab(text: 'Shopping List'),
               Tab(text: 'History'),
               Tab(text: 'Balances'),
             ],
