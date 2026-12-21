@@ -234,26 +234,6 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     return true;
   }
 
-  List<String> _targetDateKeys(ShiftGenerationScope scope) {
-    final today = ScheduleDates.dateOnly(DateTime.now());
-
-    final dates = switch (scope) {
-      ShiftGenerationScope.currentWeek => ScheduleDates.weekDays(_selectedDate)
-          .where((d) => !d.isBefore(today))
-          .toList(),
-      ShiftGenerationScope.remainingMonth => [
-        for (
-          var day = today.day;
-          day <= DateTime(today.year, today.month + 1, 0).day;
-          day++
-        )
-          DateTime(today.year, today.month, day),
-      ],
-    };
-
-    return [for (final d in dates) ScheduleDates.key(d)];
-  }
-
   List<String> _rangeDateKeys(DateTime start, DateTime end) {
     final keys = <String>[];
     for (
@@ -344,7 +324,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
 
     final members = ShiftGenerator.realRoommates(_currentMembers(group));
     final rooms = _currentTasksByRoom(group).keys.toList();
-    final absences = _currentAbsences();
+    final selectedDate = _selectedDate;
 
     if (members.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -368,10 +348,11 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       context: context,
       builder: (_) => GenerateShiftsDialog(
         initialScope: _monthView
-            ? ShiftGenerationScope.remainingMonth
-            : ShiftGenerationScope.currentWeek,
+            ? ShiftGenerationScope.month
+            : ShiftGenerationScope.week,
         roommateCount: members.length,
-        roomCount: rooms.length,
+        rooms: rooms,
+        selectedDate: selectedDate,
       ),
     );
 
@@ -380,35 +361,36 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     setState(() => _generatingShifts = true);
 
     try {
-      final added = await ref
+      final result = await ref
           .read(calendarScheduleProvider.notifier)
           .generateAndSaveShifts(
             group,
-            dateKeys: _targetDateKeys(config.scope),
-            rooms: rooms,
-            members: members,
-            config: ShiftGenerationConfig(
-              scope: config.scope,
-              shiftsPerDay: config.shiftsPerDay,
-              skipDaysWithShifts: config.skipDaysWithShifts,
-              absencesByDate: absences,
-            ),
+            selectedDate: selectedDate,
+            config: config,
           );
 
       if (!mounted) return;
 
-      if (added == 0) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No new shifts needed to be added.')),
-        );
-        return;
-      }
-
-      await _refreshReminders();
+      if (result.addedCount > 0) await _refreshReminders();
 
       if (!mounted) return;
+      final missing = result.missingByRoom.entries
+          .map((entry) => '${entry.key}: ${entry.value}')
+          .join(', ');
+      final message = result.addedCount == 0
+          ? 'No new shifts added.'
+          : 'Generated ${result.addedCount} cleaning shifts.';
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Generated $added cleaning shifts.')),
+        SnackBar(
+          content: Text(
+            missing.isEmpty
+                ? (result.addedCount == 0
+                      ? 'Frequencies already met.'
+                      : message)
+                : '$message Could not schedule remaining shifts: $missing.',
+          ),
+          duration: Duration(seconds: missing.isEmpty ? 4 : 8),
+        ),
       );
     } catch (error) {
       debugPrint('Auto-generate shifts error: $error');

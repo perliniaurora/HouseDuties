@@ -15,6 +15,7 @@ import '../models/shopping_item.dart';
 import '../models/shopping_purchase.dart';
 import '../models/shopping_repayment.dart';
 import '../utils/schedule_dates.dart';
+import '../utils/shift_generator.dart';
 import '../utils/shopping_balance_calculator.dart';
 
 typedef FirestoreDocMap = Map<String, dynamic>;
@@ -690,89 +691,79 @@ class GroupSyncService {
     });
   }
 
-  Future<int> applyGeneratedShifts(
-    String groupId,
-    Map<String, List<CleaningShift>> additions,
-  ) async {
-    if (groupId.isEmpty || additions.isEmpty) return 0;
+  Future<ShiftGenerationResult> applyGeneratedShifts(
+    String groupId, {
+    required DateTime selectedDate,
+    required ShiftGenerationConfig config,
+  }) async {
+    if (groupId.isEmpty) throw ArgumentError('Invalid home group.');
 
     final doc = _groupDoc(groupId);
-    var addedCount = 0;
+    final today = ScheduleDates.dateOnly(DateTime.now());
 
-    await _db.runTransaction<void>((transaction) async {
+    // Generate inside the transaction so concurrent changes in rooms,
+    // absences, members and calendar are included on every retry.
+    return _db.runTransaction<ShiftGenerationResult>((transaction) async {
       final snapshot = await transaction.get(doc);
       final data = snapshot.data();
-
-      if (data == null) {
-        throw StateError('Group not found.');
-      }
+      if (data == null) throw StateError('Group not found.');
 
       final rawSchedule = data['calendarSchedule'];
       if (rawSchedule is! Map) {
         throw StateError('Calendar not available.');
       }
 
-      final rawNames = data['memberNames'];
-      final rawUids = data['memberUids'];
-      final validMemberIds = <String>{
-        if (rawNames is Map) ...rawNames.keys.map((e) => e.toString().trim()),
-        if (rawUids is List) ...rawUids.map((e) => e.toString().trim()),
-      };
-
-      final absencesByDate = _decodeAbsencesMap(data);
-
-      final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
-      final decoded = CalendarScheduleData.decode(rawSchedule);
-      addedCount = 0;
-
-      for (final entry in additions.entries) {
-        final dateKey = entry.key;
-        if (ScheduleDates.fromKey(dateKey) == null) continue;
-
-        final existingShifts = List<CleaningShift>.from(
-          decoded[dateKey] ?? const <CleaningShift>[],
-        );
-
-        final existingRooms = <String>{
-          for (final s in existingShifts) s.room.trim().toLowerCase(),
-        };
-
-        final absentToday = absencesByDate[dateKey] ?? const <String>{};
-
-        for (final shift in entry.value) {
-          final uid = shift.assignedToUid.trim();
-          if (uid.isEmpty ||
-              uid.startsWith('legacy_') ||
-              !validMemberIds.contains(uid)) {
-            continue;
-          }
-
-          if (absentToday.contains(uid)) continue;
-
-          final roomKey = shift.room.trim().toLowerCase();
-          if (existingRooms.contains(roomKey)) continue;
-
-          existingShifts.add(shift);
-          existingRooms.add(roomKey);
-          addedCount++;
-        }
-
-        if (existingShifts.isNotEmpty) {
-          updatedSchedule[dateKey] = [
-            for (final s in existingShifts) s.toJson(),
-          ];
-        }
+      final rawRooms = data['cleaningTasks'];
+      if (rawRooms is! Map ||
+          config.repetitionsByRoom.keys.any(
+            (room) => !rawRooms.containsKey(room),
+          )) {
+        throw StateError('Rooms changed. Please reopen auto-generate.');
       }
 
-      if (addedCount == 0) return;
+      final rawNames = data['memberNames'];
+      final rawUids = data['memberUids'];
+      final names = <String, String>{
+        if (rawNames is Map)
+          for (final entry in rawNames.entries)
+            entry.key.toString().trim(): entry.value?.toString() ?? '',
+      };
+      if (rawUids is List) {
+        for (final uid in rawUids.whereType<String>()) {
+          names.putIfAbsent(uid.trim(), () => uid);
+        }
+      }
+      final members = [
+        for (final entry in names.entries)
+          GroupMember(uid: entry.key, name: entry.value),
+      ];
+
+      final decoded = CalendarScheduleData.decode(rawSchedule);
+      final result = ShiftGenerator.generateAdditions(
+        selectedDate: selectedDate,
+        today: today,
+        members: members,
+        existingSchedule: decoded,
+        absencesByDate: _decodeAbsencesMap(data),
+        config: config,
+      );
+
+      if (result.addedCount == 0) return result;
+
+      final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
+      for (final entry in result.additions.entries) {
+        updatedSchedule[entry.key] = [
+          ...(rawSchedule[entry.key] as List? ?? const []),
+          for (final shift in entry.value) shift.toJson(),
+        ];
+      }
 
       transaction.update(doc, {
         'calendarSchedule': updatedSchedule,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      return result;
     });
-
-    return addedCount;
   }
 
   Map<String, Set<String>> _decodeAbsencesMap(Map<String, dynamic>? data) {

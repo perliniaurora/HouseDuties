@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
 
+import '../../../utils/schedule_dates.dart';
 import '../../../utils/shift_generator.dart';
 
 class GenerateShiftsDialog extends StatefulWidget {
   final ShiftGenerationScope initialScope;
+  final DateTime selectedDate;
   final int roommateCount;
-  final int roomCount;
+  final List<String> rooms;
 
   const GenerateShiftsDialog({
     super.key,
     required this.initialScope,
+    required this.selectedDate,
     required this.roommateCount,
-    required this.roomCount,
+    required this.rooms,
   });
 
   @override
@@ -20,21 +23,28 @@ class GenerateShiftsDialog extends StatefulWidget {
 
 class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
   late ShiftGenerationScope _scope;
-  int _shiftsPerDay = 1;
-  bool _skipDaysWithShifts = true;
+  late final Map<String, int> _weekly;
+  late final Map<String, int> _monthly;
+
+  Map<String, int> get _frequencies =>
+      _scope == ShiftGenerationScope.week ? _weekly : _monthly;
 
   @override
   void initState() {
     super.initState();
     _scope = widget.initialScope;
-    if (widget.roomCount > 0) {
-      _shiftsPerDay = 1;
-    }
+    _weekly = {for (final room in widget.rooms) room: 1};
+    _monthly = {for (final room in widget.rooms) room: 1};
   }
 
   @override
   Widget build(BuildContext context) {
-    final maxPerDay = widget.roomCount.clamp(1, 3);
+    final days = ShiftGenerator.periodDays(widget.selectedDate, _scope);
+    final maxFrequency = days.length;
+    final period = _scope == ShiftGenerationScope.week
+        ? '${ScheduleDates.key(days.first)} – ${ScheduleDates.key(days.last)}'
+        : ScheduleDates.monthLabel(widget.selectedDate);
+    final isPast = days.last.isBefore(ScheduleDates.dateOnly(DateTime.now()));
 
     return AlertDialog(
       backgroundColor: Theme.of(context).cardColor,
@@ -46,28 +56,18 @@ class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Balanced across ${widget.roommateCount} real roommates '
-              'and ${widget.roomCount} rooms.',
-              style: TextStyle(
-                fontSize: 13,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
+              'Assign shifts fairly across ${widget.roommateCount} roommates.',
             ),
             const SizedBox(height: 16),
-            const Text(
-              'Period',
-              style: TextStyle(fontWeight: FontWeight.w600),
-            ),
-            const SizedBox(height: 8),
             SegmentedButton<ShiftGenerationScope>(
               segments: const [
                 ButtonSegment(
-                  value: ShiftGenerationScope.currentWeek,
-                  label: Text('This week'),
+                  value: ShiftGenerationScope.week,
+                  label: Text('Week'),
                 ),
                 ButtonSegment(
-                  value: ShiftGenerationScope.remainingMonth,
-                  label: Text('Rest of month'),
+                  value: ShiftGenerationScope.month,
+                  label: Text('Month'),
                 ),
               ],
               selected: {_scope},
@@ -75,33 +75,48 @@ class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
                 setState(() => _scope = selection.first);
               },
             ),
+            const SizedBox(height: 8),
+            Text(period),
             const SizedBox(height: 16),
-            const Text(
-              'Shifts per day',
-              style: TextStyle(fontWeight: FontWeight.w600),
+            Text(
+              _scope == ShiftGenerationScope.week
+                  ? 'Cleanings per room this week'
+                  : 'Cleanings per room this month',
+              style: const TextStyle(fontWeight: FontWeight.w600),
             ),
             const SizedBox(height: 8),
-            SegmentedButton<int>(
-              segments: [
-                for (var n = 1; n <= maxPerDay; n++)
-                  ButtonSegment(value: n, label: Text('$n')),
-              ],
-              selected: {_shiftsPerDay.clamp(1, maxPerDay)},
-              onSelectionChanged: (selection) {
-                setState(() => _shiftsPerDay = selection.first);
-              },
-            ),
-            const SizedBox(height: 12),
-            SwitchListTile.adaptive(
-              contentPadding: EdgeInsets.zero,
-              title: const Text('Skip days that already have shifts'),
-              subtitle: const Text(
-                'Keeps existing and completed shifts untouched.',
+            for (final room in widget.rooms)
+              Padding(
+                padding: const EdgeInsets.symmetric(vertical: 4),
+                child: Row(
+                  children: [
+                    Expanded(child: Text(room)),
+                    DropdownButton<int>(
+                      value: _frequencies[room],
+                      items: [
+                        for (var n = 0; n <= maxFrequency; n++)
+                          DropdownMenuItem(value: n, child: Text('$n')),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) {
+                          setState(() => _frequencies[room] = value);
+                        }
+                      },
+                    ),
+                  ],
+                ),
               ),
-              value: _skipDaysWithShifts,
-              onChanged: (value) {
-                setState(() => _skipDaysWithShifts = value);
-              },
+            const SizedBox(height: 12),
+            Text(
+              isPast
+                  ? 'Choose the current or a future period to generate shifts.'
+                  : 'Existing shifts count towards the target. Missing shifts '
+                        'are added from today onwards, respecting absences and '
+                        'rotating rooms using cleaning history. Set 0 to skip a room.',
+              style: TextStyle(
+                fontSize: 13,
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
           ],
         ),
@@ -112,15 +127,14 @@ class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
           child: const Text('Cancel'),
         ),
         FilledButton(
-          onPressed: () {
-            Navigator.of(context).pop(
-              ShiftGenerationConfig(
-                scope: _scope,
-                shiftsPerDay: _shiftsPerDay.clamp(1, maxPerDay),
-                skipDaysWithShifts: _skipDaysWithShifts,
-              ),
-            );
-          },
+          onPressed: isPast || !_frequencies.values.any((n) => n > 0)
+              ? null
+              : () => Navigator.of(context).pop(
+                  ShiftGenerationConfig(
+                    scope: _scope,
+                    repetitionsByRoom: Map.of(_frequencies),
+                  ),
+                ),
           child: const Text('Generate'),
         ),
       ],
