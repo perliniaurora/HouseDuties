@@ -1,3 +1,5 @@
+
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -142,7 +144,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                 side: BorderSide(color: Theme.of(context).dividerColor),
               ),
               child: Padding(
-                padding: EdgeInsets.all(24),
+                padding: const EdgeInsets.all(24),
                 child: Column(
                   children: [
                     Icon(
@@ -150,7 +152,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                       size: 44,
                       color: Theme.of(context).colorScheme.primary,
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     Text(
                       'No groups yet',
                       style: TextStyle(
@@ -159,7 +161,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
                       'Create a new group (you will enter automatically) or join one using a shared ID or QR code.',
                       textAlign: TextAlign.center,
@@ -280,7 +282,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                         size: 14,
                                         color: successColor,
                                       ),
-                                      SizedBox(width: 4),
+                                      const SizedBox(width: 4),
                                       Text(
                                         'Active',
                                         style: TextStyle(
@@ -349,7 +351,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                               .colorScheme
                                               .primary,
                                         ),
-                                        SizedBox(width: 10),
+                                        const SizedBox(width: 10),
                                         Text(
                                           'Edit group',
                                           style: TextStyle(
@@ -372,7 +374,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                                               .colorScheme
                                               .error,
                                         ),
-                                        SizedBox(width: 10),
+                                        const SizedBox(width: 10),
                                         Text(
                                           'Delete group',
                                           style: TextStyle(
@@ -487,7 +489,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
 
                       if (members.isEmpty)
                         Padding(
-                          padding: EdgeInsets.fromLTRB(18, 4, 18, 12),
+                          padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
                           child: Text(
                             'You are in this group. Share the Invite ID so others can join.',
                             style: TextStyle(

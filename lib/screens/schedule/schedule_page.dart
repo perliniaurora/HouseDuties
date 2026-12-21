@@ -877,6 +877,45 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     );
   }
 
+  Widget _buildShowAllWeekSwitch(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final isDark = theme.brightness == Brightness.dark;
+
+    final activeThumb = scheme.onPrimary;
+    final activeTrack = scheme.primary;
+    final inactiveThumb = isDark ? scheme.onSurfaceVariant : scheme.primary;
+    final inactiveTrack = isDark
+        ? scheme.primary.withValues(alpha: 0.22)
+        : scheme.primary.withValues(alpha: 0.14);
+    final inactiveOutline = isDark
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.45)
+        : scheme.primary.withValues(alpha: 0.35);
+
+    return SwitchListTile(
+      contentPadding: EdgeInsets.zero,
+      title: const Text('Show all week'),
+      value: _showAllWeek,
+      thumbColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return activeThumb;
+        return inactiveThumb;
+      }),
+      trackColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) return activeTrack;
+        return inactiveTrack;
+      }),
+      trackOutlineColor: WidgetStateProperty.resolveWith((states) {
+        if (states.contains(WidgetState.selected)) {
+          return Colors.transparent;
+        }
+        return inactiveOutline;
+      }),
+      onChanged: (value) {
+        setState(() => _showAllWeek = value);
+      },
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen(groupAbsencesProvider, (_, next) {
@@ -1020,15 +1059,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                     ),
                   ],
                 ),
-                if (!_monthView)
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Show all week'),
-                    value: _showAllWeek,
-                    onChanged: (value) {
-                      setState(() => _showAllWeek = value);
-                    },
-                  ),
+                if (!_monthView) _buildShowAllWeekSwitch(context),
                 const SizedBox(height: 12),
                 for (final date in datesToDisplay) ...[
                   () {

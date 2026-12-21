@@ -1,3 +1,8 @@
+
+
+
+
+
 part of 'account_page.dart';
 
 mixin _AccountPageLogic on ConsumerState<AccountPage> {
@@ -55,6 +60,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
   Future<void> _showAvatarPickerDialog(User user, String initials) async {
     if (_busy) return;
 
+    final messenger = ScaffoldMessenger.of(context);
     final current = _parseAvatar(user.photoURL);
     String selectedColor = current.colorKey;
     String selectedIcon = current.iconKey;
@@ -78,17 +84,19 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 await ref.read(authServiceProvider).updateAvatar(code);
 
                 if (!dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop();
+                Navigator.of(dialogContext, rootNavigator: true).pop();
 
                 if (!mounted) return;
                 setState(() {});
-                ScaffoldMessenger.of(this.context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(content: Text('Avatar updated.')),
                 );
               } catch (_) {
-                setDialogState(() => saving = false);
+                if (dialogContext.mounted) {
+                  setDialogState(() => saving = false);
+                }
                 if (!mounted) return;
-                ScaffoldMessenger.of(this.context).showSnackBar(
+                messenger.showSnackBar(
                   const SnackBar(
                     content: Text('Could not update avatar. Please try again.'),
                   ),
@@ -227,7 +235,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 TextButton(
                   onPressed: saving
                       ? null
-                      : () => Navigator.of(dialogContext).pop(),
+                      : () => Navigator.of(
+                          dialogContext,
+                          rootNavigator: true,
+                        ).pop(),
                   child: const Text('Cancel'),
                 ),
                 FilledButton(
@@ -245,7 +256,6 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     );
   }
 
-  // Update the authenticated user's profile.
   Future<void> _saveProfile() async {
     if (_busy) return;
 
@@ -254,6 +264,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     }
 
     _formKey.currentState!.save();
+    final messenger = ScaffoldMessenger.of(context);
 
     setState(() {
       _savingProfile = true;
@@ -261,19 +272,16 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
     try {
       final authService = ref.read(authServiceProvider);
-
       final user = authService.currentUser;
 
       if (user == null) {
         throw StateError('No authenticated user.');
       }
 
-      // Update the user's name in Firebase Authentication.
       await authService.updateName(_name);
 
       if (!mounted) return;
 
-      // Preserve the local profile used by LAB 5 reminders.
       ref
           .read(accountProfileProvider.notifier)
           .updateProfile(_name, user.email ?? '');
@@ -284,39 +292,32 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               .read(reminderSettingsProvider.notifier)
               .refreshCleaningReminders();
         }
-      } catch (error) {
+      } catch (_) {
         if (!mounted) return;
-
-        ScaffoldMessenger.of(context).showSnackBar(
+        messenger.showSnackBar(
           const SnackBar(
             content: Text('Profile saved, but reminders could not be updated.'),
           ),
         );
-
         return;
       }
 
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Profile updated successfully.')),
       );
     } on FirebaseAuthException catch (error) {
       debugPrint('PROFILE ERROR: ${error.code}');
-
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Could not update your profile. Please try again.'),
         ),
       );
     } catch (error) {
       debugPrint('PROFILE ERROR: $error');
-
       if (!mounted) return;
-
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Something went wrong. Please try again.'),
         ),
@@ -338,6 +339,7 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       return;
     }
 
+    final messenger = ScaffoldMessenger.of(context);
     final currentPasswordController = TextEditingController();
     final newPasswordController = TextEditingController();
     final confirmPasswordController = TextEditingController();
@@ -345,225 +347,244 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     bool submitting = false;
     String? errorText;
 
-    await showDialog<void>(
-      context: context,
-      barrierDismissible: !submitting,
-      builder: (dialogContext) {
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> submit() async {
-              if (submitting) return;
-              if (!dialogFormKey.currentState!.validate()) return;
+    try {
+      await showDialog<void>(
+        context: context,
+        barrierDismissible: !submitting,
+        builder: (dialogContext) {
+          return StatefulBuilder(
+            builder: (context, setDialogState) {
+              Future<void> submit() async {
+                if (submitting) return;
+                if (!dialogFormKey.currentState!.validate()) return;
 
-              setDialogState(() {
-                submitting = true;
-                errorText = null;
-              });
-
-              try {
-                final authService = ref.read(authServiceProvider);
-                await authService.reauthenticate(
-                  currentPasswordController.text,
-                );
-                await authService.updatePassword(newPasswordController.text);
-
-                if (!dialogContext.mounted) return;
-                Navigator.of(dialogContext).pop();
-
-                if (!mounted) return;
-                ScaffoldMessenger.of(this.context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Password updated successfully.'),
-                  ),
-                );
-              } on FirebaseAuthException catch (e) {
                 setDialogState(() {
-                  submitting = false;
-                  errorText =
-                      e.code == 'wrong-password' ||
-                          e.code == 'invalid-credential'
-                      ? 'Current password is incorrect.'
-                      : 'Could not update password (${e.code}).';
+                  submitting = true;
+                  errorText = null;
                 });
-              } catch (_) {
-                setDialogState(() {
-                  submitting = false;
-                  errorText = 'Something went wrong. Please try again.';
-                });
+
+                try {
+                  final authService = ref.read(authServiceProvider);
+                  await authService.reauthenticate(
+                    currentPasswordController.text,
+                  );
+                  await authService.updatePassword(newPasswordController.text);
+
+                  if (!dialogContext.mounted) return;
+                  Navigator.of(dialogContext, rootNavigator: true).pop();
+
+                  if (!mounted) return;
+                  messenger.showSnackBar(
+                    const SnackBar(
+                      content: Text('Password updated successfully.'),
+                    ),
+                  );
+                } on FirebaseAuthException catch (e) {
+                  if (!dialogContext.mounted) return;
+                  setDialogState(() {
+                    submitting = false;
+                    errorText =
+                        e.code == 'wrong-password' ||
+                            e.code == 'invalid-credential'
+                        ? 'Current password is incorrect.'
+                        : 'Could not update password (${e.code}).';
+                  });
+                } catch (_) {
+                  if (!dialogContext.mounted) return;
+                  setDialogState(() {
+                    submitting = false;
+                    errorText = 'Something went wrong. Please try again.';
+                  });
+                }
               }
-            }
 
-            return AlertDialog(
-              backgroundColor: Theme.of(context).cardColor,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(20),
-              ),
-              title: Text(
-                'Change password',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurface,
+              return AlertDialog(
+                backgroundColor: Theme.of(context).cardColor,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ),
-              content: Form(
-                key: dialogFormKey,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    TextFormField(
-                      controller: currentPasswordController,
-                      obscureText: true,
-                      enabled: !submitting,
-                      textInputAction: TextInputAction.next,
-                      decoration: _fieldDecoration(
-                        labelText: 'Current password',
-                        prefixIcon: Icons.lock_outline,
-                      ),
-                      validator: (v) => (v == null || v.isEmpty)
-                          ? 'Enter current password'
-                          : null,
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: newPasswordController,
-                      obscureText: true,
-                      enabled: !submitting,
-                      textInputAction: TextInputAction.next,
-                      decoration: _fieldDecoration(
-                        labelText: 'New password',
-                        prefixIcon: Icons.password_outlined,
-                      ),
-                      validator: (v) {
-                        if (v == null || v.length < 6) {
-                          return 'At least 6 characters';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: confirmPasswordController,
-                      obscureText: true,
-                      enabled: !submitting,
-                      textInputAction: TextInputAction.done,
-                      onFieldSubmitted: (_) => submit(),
-                      decoration: _fieldDecoration(
-                        labelText: 'Confirm new password',
-                        prefixIcon: Icons.password_outlined,
-                      ),
-                      validator: (v) {
-                        if (v != newPasswordController.text) {
-                          return 'Passwords do not match';
-                        }
-                        return null;
-                      },
-                    ),
-                    if (errorText != null) ...[
-                      const SizedBox(height: 10),
-                      Text(
-                        errorText!,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Theme.of(context).colorScheme.error,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-              ),
-              actions: [
-                TextButton(
-                  onPressed: submitting
-                      ? null
-                      : () => Navigator.of(dialogContext).pop(),
-                  child: const Text('Cancel'),
-                ),
-                FilledButton(
-                  style: FilledButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
+                title: Text(
+                  'Change password',
+                  style: TextStyle(
+                    color: Theme.of(context).colorScheme.onSurface,
                   ),
-                  onPressed: submitting ? null : submit,
-                  child: Text(submitting ? 'Updating...' : 'Update'),
                 ),
-              ],
-            );
-          },
-        );
-      },
-    );
-
-    currentPasswordController.dispose();
-    newPasswordController.dispose();
-    confirmPasswordController.dispose();
+                content: Form(
+                  key: dialogFormKey,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      TextFormField(
+                        controller: currentPasswordController,
+                        obscureText: true,
+                        enabled: !submitting,
+                        textInputAction: TextInputAction.next,
+                        decoration: _fieldDecoration(
+                          labelText: 'Current password',
+                          prefixIcon: Icons.lock_outline,
+                        ),
+                        validator: (v) => (v == null || v.isEmpty)
+                            ? 'Enter current password'
+                            : null,
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: newPasswordController,
+                        obscureText: true,
+                        enabled: !submitting,
+                        textInputAction: TextInputAction.next,
+                        decoration: _fieldDecoration(
+                          labelText: 'New password',
+                          prefixIcon: Icons.password_outlined,
+                        ),
+                        validator: (v) {
+                          if (v == null || v.length < 6) {
+                            return 'At least 6 characters';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: confirmPasswordController,
+                        obscureText: true,
+                        enabled: !submitting,
+                        textInputAction: TextInputAction.done,
+                        onFieldSubmitted: (_) => submit(),
+                        decoration: _fieldDecoration(
+                          labelText: 'Confirm new password',
+                          prefixIcon: Icons.password_outlined,
+                        ),
+                        validator: (v) {
+                          if (v != newPasswordController.text) {
+                            return 'Passwords do not match';
+                          }
+                          return null;
+                        },
+                      ),
+                      if (errorText != null) ...[
+                        const SizedBox(height: 10),
+                        Text(
+                          errorText!,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Theme.of(context).colorScheme.error,
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+                actions: [
+                  TextButton(
+                    onPressed: submitting
+                        ? null
+                        : () => Navigator.of(
+                            dialogContext,
+                            rootNavigator: true,
+                          ).pop(),
+                    child: const Text('Cancel'),
+                  ),
+                  FilledButton(
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Theme.of(context).colorScheme.primary,
+                    ),
+                    onPressed: submitting ? null : submit,
+                    child: Text(submitting ? 'Updating...' : 'Update'),
+                  ),
+                ],
+              );
+            },
+          );
+        },
+      );
+    } finally {
+      currentPasswordController.dispose();
+      newPasswordController.dispose();
+      confirmPasswordController.dispose();
+    }
   }
 
   Future<void> _deleteAccount() async {
     if (_busy) return;
 
-    final user = ref.read(authServiceProvider).currentUser;
+    final authService = ref.read(authServiceProvider);
+    final user = authService.currentUser;
     if (user == null) return;
 
+    final messenger = ScaffoldMessenger.of(context);
     final passwordController = TextEditingController();
     bool confirmDelete = false;
+    bool? proceed;
+    var password = '';
 
-    final proceed = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
-          title: Text(
-            'Delete account',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'This permanently deletes your account and signs you out. '
-                'This action cannot be undone.',
-                style: TextStyle(
-                  color: Theme.of(context).colorScheme.onSurfaceVariant,
-                ),
+    try {
+      proceed = await showDialog<bool>(
+        context: context,
+        barrierDismissible: false,
+        builder: (dialogContext) {
+          return AlertDialog(
+            backgroundColor: Theme.of(dialogContext).cardColor,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(20),
+            ),
+            title: Text(
+              'Delete account',
+              style: TextStyle(
+                color: Theme.of(dialogContext).colorScheme.onSurface,
               ),
-              if (user.email != null && user.email!.isNotEmpty) ...[
-                const SizedBox(height: 14),
-                TextField(
-                  controller: passwordController,
-                  obscureText: true,
-                  decoration: _fieldDecoration(
-                    labelText: 'Current password',
-                    prefixIcon: Icons.lock_outline,
+            ),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'This permanently deletes your account and signs you out. '
+                  'This action cannot be undone.',
+                  style: TextStyle(
+                    color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
                   ),
                 ),
+                if (user.email != null && user.email!.isNotEmpty) ...[
+                  const SizedBox(height: 14),
+                  TextField(
+                    controller: passwordController,
+                    obscureText: true,
+                    decoration: _fieldDecoration(
+                      labelText: 'Current password',
+                      prefixIcon: Icons.lock_outline,
+                    ),
+                  ),
+                ],
               ],
-            ],
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(dialogContext).pop(false),
-              child: const Text('Cancel'),
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
+            actions: [
+              TextButton(
+                onPressed: () =>
+                    Navigator.of(dialogContext, rootNavigator: true).pop(false),
+                child: const Text('Cancel'),
               ),
-              onPressed: () {
-                confirmDelete = true;
-                Navigator.of(dialogContext).pop(true);
-              },
-              child: const Text('Delete'),
-            ),
-          ],
-        );
-      },
-    );
-
-    final password = passwordController.text;
-    passwordController.dispose();
+              FilledButton(
+                style: FilledButton.styleFrom(
+                  backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                  foregroundColor: Theme.of(dialogContext).colorScheme.onError,
+                ),
+                onPressed: () {
+                  confirmDelete = true;
+                  Navigator.of(dialogContext, rootNavigator: true).pop(true);
+                },
+                child: const Text('Delete'),
+              ),
+            ],
+          );
+        },
+      );
+      password = passwordController.text;
+    } finally {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        passwordController.dispose();
+      });
+    }
 
     if (!mounted || proceed != true || !confirmDelete || _busy) return;
 
@@ -571,8 +592,9 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       _loggingOut = true;
     });
 
+    bool deleted = false;
+
     try {
-      final authService = ref.read(authServiceProvider);
       final reminders = ref.read(reminderServiceProvider);
 
       if (user.email != null && user.email!.isNotEmpty) {
@@ -585,23 +607,27 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       await reminders.cancel();
       await reminders.updateCleaningReminders({});
 
+      // Rilascia il focus prima di eliminare l'account senza forzare
+      // notifiche su elementi già in smontaggio.
+      FocusScope.of(context).unfocus();
       await authService.deleteAccount();
+      deleted = true;
     } on FirebaseAuthException catch (error) {
-      if (!mounted) return;
+      if (!mounted || deleted) return;
       final msg =
           error.code == 'wrong-password' || error.code == 'invalid-credential'
           ? 'Incorrect password. Account was not deleted.'
           : 'Could not delete account (${error.code}).';
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
+      messenger.showSnackBar(SnackBar(content: Text(msg)));
     } catch (_) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
+      if (!mounted || deleted) return;
+      messenger.showSnackBar(
         const SnackBar(
           content: Text('Could not delete account. Please try again.'),
         ),
       );
     } finally {
-      if (mounted) {
+      if (mounted && !deleted) {
         setState(() {
           _loggingOut = false;
         });
@@ -609,42 +635,45 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     }
   }
 
-  // Ask for confirmation before signing out.
   Future<void> _logout() async {
     if (_busy) return;
 
+    final messenger = ScaffoldMessenger.of(context);
+
     final confirmed = await showDialog<bool>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
+          backgroundColor: Theme.of(dialogContext).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
           title: Text(
             'Log out',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
+            style: TextStyle(
+              color: Theme.of(dialogContext).colorScheme.onSurface,
+            ),
           ),
           content: Text(
             'Are you sure you want to log out of HouseDuties?',
             style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+              color: Theme.of(dialogContext).colorScheme.onSurfaceVariant,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.pop(context, false);
+                Navigator.of(dialogContext, rootNavigator: true).pop(false);
               },
               child: const Text('Cancel'),
             ),
             FilledButton(
               style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.error,
-                foregroundColor: Theme.of(context).colorScheme.onError,
+                backgroundColor: Theme.of(dialogContext).colorScheme.error,
+                foregroundColor: Theme.of(dialogContext).colorScheme.onError,
               ),
               onPressed: () {
-                Navigator.pop(context, true);
+                Navigator.of(dialogContext, rootNavigator: true).pop(true);
               },
               child: const Text('Log out'),
             ),
@@ -659,12 +688,12 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       _loggingOut = true;
     });
 
+    bool loggedOut = false;
+
     try {
       final authService = ref.read(authServiceProvider);
       final reminders = ref.read(reminderServiceProvider);
 
-      // Cancel notifications belonging to the current session.
-      // Keep the user's saved reminder preference unchanged.
       await ref
           .read(reminderSettingsProvider.notifier)
           .stopWeatherAlertsForSession();
@@ -674,8 +703,8 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       if (!mounted) return;
 
-      // AuthGate automatically returns to the login screen.
       await authService.logout();
+      loggedOut = true;
     } catch (error, stackTrace) {
       if (mounted) {
         ref
@@ -686,13 +715,13 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       debugPrint('LOGOUT ERROR: $error');
       debugPrintStack(stackTrace: stackTrace);
 
-      if (!mounted) return;
+      if (!mounted || loggedOut) return;
 
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(content: Text('Could not log out. Please try again.')),
       );
     } finally {
-      if (mounted) {
+      if (mounted && !loggedOut) {
         setState(() {
           _loggingOut = false;
         });

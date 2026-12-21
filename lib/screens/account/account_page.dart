@@ -1,3 +1,6 @@
+
+
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:firebase_auth/firebase_auth.dart';
@@ -24,8 +27,32 @@ class _AccountPageState extends ConsumerState<AccountPage>
     final user =
         authState.asData?.value ?? ref.read(authServiceProvider).currentUser;
 
-    final name = user?.displayName?.trim() ?? '';
-    final email = user?.email ?? '';
+    if (user == null) {
+      return ColoredBox(
+        color: Theme.of(context).scaffoldBackgroundColor,
+        child: const SizedBox.shrink(),
+      );
+    }
+
+    final baseTheme = Theme.of(context);
+    final dark = baseTheme.brightness == Brightness.dark;
+    final accent = dark ? const Color(0xFFA8D4B8) : const Color(0xFF305343);
+    final onAccent = dark ? const Color(0xFF143526) : Colors.white;
+    final theme = baseTheme.copyWith(
+      colorScheme: baseTheme.colorScheme.copyWith(
+        primary: accent,
+        onPrimary: onAccent,
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          backgroundColor: accent,
+          foregroundColor: onAccent,
+        ),
+      ),
+    );
+
+    final name = user.displayName?.trim() ?? '';
+    final email = user.email ?? '';
 
     final initials = name.isEmpty
         ? ''
@@ -35,334 +62,331 @@ class _AccountPageState extends ConsumerState<AccountPage>
               .map((part) => part[0].toUpperCase())
               .join();
 
-    final avatar = _parseAvatar(user?.photoURL);
+    final avatar = _parseAvatar(user.photoURL);
 
-    return ColoredBox(
-      color: Theme.of(context).scaffoldBackgroundColor,
-      child: ListView(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
-        children: [
-          Text(
-            'My Account',
-            style: TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
-            ),
-          ),
-          const SizedBox(height: 6),
-          Text(
-            'Your personal space in HouseDuties.',
-            style: TextStyle(
-              fontSize: 15,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 18),
-
-          // ACCOUNT SUMMARY CARD
-          Card(
-            color: Theme.of(context).cardColor,
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Row(
-                children: [
-                  GestureDetector(
-                    onTap: user == null
-                        ? null
-                        : () => _showAvatarPickerDialog(user, initials),
-                    child: Stack(
-                      children: [
-                        CircleAvatar(
-                          radius: 30,
-                          backgroundColor: avatar.color,
-                          foregroundColor: Colors.white,
-                          child: avatar.icon != null
-                              ? Icon(avatar.icon, size: 30)
-                              : name.isEmpty
-                              ? const Icon(Icons.person_outline, size: 30)
-                              : Text(
-                                  initials,
-                                  style: const TextStyle(
-                                    fontSize: 20,
-                                    fontWeight: FontWeight.bold,
-                                  ),
-                                ),
-                        ),
-                        Positioned(
-                          right: 0,
-                          bottom: 0,
-                          child: Container(
-                            padding: const EdgeInsets.all(4),
-                            decoration: BoxDecoration(
-                              color: Theme.of(context).cardColor,
-                              shape: BoxShape.circle,
-                              border: Border.all(
-                                color: Theme.of(context).dividerColor,
-                              ),
-                            ),
-                            child: Icon(
-                              Icons.edit_outlined,
-                              size: 13,
-                              color: Theme.of(context).colorScheme.onSurface,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          name.isEmpty ? 'Welcome!' : name,
-                          style: TextStyle(
-                            fontSize: 20,
-                            fontWeight: FontWeight.bold,
-                            color: Theme.of(context).colorScheme.onSurface,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          email,
-                          overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Theme.of(context)
-                                .colorScheme
-                                .onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
+    return Theme(
+      data: theme,
+      child: ColoredBox(
+        color: theme.scaffoldBackgroundColor,
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
+          children: [
+            Text(
+              'My Account',
+              style: TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
               ),
             ),
-          ),
-
-          const SizedBox(height: 24),
-
-          // PERSONAL DETAILS
-          Text(
-            'Personal details',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
+            const SizedBox(height: 6),
+            Text(
+              'Your personal space in HouseDuties.',
+              style: TextStyle(
+                fontSize: 15,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            'Update your personal information.',
-            style: TextStyle(
-              fontSize: 14,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
-            ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 18),
 
-          Card(
-            color: Theme.of(context).cardColor,
-            elevation: 0,
-            margin: EdgeInsets.zero,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Form(
-                key: _formKey,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+            // ACCOUNT SUMMARY CARD
+            Card(
+              color: theme.cardColor,
+              elevation: 0,
+              margin: EdgeInsets.zero,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: theme.dividerColor),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Row(
                   children: [
-                    TextFormField(
-                      key: ValueKey('name-$name'),
-                      initialValue: name,
-                      enabled: !_busy,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: _fieldDecoration(
-                        labelText: 'Name',
-                        prefixIcon: Icons.person_outline,
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Enter your name';
-                        }
-
-                        return null;
-                      },
-                      onSaved: (value) {
-                        _name = value!.trim();
-                      },
-                    ),
-
-                    const SizedBox(height: 16),
-
-                    TextFormField(
-                      key: ValueKey('email-$email'),
-                      initialValue: email,
-                      readOnly: true,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: _fieldDecoration(
-                        labelText: 'Email',
-                        prefixIcon: Icons.mail_outline,
-                        suffixIcon: Icons.lock_outline,
-                        helperText: 'Your account email address',
-                      ),
-                    ),
-
-                    const SizedBox(height: 20),
-
-                    FilledButton.icon(
-                      style: FilledButton.styleFrom(
-                        backgroundColor: Theme.of(context).colorScheme.primary,
-                        foregroundColor: Theme.of(context)
-                            .colorScheme
-                            .onPrimary,
-                        padding: const EdgeInsets.symmetric(vertical: 14),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                      onPressed: _busy ? null : _saveProfile,
-                      icon: _savingProfile
-                          ? SizedBox(
-                              height: 18,
-                              width: 18,
-                              child: CircularProgressIndicator(
-                                strokeWidth: 2,
-                                color: Theme.of(context).colorScheme.onPrimary,
+                    GestureDetector(
+                      onTap: () => _showAvatarPickerDialog(user, initials),
+                      child: Stack(
+                        children: [
+                          CircleAvatar(
+                            radius: 30,
+                            backgroundColor: avatar.color,
+                            foregroundColor: Colors.white,
+                            child: avatar.icon != null
+                                ? Icon(avatar.icon, size: 30)
+                                : name.isEmpty
+                                ? const Icon(Icons.person_outline, size: 30)
+                                : Text(
+                                    initials,
+                                    style: const TextStyle(
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                          ),
+                          Positioned(
+                            right: 0,
+                            bottom: 0,
+                            child: Container(
+                              padding: const EdgeInsets.all(4),
+                              decoration: BoxDecoration(
+                                color: theme.cardColor,
+                                shape: BoxShape.circle,
+                                border: Border.all(
+                                  color: theme.dividerColor,
+                                ),
                               ),
-                            )
-                          : const Icon(Icons.save_outlined, size: 20),
-                      label: Text(
-                        _savingProfile ? 'Saving...' : 'Save changes',
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
+                              child: Icon(
+                                Icons.edit_outlined,
+                                size: 13,
+                                color: theme.colorScheme.onSurface,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: 16),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            name.isEmpty ? 'Welcome!' : name,
+                            style: TextStyle(
+                              fontSize: 20,
+                              fontWeight: FontWeight.bold,
+                              color: theme.colorScheme.onSurface,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            email,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 14,
+                              color: theme.colorScheme.onSurfaceVariant,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
                 ),
               ),
             ),
-          ),
 
-          const SizedBox(height: 24),
+            const SizedBox(height: 24),
 
-          // ACCOUNT & SECURITY
-          Text(
-            'Account',
-            style: TextStyle(
-              fontSize: 20,
-              fontWeight: FontWeight.bold,
-              color: Theme.of(context).colorScheme.onSurface,
+            // PERSONAL DETAILS
+            Text(
+              'Personal details',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
             ),
-          ),
-          const SizedBox(height: 12),
+            const SizedBox(height: 4),
+            Text(
+              'Update your personal information.',
+              style: TextStyle(
+                fontSize: 14,
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: 12),
 
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _showChangePasswordDialog,
-            icon: Icon(
-              Icons.key_outlined,
-              size: 20,
-              color: Theme.of(context).colorScheme.primary,
-            ),
-            label: const Text(
-              'Change password',
-              style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: Theme.of(context).cardColor,
-              foregroundColor: Theme.of(context).colorScheme.onSurface,
-              side: BorderSide(color: Theme.of(context).dividerColor),
-              padding: const EdgeInsets.symmetric(vertical: 14),
+            Card(
+              color: theme.cardColor,
+              elevation: 0,
+              margin: EdgeInsets.zero,
               shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: theme.dividerColor),
               ),
-            ),
-          ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      TextFormField(
+                        key: ValueKey('name-$name'),
+                        initialValue: name,
+                        enabled: !_busy,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _fieldDecoration(
+                          labelText: 'Name',
+                          prefixIcon: Icons.person_outline,
+                        ),
+                        validator: (value) {
+                          if (value == null || value.trim().isEmpty) {
+                            return 'Enter your name';
+                          }
 
-          const SizedBox(height: 10),
+                          return null;
+                        },
+                        onSaved: (value) {
+                          _name = value!.trim();
+                        },
+                      ),
 
-          OutlinedButton.icon(
-            onPressed: _busy ? null : _logout,
-            icon: _loggingOut
-                ? SizedBox(
-                    height: 18,
-                    width: 18,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 2,
-                      color: Theme.of(context).colorScheme.error,
-                    ),
-                  )
-                : const Icon(Icons.logout, size: 20),
-            label: Text(
-              _loggingOut ? 'Logging out...' : 'Log out',
-              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
-            ),
-            style: OutlinedButton.styleFrom(
-              backgroundColor: Theme.of(context).cardColor,
-              foregroundColor: Theme.of(context).colorScheme.error,
-              side: BorderSide(color: Theme.of(context).colorScheme.error),
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-              ),
-            ),
-          ),
+                      const SizedBox(height: 16),
 
-          const SizedBox(height: 8),
+                      TextFormField(
+                        key: ValueKey('email-$email'),
+                        initialValue: email,
+                        readOnly: true,
+                        keyboardType: TextInputType.emailAddress,
+                        decoration: _fieldDecoration(
+                          labelText: 'Email',
+                          prefixIcon: Icons.mail_outline,
+                          suffixIcon: Icons.lock_outline,
+                          helperText: 'Your account email address',
+                        ),
+                      ),
 
-          TextButton.icon(
-            onPressed: _busy ? null : _deleteAccount,
-            icon: const Icon(Icons.delete_forever_outlined, size: 20),
-            label: const Text(
-              'Delete account permanently',
-              style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
-            ),
-            style: TextButton.styleFrom(
-              foregroundColor: Theme.of(context).colorScheme.error,
-              padding: const EdgeInsets.symmetric(vertical: 12),
-            ),
-          ),
+                      const SizedBox(height: 20),
 
-          const SizedBox(height: 14),
-
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                Icons.info_outline,
-                size: 18,
-                color: Theme.of(context).colorScheme.onSurfaceVariant,
-              ),
-              SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  'Your account is managed through Firebase '
-                  'Authentication. Your local data and preferences '
-                  'are stored separately for each account.',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+                      FilledButton.icon(
+                        style: FilledButton.styleFrom(
+                          backgroundColor: theme.colorScheme.primary,
+                          foregroundColor: theme.colorScheme.onPrimary,
+                          padding: const EdgeInsets.symmetric(vertical: 14),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                        ),
+                        onPressed: _busy ? null : _saveProfile,
+                        icon: _savingProfile
+                            ? SizedBox(
+                                height: 18,
+                                width: 18,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  color: theme.colorScheme.onPrimary,
+                                ),
+                              )
+                            : const Icon(Icons.save_outlined, size: 20),
+                        label: Text(
+                          _savingProfile ? 'Saving...' : 'Save changes',
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-            ],
-          ),
-        ],
+            ),
+
+            const SizedBox(height: 24),
+
+            // ACCOUNT & SECURITY
+            Text(
+              'Account',
+              style: TextStyle(
+                fontSize: 20,
+                fontWeight: FontWeight.bold,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+            const SizedBox(height: 12),
+
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _showChangePasswordDialog,
+              icon: Icon(
+                Icons.key_outlined,
+                size: 20,
+                color: theme.colorScheme.primary,
+              ),
+              label: const Text(
+                'Change password',
+                style: TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: theme.cardColor,
+                foregroundColor: theme.colorScheme.onSurface,
+                side: BorderSide(color: theme.dividerColor),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 10),
+
+            OutlinedButton.icon(
+              onPressed: _busy ? null : _logout,
+              icon: _loggingOut
+                  ? SizedBox(
+                      height: 18,
+                      width: 18,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: theme.colorScheme.error,
+                      ),
+                    )
+                  : const Icon(Icons.logout, size: 20),
+              label: Text(
+                _loggingOut ? 'Logging out...' : 'Log out',
+                style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w600),
+              ),
+              style: OutlinedButton.styleFrom(
+                backgroundColor: theme.cardColor,
+                foregroundColor: theme.colorScheme.error,
+                side: BorderSide(color: theme.colorScheme.error),
+                padding: const EdgeInsets.symmetric(vertical: 14),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(14),
+                ),
+              ),
+            ),
+
+            const SizedBox(height: 8),
+
+            TextButton.icon(
+              onPressed: _busy ? null : _deleteAccount,
+              icon: const Icon(Icons.delete_forever_outlined, size: 20),
+              label: const Text(
+                'Delete account permanently',
+                style: TextStyle(fontSize: 14, fontWeight: FontWeight.w600),
+              ),
+              style: TextButton.styleFrom(
+                foregroundColor: theme.colorScheme.error,
+                padding: const EdgeInsets.symmetric(vertical: 12),
+              ),
+            ),
+
+            const SizedBox(height: 14),
+
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Icon(
+                  Icons.info_outline,
+                  size: 18,
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    'Your account is managed through Firebase '
+                    'Authentication. Your local data and preferences '
+                    'are stored separately for each account.',
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }

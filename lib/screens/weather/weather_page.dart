@@ -63,13 +63,7 @@ class _WeatherPageState extends State<WeatherPage> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text(
-          'Weather',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        title: const Text('Weather'),
       ),
       body: _currentFuture == null
           ? Center(

@@ -376,13 +376,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: Text(
-            'Cleaning Tasks',
-            style: TextStyle(
-              color: Theme.of(context).colorScheme.onSurface,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
+          title: const Text('Cleaning Tasks'),
         ),
         body: Center(
           child: Padding(
@@ -459,13 +453,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: Text(
-          'Cleaning Tasks',
-          style: TextStyle(
-            color: Theme.of(context).colorScheme.onSurface,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
+        title: const Text('Cleaning Tasks'),
       ),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
