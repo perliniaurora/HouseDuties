@@ -7,6 +7,11 @@ class CleaningShift {
   final bool isCompleted;
   final String exchangeRevision;
 
+  bool get isUnassigned =>
+      assignedToUid.trim().isEmpty && assignedTo.trim().isEmpty;
+
+  String get assigneeLabel => isUnassigned ? 'Unassigned' : assignedTo;
+
   const CleaningShift({
     this.task = '',
     required this.room,

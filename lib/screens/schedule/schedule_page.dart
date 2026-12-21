@@ -1,6 +1,3 @@
-
-
-
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -12,6 +9,7 @@ import '../../providers/group_absences_provider.dart';
 import '../../models/shift_exchange.dart';
 import '../../providers/shift_exchange_provider.dart';
 import '../../utils/shift_exchange_logic.dart';
+import '../../utils/absence_shift_adjustment.dart';
 import '../../utils/schedule_dates.dart';
 import '../../utils/shift_generator.dart';
 import 'dialogs/absences_dialog.dart';
@@ -24,6 +22,7 @@ export 'add_shift_page.dart';
 part 'widgets/day_schedule_card.dart';
 
 enum _DayMenuAction { editShifts, deleteShifts }
+
 enum _OwnShiftAction { edit, exchange, delete }
 
 class SchedulePage extends ConsumerStatefulWidget {
@@ -226,8 +225,12 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Unable to save shift. Check the calendar and retry.'),
+          SnackBar(
+            content: Text(
+              error is AbsentShiftAssignmentException
+                  ? error.toString()
+                  : 'Unable to save shift. Check the calendar and retry.',
+            ),
           ),
         );
       }
@@ -537,17 +540,52 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     }
   }
 
+  Future<List<GroupMember>?> _availableMembersForDay(
+    HomeGroup group,
+    String day, {
+    CleaningShift? existingShift,
+  }) async {
+    try {
+      final absences = await ref
+          .read(syncServiceProvider)
+          .fetchAbsencesOnce(group.id);
+      if (!mounted) return null;
+      final absent = absences[day] ?? const <String>{};
+      final members = _currentMembers(group);
+      final completedOwner = existingShift != null && existingShift.isCompleted
+          ? AbsenceShiftAdjustment.ownerOf(existingShift, members)
+          : null;
+      return [
+        for (final member in members)
+          if (!absent.contains(member.uid) || member.uid == completedOwner)
+            member,
+      ];
+    } catch (error) {
+      debugPrint('Availability lookup failed: $error');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Could not load roommate availability. Try again.'),
+          ),
+        );
+      }
+      return null;
+    }
+  }
+
   Future<void> addShift(String day) async {
     final group = ref.read(homeGroupsProvider).activeGroup;
 
     if (group == null || !_shiftDataReady(group)) return;
+    final members = await _availableMembersForDay(group, day);
+    if (!mounted || members == null) return;
 
     final newShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: _dayLabel(day),
           tasksByRoom: _currentTasksByRoom(group),
-          members: _currentMembers(group),
+          members: members,
         ),
       ),
     );
@@ -568,13 +606,19 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     CleaningShift existingShift,
   ) async {
     if (!_shiftDataReady(group)) return;
+    final members = await _availableMembersForDay(
+      group,
+      day,
+      existingShift: existingShift,
+    );
+    if (!mounted || members == null) return;
 
     final updatedShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: _dayLabel(day),
           tasksByRoom: _currentTasksByRoom(group),
-          members: _currentMembers(group),
+          members: members,
           initialShift: existingShift,
         ),
       ),
@@ -697,8 +741,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                               ),
                               subtitle: Text(
                                 shift.task.isEmpty
-                                    ? shift.assignedTo
-                                    : '${shift.assignedTo} - ${shift.task}',
+                                    ? shift.assigneeLabel
+                                    : '${shift.assigneeLabel} - ${shift.task}',
                                 style: TextStyle(
                                   fontSize: 12,
                                   color: Theme.of(context)
@@ -725,19 +769,19 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                                       builder: (dialogContext) => AlertDialog(
                                         title: const Text('Delete shift?'),
                                         content: Text(
-                                          'Do you want to delete the shift for ${shift.room} assigned to ${shift.assignedTo}?',
+                                          'Do you want to delete the shift for ${shift.room} assigned to ${shift.assigneeLabel}?',
                                         ),
                                         actions: [
                                           TextButton(
-                                            onPressed: () => Navigator.of(
-                                              dialogContext,
-                                            ).pop(false),
+                                            onPressed: () =>
+                                                Navigator.of(dialogContext)
+                                                    .pop(false),
                                             child: const Text('Cancel'),
                                           ),
                                           FilledButton(
-                                            onPressed: () => Navigator.of(
-                                              dialogContext,
-                                            ).pop(true),
+                                            onPressed: () =>
+                                                Navigator.of(dialogContext)
+                                                    .pop(true),
                                             child: const Text('Delete'),
                                           ),
                                         ],
@@ -796,10 +840,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     );
   }
 
-  Widget _buildDayAbsenceBanner(
-    DateTime date,
-    List<String> absentNames,
-  ) {
+  Widget _buildDayAbsenceBanner(DateTime date, List<String> absentNames) {
     if (absentNames.isEmpty) return const SizedBox.shrink();
 
     final theme = Theme.of(context);
@@ -941,7 +982,9 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                         label: const Text('Auto-generate'),
                         style: OutlinedButton.styleFrom(
                           backgroundColor: Theme.of(context).cardColor,
-                          foregroundColor: Theme.of(context).colorScheme.primary,
+                          foregroundColor: Theme.of(context)
+                              .colorScheme
+                              .primary,
                           side: BorderSide(
                             color: Theme.of(context).dividerColor,
                           ),
@@ -1034,7 +1077,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
         });
       },
       onOpenRoom: widget.onOpenRoom,
-      canRequestExchange: (index) => !_requestingExchange &&
+      canRequestExchange: (index) =>
+          !_requestingExchange &&
           ShiftExchangeLogic.canOffer(
             ExchangeSlot(day: day, index: index, shift: shifts[index]),
             ref.read(currentUserIdProvider),

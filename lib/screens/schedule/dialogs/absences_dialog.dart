@@ -1,6 +1,3 @@
-
-
-
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
@@ -164,6 +161,7 @@ class _AbsencesDialogState extends State<AbsencesDialog> {
 
     return AlertDialog(
       title: const Text('Absences & vacations'),
+      scrollable: true,
       content: SizedBox(
         width: double.maxFinite,
         child: Column(
@@ -174,6 +172,14 @@ class _AbsencesDialogState extends State<AbsencesDialog> {
               onPressed: _isSaving ? null : _pickRange,
               icon: const Icon(Icons.calendar_today_outlined, size: 18),
               label: Text(rangeText),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Unfinished shifts during your absence will be reassigned to '
+              'available roommates or left unassigned.',
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
             ),
             const SizedBox(height: 16),
             Text(
@@ -194,33 +200,25 @@ class _AbsencesDialogState extends State<AbsencesDialog> {
                 ),
               )
             else
-              ConstrainedBox(
-                constraints: const BoxConstraints(maxHeight: 200),
-                child: ListView.builder(
-                  shrinkWrap: true,
-                  itemCount: _upcomingDateKeys.length,
-                  itemBuilder: (context, index) {
-                    final dateKey = _upcomingDateKeys[index];
-                    final parsed = ScheduleDates.fromKey(dateKey);
-                    final label = parsed != null
-                        ? DateFormat('EEEE, d MMMM', 'en_US').format(parsed)
-                        : dateKey;
+              ..._upcomingDateKeys.map((dateKey) {
+                final parsed = ScheduleDates.fromKey(dateKey);
+                final label = parsed != null
+                    ? DateFormat('EEEE, d MMMM', 'en_US').format(parsed)
+                    : dateKey;
 
-                    return ListTile(
-                      key: ValueKey(dateKey),
-                      contentPadding: EdgeInsets.zero,
-                      title: Text(label),
-                      trailing: IconButton(
-                        tooltip: 'Delete absence',
-                        icon: const Icon(Icons.delete_outline),
-                        onPressed: _isSaving
-                            ? null
-                            : () => _confirmDeleteRow(dateKey),
-                      ),
-                    );
-                  },
-                ),
-              ),
+                return ListTile(
+                  key: ValueKey(dateKey),
+                  contentPadding: EdgeInsets.zero,
+                  title: Text(label),
+                  trailing: IconButton(
+                    tooltip: 'Delete absence',
+                    icon: const Icon(Icons.delete_outline),
+                    onPressed: _isSaving
+                        ? null
+                        : () => _confirmDeleteRow(dateKey),
+                  ),
+                );
+              }),
             if (_error != null) ...[
               const SizedBox(height: 8),
               Text(

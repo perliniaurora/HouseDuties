@@ -216,8 +216,8 @@ class _DayScheduleCard extends StatelessWidget {
                       ),
                       subtitle: Text(
                         shifts[index].task.isEmpty
-                            ? 'Assigned to: ${shifts[index].assignedTo}'
-                            : 'Assigned to: ${shifts[index].assignedTo} - ${shifts[index].task}',
+                            ? 'Assigned to: ${shifts[index].assigneeLabel}'
+                            : 'Assigned to: ${shifts[index].assigneeLabel} - ${shifts[index].task}',
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

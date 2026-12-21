@@ -47,10 +47,17 @@ class PendingShiftRequests extends ConsumerWidget {
             ],
           ),
           data: (items) => items.isEmpty
-              ? Text(
-                  'No pending shift exchanges.',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ? Card(
+                  margin: EdgeInsets.zero,
+                  elevation: 0,
+                  color: Theme.of(context).cardColor,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                    side: BorderSide(color: Theme.of(context).dividerColor),
+                  ),
+                  child: const Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('No pending shift exchanges.'),
                   ),
                 )
               : Column(
@@ -74,16 +81,13 @@ class PendingShiftRequests extends ConsumerWidget {
             style: TextStyle(fontWeight: FontWeight.w600),
           ),
           for (final item in sent)
-            ListTile(
-              contentPadding: EdgeInsets.zero,
-              title: Text('${item.offered.label} ↔ ${item.requested.label}'),
-              subtitle: Text('To ${item.requested.shift.assignedTo}'),
-              trailing: Text(
-                item.status == 'accepted'
-                    ? 'Accepted'
-                    : item.status == 'declined'
-                    ? 'Declined'
-                    : 'Pending',
+            Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: _ExchangeRequestCard(
+                key: ValueKey('sent-$groupId/${item.id}'),
+                groupId: groupId,
+                request: item,
+                outgoing: true,
               ),
             ),
         ],
@@ -95,11 +99,13 @@ class PendingShiftRequests extends ConsumerWidget {
 class _ExchangeRequestCard extends ConsumerStatefulWidget {
   final String groupId;
   final ShiftExchange request;
+  final bool outgoing;
 
   const _ExchangeRequestCard({
     super.key,
     required this.groupId,
     required this.request,
+    this.outgoing = false,
   });
 
   @override
@@ -146,21 +152,34 @@ class _ExchangeRequestCardState extends ConsumerState<_ExchangeRequestCard> {
 
   Widget _slot(BuildContext context, String title, ExchangeSlot slot) {
     final date = ScheduleDates.fromKey(slot.day);
+    final colors = Theme.of(context).colorScheme;
     return Expanded(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            title,
-            style: TextStyle(
-              fontSize: 12,
-              color: Theme.of(context).colorScheme.onSurfaceVariant,
+      child: Container(
+        padding: const EdgeInsets.all(10),
+        decoration: BoxDecoration(
+          color: colors.primary.withValues(alpha: 0.07),
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              title,
+              style: TextStyle(fontSize: 12, color: colors.onSurfaceVariant),
             ),
-          ),
-          const SizedBox(height: 4),
-          Text(slot.label, style: const TextStyle(fontWeight: FontWeight.w600)),
-          Text(date == null ? slot.day : ScheduleDates.dayLabel(date)),
-        ],
+            const SizedBox(height: 4),
+            Text(
+              slot.label,
+              style: const TextStyle(fontWeight: FontWeight.w600),
+            ),
+            Text(
+              date == null
+                  ? slot.day
+                  : '${date.day} ${ScheduleDates.months[date.month - 1]}',
+              style: const TextStyle(fontSize: 12),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -195,35 +214,71 @@ class _ExchangeRequestCardState extends ConsumerState<_ExchangeRequestCard> {
               ],
             ),
             const SizedBox(height: 4),
-            Text('Requested by ${request.offered.shift.assignedTo}'),
-            const SizedBox(height: 16),
+            Text(
+              widget.outgoing
+                  ? 'Sent to ${request.requested.shift.assignedTo}'
+                  : 'Requested by ${request.offered.shift.assignedTo}',
+            ),
+            const SizedBox(height: 10),
+            Text(
+              widget.outgoing
+                  ? 'Requested shift exchange:'
+                  : 'Would like to exchange these shifts with you:',
+            ),
+            const SizedBox(height: 12),
             Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
+              crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                _slot(context, 'Their shift', request.offered),
+                _slot(
+                  context,
+                  widget.outgoing ? 'You' : request.offered.shift.assignedTo,
+                  request.offered,
+                ),
                 const Padding(
                   padding: EdgeInsets.symmetric(horizontal: 8),
                   child: Icon(Icons.swap_horiz),
                 ),
-                _slot(context, 'Your shift', request.requested),
+                _slot(
+                  context,
+                  widget.outgoing ? request.requested.shift.assignedTo : 'You',
+                  request.requested,
+                ),
               ],
             ),
             const SizedBox(height: 16),
-            if (_busy) const LinearProgressIndicator(),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.end,
-              children: [
-                TextButton(
-                  onPressed: _busy ? null : () => _respond(false),
-                  child: const Text('Decline'),
+            if (_busy && !widget.outgoing) const LinearProgressIndicator(),
+            if (widget.outgoing)
+              Align(
+                alignment: Alignment.centerRight,
+                child: Chip(
+                  label: Text(
+                    request.status == 'accepted'
+                        ? 'Accepted'
+                        : request.status == 'declined'
+                        ? 'Declined'
+                        : 'Pending',
+                  ),
                 ),
-                const SizedBox(width: 8),
-                FilledButton(
-                  onPressed: _busy ? null : () => _respond(true),
-                  child: const Text('Accept'),
-                ),
-              ],
-            ),
+              )
+            else
+              Row(
+                mainAxisAlignment: MainAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: OutlinedButton(
+                      onPressed: _busy ? null : () => _respond(false),
+                      child: const Text('Decline'),
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: FilledButton(
+                      onPressed: _busy ? null : () => _respond(true),
+                      child: const Text('Accept'),
+                    ),
+                  ),
+                ],
+              ),
           ],
         ),
       ),

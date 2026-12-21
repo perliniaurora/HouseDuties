@@ -91,8 +91,9 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
   Future<void> _changeDay(
     HomeGroup group,
     String day,
-    void Function(List<CleaningShift>) change,
-  ) async {
+    void Function(List<CleaningShift>) change, {
+    int? completedShiftIndex,
+  }) async {
     if (group.id.isEmpty || ScheduleDates.fromKey(day) == null) {
       throw ArgumentError('Invalid group or date.');
     }
@@ -113,7 +114,13 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
 
     await ref
         .read(syncServiceProvider)
-        .updateCalendarDay(group.id, day, updated, expectedShifts: previous);
+        .updateCalendarDay(
+          group.id,
+          day,
+          updated,
+          expectedShifts: previous,
+          completedShiftIndex: completedShiftIndex,
+        );
   }
 
   void _checkIndex(List<CleaningShift> shifts, int index) {
@@ -140,7 +147,7 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
       shifts[shiftIndex] = shifts[shiftIndex].copyWith(
         isCompleted: isCompleted,
       );
-    });
+    }, completedShiftIndex: isCompleted ? shiftIndex : null);
   }
 
   Future<void> updateShift(

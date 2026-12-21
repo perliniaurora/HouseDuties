@@ -245,8 +245,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                     Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        'No roommates available. '
-                        'Add a roommate in Groups first.',
+                        'No roommates available on this date.',
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

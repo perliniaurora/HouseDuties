@@ -1,0 +1,43 @@
+// Add as a sibling of match /groups/{groupId}, inside the documents match.
+// The existing group and shift exchange rules must remain in place.
+match /groups/{groupId}/houseActivity/{activityId} {
+  function groupBefore() {
+    return get(/databases/$(database)/documents/groups/$(groupId)).data;
+  }
+
+  function groupAfter() {
+    return getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+  }
+
+  function member() {
+    return request.auth != null
+      && request.auth.uid in groupBefore().memberUids;
+  }
+
+  function changed(field, fallback) {
+    return groupBefore().get(field, fallback) != groupAfter().get(field, fallback);
+  }
+
+  function validActivity(data) {
+    return data.keys().hasOnly([
+        'actorUid', 'actorName', 'type', 'detail', 'createdAt'
+      ])
+      && data.actorUid == request.auth.uid
+      && data.actorName is string
+      && data.actorName == groupBefore().get('memberNames', {}).get(request.auth.uid, '')
+      && data.detail is string
+      && data.detail.size() <= 1200
+      && data.createdAt == request.time
+      && request.auth.uid in groupAfter().memberUids
+      && (
+        (data.type == 'cleaningCompleted' && changed('calendarSchedule', {}))
+        || (data.type == 'purchaseRegistered' && changed('shoppingList', []))
+        || (data.type == 'repaymentRecorded' && changed('shoppingRepayments', []))
+        || (data.type == 'absenceAdded' && changed('absences', {}))
+      );
+  }
+
+  allow read: if member();
+  allow create: if member() && validActivity(request.resource.data);
+  allow update, delete: if false;
+}

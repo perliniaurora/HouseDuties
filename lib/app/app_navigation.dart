@@ -89,11 +89,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       4 => const ShoppingListPage(),
       _ => HomePage(
         activeGroup: activeGroup,
-        onOpenGroups: openGroups,
-        onOpenTasks: () => _selectTab(1),
-        onOpenSchedule: () => _selectTab(2),
-        onOpenWeather: () => _selectTab(3),
-        onOpenShopping: () => _selectTab(4),
         scrollController: _homeController,
       ),
     };

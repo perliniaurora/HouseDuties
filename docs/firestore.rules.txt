@@ -1,0 +1,333 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    match /groups/{groupId} {
+
+      function isAuthenticated() {
+        return request.auth != null;
+      }
+
+      function isMember() {
+        return isAuthenticated()
+          && request.auth.uid in resource.data.memberUids;
+      }
+
+      function isOwner() {
+        return isAuthenticated()
+          && resource.data.ownerId == request.auth.uid;
+      }
+
+      function validGroupData() {
+        return request.resource.data.name is string
+          && request.resource.data.location is string
+          && request.resource.data.ownerId is string
+          && request.resource.data.memberUids is list
+          && request.resource.data.memberNames is map
+          && request.resource.data.roommates is list
+          && request.resource.data.cleaningTasks is map
+          && request.resource.data.shoppingList is list
+          && request.resource.data.weeklySchedule is map
+          && request.resource.data.get('calendarSchedule', {}) is map
+          && request.resource.data.get('shoppingRepayments', []) is list
+          && request.resource.data.get('absences', {}) is map
+          && request.resource.data.updatedAt is timestamp;
+      }
+
+      function isJoiningGroup() {
+        return isAuthenticated()
+          && !(request.auth.uid in resource.data.memberUids)
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'memberUids',
+                'memberNames',
+                'roommates',
+                'updatedAt'
+              ])
+          && request.resource.data.memberUids
+              == resource.data.memberUids.concat([
+                request.auth.uid
+              ])
+          && request.resource.data.roommates.hasAll(resource.data.roommates)
+          && request.resource.data.roommates.size()
+              <= resource.data.roommates.size() + 1
+          && request.resource.data.roommates.size()
+              >= resource.data.roommates.size();
+      }
+
+      function isRemovingMember() {
+        return isMember()
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'memberUids',
+                'memberNames',
+                'roommates',
+                'updatedAt'
+              ])
+          && request.resource.data.memberUids.size()
+              < resource.data.memberUids.size()
+          && resource.data.memberUids
+              .hasAll(request.resource.data.memberUids)
+          && request.resource.data.memberUids.size() >= 1
+          && (resource.data.ownerId in request.resource.data.memberUids);
+      }
+
+      function validRepayment(repayment) {
+        return repayment is map
+          && repayment.keys().hasOnly([
+            'id',
+            'from',
+            'to',
+            'amountCents',
+            'recordedAt',
+            'recordedByUid'
+          ])
+          && repayment.id is string
+          && repayment.id.size() > 0
+          && repayment.from is map
+          && repayment.to is map
+          && repayment.from.uid is string
+          && repayment.from.uid.size() > 0
+          && repayment.from.name is string
+          && repayment.to.uid is string
+          && repayment.to.uid.size() > 0
+          && repayment.to.name is string
+          && repayment.from.uid != repayment.to.uid
+          && repayment.amountCents is int
+          && repayment.amountCents > 0
+          && repayment.recordedAt is string
+          && repayment.recordedByUid == request.auth.uid
+          && (
+            repayment.from.uid == request.auth.uid
+            || repayment.to.uid == request.auth.uid
+          );
+      }
+
+      function isAddingShoppingRepayment() {
+        let previous = resource.data.get('shoppingRepayments', []);
+        let next = request.resource.data.get('shoppingRepayments', []);
+
+        return isMember()
+          && request.resource.data.diff(resource.data)
+              .affectedKeys()
+              .hasOnly([
+                'shoppingRepayments',
+                'updatedAt'
+              ])
+          && next.size() == previous.size() + 1
+          && next == previous.concat([next[previous.size()]])
+          && validRepayment(next[previous.size()]);
+      }
+
+      allow read: if isMember();
+
+      allow create: if isAuthenticated()
+        && validGroupData()
+        && request.resource.data.ownerId == request.auth.uid
+        && request.resource.data.memberUids == [request.auth.uid]
+        && request.resource.data.get('shoppingRepayments', []).size() == 0;
+
+      allow update: if validGroupData()
+        && (
+          !resource.data.keys().hasAny(['calendarSchedule'])
+          || request.resource.data.keys().hasAll(['calendarSchedule'])
+        )
+        && (
+          (
+            isMember()
+            && request.resource.data.diff(resource.data)
+                .affectedKeys()
+                .hasOnly([
+                  'name',
+                  'location',
+                  'memberNames',
+                  'roommates',
+                  'cleaningTasks',
+                  'shoppingList',
+                  'weeklySchedule',
+                  'calendarSchedule',
+                  'absences',
+                  'updatedAt'
+                ])
+          )
+          || isRemovingMember()
+          || isJoiningGroup()
+          || isAddingShoppingRepayment()
+        );
+
+      allow delete: if isOwner();
+    }
+
+    match /groups/{groupId}/shiftExchanges/{exchangeId} {
+      function groupBefore() {
+        return get(/databases/$(database)/documents/groups/$(groupId)).data;
+      }
+
+      function groupAfter() {
+        return getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+      }
+
+      function member() {
+        return request.auth != null
+          && request.auth.uid in groupBefore().memberUids;
+      }
+
+      function participant(data) {
+        return request.auth.uid == data.requesterUid
+          || request.auth.uid == data.recipientUid;
+      }
+
+      function validSlot(slot, index, owner, group) {
+        return slot is map
+          && slot.keys().hasOnly(['day', 'index', 'shift'])
+          && slot.day is string
+          && slot.day.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+          && slot.index is int
+          && slot.index >= 0
+          && index is int
+          && index >= 0
+          && slot.shift is map
+          && slot.shift.keys().hasOnly([
+            'room', 'task', 'assignedTo', 'assignedToUid',
+            'isCompleted', 'exchangeRevision'
+          ])
+          && slot.shift.assignedToUid == owner
+          && slot.shift.assignedTo is string
+          && slot.shift.room is string
+          && slot.shift.task is string
+          && slot.shift.isCompleted == false
+          && slot.shift.exchangeRevision is string
+          && slot.shift.exchangeRevision.matches('^[A-Za-z0-9]{20}$')
+          && group.calendarSchedule[slot.day] is list
+          && index < group.calendarSchedule[slot.day].size()
+          && group.calendarSchedule[slot.day][index] == slot.shift;
+      }
+
+      function available(data, group) {
+        return !(data.recipientUid in
+            group.get('absences', {}).get(data.offered.day, []))
+          && !(data.requesterUid in
+            group.get('absences', {}).get(data.requested.day, []));
+      }
+
+      function validCreate(data) {
+        let group = groupAfter();
+        return data.keys().hasOnly([
+            'requesterUid', 'recipientUid', 'offered', 'requested',
+            'status', 'createdAt'
+          ])
+          && data.requesterUid == request.auth.uid
+          && data.recipientUid is string
+          && data.recipientUid != data.requesterUid
+          && data.recipientUid in groupBefore().memberUids
+          && data.status == 'pending'
+          && data.createdAt == request.time
+          && validSlot(data.offered, data.offered.index, data.requesterUid, group)
+          && validSlot(data.requested, data.requested.index, data.recipientUid, group)
+          && data.offered.shift.exchangeRevision != data.requested.shift.exchangeRevision
+          && exchangeId == data.offered.shift.exchangeRevision
+              + '_' + data.requested.shift.exchangeRevision
+          && available(data, group);
+      }
+
+      function swapped(slot, index, other, group) {
+        let shift = group.calendarSchedule[slot.day][index];
+        return shift.diff(slot.shift).affectedKeys().hasOnly([
+            'assignedTo', 'assignedToUid', 'exchangeRevision'
+          ])
+          && shift.assignedToUid == other.shift.assignedToUid
+          && shift.assignedTo == other.shift.assignedTo
+          && !shift.keys().hasAny(['exchangeRevision']);
+      }
+
+      function validAccept(before, after) {
+        let group = groupBefore();
+        let updated = groupAfter();
+        return after.diff(before).affectedKeys().hasOnly([
+            'status', 'respondedAt', 'acceptedOfferedIndex', 'acceptedRequestedIndex'
+          ])
+          && before.requesterUid in group.memberUids
+          && before.recipientUid in group.memberUids
+          && validSlot(before.offered, after.acceptedOfferedIndex,
+              before.requesterUid, group)
+          && validSlot(before.requested, after.acceptedRequestedIndex,
+              before.recipientUid, group)
+          && swapped(before.offered, after.acceptedOfferedIndex,
+              before.requested, updated)
+          && swapped(before.requested, after.acceptedRequestedIndex,
+              before.offered, updated)
+          && available(before, group)
+          && available(before, updated);
+      }
+
+      // The missing-document case allows the transaction's duplicate check.
+      allow get: if member() && (resource == null || participant(resource.data));
+      allow list: if member() && participant(resource.data);
+
+      allow create: if member() && validCreate(request.resource.data);
+
+      allow update: if member()
+        && request.auth.uid == resource.data.recipientUid
+        && resource.data.status == 'pending'
+        && request.resource.data.respondedAt == request.time
+        && (
+          (
+            request.resource.data.status == 'declined'
+            && request.resource.data.diff(resource.data).affectedKeys()
+              .hasOnly(['status', 'respondedAt'])
+          )
+          || (
+            request.resource.data.status == 'accepted'
+            && validAccept(resource.data, request.resource.data)
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    match /groups/{groupId}/houseActivity/{activityId} {
+      function groupBefore() {
+        return get(/databases/$(database)/documents/groups/$(groupId)).data;
+      }
+
+      function groupAfter() {
+        return getAfter(/databases/$(database)/documents/groups/$(groupId)).data;
+      }
+
+      function member() {
+        return request.auth != null
+          && request.auth.uid in groupBefore().memberUids;
+      }
+
+      function changed(field, fallback) {
+        return groupBefore().get(field, fallback) != groupAfter().get(field, fallback);
+      }
+
+      function validActivity(data) {
+        return data.keys().hasOnly([
+            'actorUid', 'actorName', 'type', 'detail', 'createdAt'
+          ])
+          && data.actorUid == request.auth.uid
+          && data.actorName is string
+          && data.actorName == groupBefore().get('memberNames', {}).get(request.auth.uid, '')
+          && data.detail is string
+          && data.detail.size() <= 1200
+          && data.createdAt == request.time
+          && request.auth.uid in groupAfter().memberUids
+          && (
+            (data.type == 'cleaningCompleted' && changed('calendarSchedule', {}))
+            || (data.type == 'purchaseRegistered' && changed('shoppingList', []))
+            || (data.type == 'repaymentRecorded' && changed('shoppingRepayments', []))
+            || (data.type == 'absenceAdded' && changed('absences', {}))
+          );
+      }
+
+      allow read: if member();
+      allow create: if member() && validActivity(request.resource.data);
+      allow update, delete: if false;
+    }
+  }
+}

@@ -1,5 +1,3 @@
-
-
 import 'dart:async';
 import 'dart:convert';
 
@@ -11,12 +9,16 @@ import '../models/cleaning_task.dart';
 import '../models/group_data.dart';
 import '../models/group_member.dart';
 import '../models/home_group.dart';
+import '../models/house_activity.dart';
 import '../models/shopping_item.dart';
 import '../models/shopping_purchase.dart';
 import '../models/shopping_repayment.dart';
+import '../utils/absence_shift_adjustment.dart';
 import '../utils/schedule_dates.dart';
 import '../utils/shift_generator.dart';
 import '../utils/shopping_balance_calculator.dart';
+
+import 'house_activity_service.dart';
 
 typedef FirestoreDocMap = Map<String, dynamic>;
 typedef FirestoreColRef = CollectionReference<FirestoreDocMap>;
@@ -31,6 +33,10 @@ class GroupSyncService {
   FirestoreColRef get _groupsCol => _db.collection('groups');
 
   FirestoreDocRef _groupDoc(String groupId) => _groupsCol.doc(groupId);
+
+  Stream<List<HouseActivity>> watchHouseActivity(String groupId) {
+    return HouseActivityService.watch(_groupDoc(groupId));
+  }
 
   Stream<List<HomeGroup>> watchGroupsForUser(String uid) {
     final knownGroupIds = <String>{};
@@ -450,6 +456,7 @@ class GroupSyncService {
         }
       }
 
+      ShoppingItem? registeredItem;
       if (newPurchase != null) {
         final rawNames = data['memberNames'];
         final rawUids = data['memberUids'];
@@ -468,6 +475,9 @@ class GroupSyncService {
         }
 
         final previousPurchase = current[purchaseIndex].purchase;
+        if (previousPurchase == null && !current[purchaseIndex].isBought) {
+          registeredItem = items[purchaseIndex];
+        }
 
         if (previousPurchase != null &&
             current[purchaseIndex].id == items[purchaseIndex].id) {
@@ -494,6 +504,15 @@ class GroupSyncService {
         'shoppingList': updated.map((item) => item.toJson()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      if (registeredItem != null) {
+        HouseActivityService.record(
+          transaction,
+          doc,
+          data,
+          HouseActivityType.purchaseRegistered,
+          registeredItem.name,
+        );
+      }
     });
   }
 
@@ -588,6 +607,13 @@ class GroupSyncService {
         ],
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      HouseActivityService.record(
+        transaction,
+        doc,
+        data,
+        HouseActivityType.repaymentRecorded,
+        '${fromMember.displayName} → ${toMember.displayName}',
+      );
     });
   }
 
@@ -643,6 +669,7 @@ class GroupSyncService {
     String dateKey,
     List<CleaningShift> shifts, {
     required List<CleaningShift> expectedShifts,
+    int? completedShiftIndex,
   }) async {
     if (ScheduleDates.fromKey(dateKey) == null) {
       throw ArgumentError('Invalid calendar date.');
@@ -652,9 +679,10 @@ class GroupSyncService {
 
     await _db.runTransaction<void>((transaction) async {
       final snapshot = await transaction.get(doc);
-      final rawSchedule = snapshot.data()?['calendarSchedule'];
+      final data = snapshot.data();
+      final rawSchedule = data?['calendarSchedule'];
 
-      if (rawSchedule is! Map) {
+      if (data == null || rawSchedule is! Map) {
         throw StateError('Calendar not available.');
       }
 
@@ -675,6 +703,13 @@ class GroupSyncService {
         }
       }
 
+      AbsenceShiftAdjustment.validateDayChange(
+        previous: current,
+        next: shifts,
+        absent: _decodeAbsencesMap(data)[dateKey] ?? const <String>{},
+        members: _calendarMembers(data),
+      );
+
       final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
 
       if (shifts.isEmpty) {
@@ -689,6 +724,20 @@ class GroupSyncService {
         'calendarSchedule': updatedSchedule,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      if (completedShiftIndex != null &&
+          completedShiftIndex >= 0 &&
+          completedShiftIndex < current.length &&
+          completedShiftIndex < shifts.length &&
+          !current[completedShiftIndex].isCompleted &&
+          shifts[completedShiftIndex].isCompleted) {
+        HouseActivityService.record(
+          transaction,
+          doc,
+          data,
+          HouseActivityType.cleaningCompleted,
+          '${shifts[completedShiftIndex].room} · $dateKey',
+        );
+      }
     });
   }
 
@@ -798,9 +847,9 @@ class GroupSyncService {
     if (groupId.isEmpty) {
       return Stream.value(<String, Set<String>>{});
     }
-    return _groupDoc(groupId).snapshots().map(
-      (snap) => _decodeAbsencesMap(snap.data()),
-    );
+    return _groupDoc(groupId)
+        .snapshots()
+        .map((snap) => _decodeAbsencesMap(snap.data()));
   }
 
   Future<Map<String, Set<String>>> fetchAbsencesOnce(String groupId) async {
@@ -811,6 +860,79 @@ class GroupSyncService {
     return _decodeAbsencesMap(snap.data());
   }
 
+  Set<String> _registeredCalendarUids(Map<String, dynamic> data) {
+    final rawUids = data['memberUids'];
+    return {
+      if (rawUids is List)
+        for (final uid in rawUids.whereType<String>())
+          if (uid.trim().isNotEmpty) uid.trim(),
+    };
+  }
+
+  List<GroupMember> _calendarMembers(Map<String, dynamic> data) {
+    final rawNames = data['memberNames'];
+    final names = <String, String>{
+      if (rawNames is Map)
+        for (final entry in rawNames.entries)
+          if (entry.key.toString().trim().isNotEmpty)
+            entry.key.toString().trim(): entry.value?.toString() ?? '',
+    };
+    for (final uid in _registeredCalendarUids(data)) {
+      names.putIfAbsent(uid, () => uid);
+    }
+    return [
+      for (final entry in names.entries)
+        GroupMember(uid: entry.key, name: entry.value),
+    ];
+  }
+
+  /// Update only the assignment fields of modified rows, preserving all other
+  /// calendar data and clearing exchange revisions on reassigned shifts.
+  Map<String, dynamic>? _adjustCalendarForAbsences(
+    Map<String, dynamic> data,
+    Map<String, Set<String>> absences,
+    Iterable<String> affectedDates,
+    DateTime today, {
+    bool fillUnassigned = false,
+  }) {
+    final raw = data['calendarSchedule'];
+    if (raw is! Map) {
+      throw StateError('Calendar not available.');
+    }
+    final schedule = CalendarScheduleData.decode(raw);
+    final changes = AbsenceShiftAdjustment.adjust(
+      schedule: schedule,
+      affectedDates: affectedDates,
+      today: today,
+      members: _calendarMembers(data),
+      registeredUids: _registeredCalendarUids(data),
+      absences: absences,
+      fillUnassigned: fillUnassigned,
+    );
+    if (changes.isEmpty) return null;
+
+    final updated = Map<String, dynamic>.from(raw);
+    for (final entry in changes.entries) {
+      final original = raw[entry.key] as List;
+      final previous = schedule[entry.key]!;
+      if (original.length != previous.length ||
+          previous.length != entry.value.length) {
+        throw StateError('Calendar day contains invalid shifts.');
+      }
+      updated[entry.key] = [
+        for (var index = 0; index < previous.length; index++)
+          if (identical(previous[index], entry.value[index]))
+            original[index]
+          else
+            (Map<String, dynamic>.from(original[index] as Map)
+              ..['assignedTo'] = entry.value[index].assignedTo
+              ..['assignedToUid'] = entry.value[index].assignedToUid
+              ..remove('exchangeRevision')),
+      ];
+    }
+    return updated;
+  }
+
   Future<void> setAbsenceRange({
     required String groupId,
     required String uid,
@@ -819,6 +941,7 @@ class GroupSyncService {
     if (groupId.isEmpty || uid.isEmpty || dateKeys.isEmpty) return;
 
     final doc = _groupDoc(groupId);
+    final today = ScheduleDates.dateOnly(DateTime.now());
     await _db.runTransaction<void>((transaction) async {
       final snap = await transaction.get(doc);
       final data = snap.data();
@@ -826,10 +949,28 @@ class GroupSyncService {
 
       final updated = _decodeAbsencesMap(data);
 
-      for (final key in dateKeys) {
-        if (ScheduleDates.fromKey(key) == null) continue;
-        updated.putIfAbsent(key, () => <String>{}).add(uid);
+      final affectedDates = dateKeys
+          .where((key) => ScheduleDates.fromKey(key) != null)
+          .toSet();
+      if (affectedDates.isEmpty) return;
+
+      final addedDates = <String>[];
+      for (final key in affectedDates) {
+        if (updated.putIfAbsent(key, () => <String>{}).add(uid)) {
+          addedDates.add(key);
+        }
       }
+      addedDates.sort();
+
+      final calendar = _adjustCalendarForAbsences(
+        data,
+        updated,
+        affectedDates,
+        today,
+      );
+      // Re-saving an existing period repairs stale assignments without
+      // recording a duplicate absence in House activity.
+      if (addedDates.isEmpty && calendar == null) return;
 
       final encoded = <String, List<String>>{};
       for (final entry in updated.entries) {
@@ -840,9 +981,21 @@ class GroupSyncService {
       }
 
       transaction.update(doc, {
-        'absences': encoded,
+        if (addedDates.isNotEmpty) 'absences': encoded,
+        if (calendar != null) 'calendarSchedule': calendar,
         'updatedAt': FieldValue.serverTimestamp(),
       });
+      if (addedDates.isNotEmpty) {
+        HouseActivityService.record(
+          transaction,
+          doc,
+          data,
+          HouseActivityType.absenceAdded,
+          addedDates.length == 1
+              ? addedDates.first
+              : '${addedDates.length} days · ${addedDates.first} – ${addedDates.last}',
+        );
+      }
     });
   }
 
@@ -854,6 +1007,7 @@ class GroupSyncService {
     if (groupId.isEmpty || uid.isEmpty) return;
 
     final doc = _groupDoc(groupId);
+    final today = ScheduleDates.dateOnly(DateTime.now());
     await _db.runTransaction<void>((transaction) async {
       final snap = await transaction.get(doc);
       final data = snap.data();
@@ -861,12 +1015,16 @@ class GroupSyncService {
 
       final updated = _decodeAbsencesMap(data);
       final setForDay = updated[dateKey];
-      if (setForDay != null) {
-        setForDay.remove(uid);
-        if (setForDay.isEmpty) {
-          updated.remove(dateKey);
-        }
-      }
+      if (setForDay == null || !setForDay.remove(uid)) return;
+      if (setForDay.isEmpty) updated.remove(dateKey);
+
+      final calendar = _adjustCalendarForAbsences(
+        data,
+        updated,
+        [dateKey],
+        today,
+        fillUnassigned: true,
+      );
 
       final encoded = <String, List<String>>{};
       for (final entry in updated.entries) {
@@ -878,6 +1036,7 @@ class GroupSyncService {
 
       transaction.update(doc, {
         'absences': encoded,
+        if (calendar != null) 'calendarSchedule': calendar,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
