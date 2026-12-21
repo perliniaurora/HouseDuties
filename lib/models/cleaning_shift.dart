@@ -5,6 +5,7 @@ class CleaningShift {
   final String assignedTo;
   final String assignedToUid;
   final bool isCompleted;
+  final String exchangeRevision;
 
   const CleaningShift({
     this.task = '',
@@ -12,6 +13,7 @@ class CleaningShift {
     required this.assignedTo,
     this.assignedToUid = '',
     this.isCompleted = false,
+    this.exchangeRevision = '',
   });
 
   CleaningShift copyWith({
@@ -20,8 +22,17 @@ class CleaningShift {
     String? assignedTo,
     String? assignedToUid,
     bool? isCompleted,
+    String? exchangeRevision,
   }) {
+    final changed =
+        (task != null && task != this.task) ||
+        (room != null && room != this.room) ||
+        (assignedTo != null && assignedTo != this.assignedTo) ||
+        (assignedToUid != null && assignedToUid != this.assignedToUid) ||
+        (isCompleted != null && isCompleted != this.isCompleted);
     return CleaningShift(
+      exchangeRevision:
+          exchangeRevision ?? (changed ? '' : this.exchangeRevision),
       task: task ?? this.task,
       room: room ?? this.room,
       assignedTo: assignedTo ?? this.assignedTo,
@@ -37,6 +48,7 @@ class CleaningShift {
       'assignedTo': assignedTo,
       'assignedToUid': assignedToUid,
       'isCompleted': isCompleted,
+      if (exchangeRevision.isNotEmpty) 'exchangeRevision': exchangeRevision,
     };
   }
 
@@ -47,6 +59,7 @@ class CleaningShift {
       assignedTo: json['assignedTo'] as String? ?? '',
       assignedToUid: json['assignedToUid'] as String? ?? '',
       isCompleted: json['isCompleted'] as bool? ?? false,
+      exchangeRevision: json['exchangeRevision'] as String? ?? '',
     );
   }
 }

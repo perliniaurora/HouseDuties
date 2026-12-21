@@ -9,10 +9,14 @@ import 'package:intl/intl.dart';
 import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import '../../providers/group_absences_provider.dart';
+import '../../models/shift_exchange.dart';
+import '../../providers/shift_exchange_provider.dart';
+import '../../utils/shift_exchange_logic.dart';
 import '../../utils/schedule_dates.dart';
 import '../../utils/shift_generator.dart';
 import 'dialogs/absences_dialog.dart';
 import 'dialogs/generate_shifts_dialog.dart';
+import 'dialogs/request_exchange_dialog.dart';
 import 'widgets/schedule_calendar.dart';
 import 'add_shift_page.dart';
 
@@ -20,6 +24,7 @@ export 'add_shift_page.dart';
 part 'widgets/day_schedule_card.dart';
 
 enum _DayMenuAction { editShifts, deleteShifts }
+enum _OwnShiftAction { edit, exchange, delete }
 
 class SchedulePage extends ConsumerStatefulWidget {
   final void Function(String room)? onOpenRoom;
@@ -36,6 +41,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
   bool _monthView = false;
   bool _showAllWeek = false;
   bool _generatingShifts = false;
+  bool _requestingExchange = false;
 
   final Set<String> _pendingRemovedAbsences = <String>{};
 
@@ -206,7 +212,8 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     final current = shifts[index].toJson();
     final previous = expected.toJson();
 
-    if (current.entries.any((entry) => previous[entry.key] != entry.value)) {
+    if (current.length != previous.length ||
+        current.entries.any((entry) => previous[entry.key] != entry.value)) {
       throw StateError('Shift changed. Please try again.');
     }
   }
@@ -404,6 +411,129 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       if (mounted) {
         setState(() => _generatingShifts = false);
       }
+    }
+  }
+
+  Future<void> _requestExchange(HomeGroup group, ExchangeSlot offered) async {
+    if (_requestingExchange) return;
+
+    final uid = ref.read(currentUserIdProvider);
+    final today = DateTime.now();
+    if (!ShiftExchangeLogic.canOffer(offered, uid, today)) return;
+
+    final schedule = ref
+        .read(calendarScheduleProvider)[group.id]
+        ?.asData
+        ?.value;
+    if (schedule == null) return;
+
+    final memberUids = {
+      for (final member in _currentMembers(group))
+        if (member.uid.isNotEmpty &&
+            !member.uid.startsWith('legacy_') &&
+            !member.uid.startsWith('local_'))
+          member.uid,
+    };
+    final absences = _currentAbsences();
+    final candidates = <ExchangeSlot>[];
+    for (final entry in schedule.entries) {
+      for (var index = 0; index < entry.value.length; index++) {
+        final slot = ExchangeSlot(
+          day: entry.key,
+          index: index,
+          shift: entry.value[index],
+        );
+        final other = slot.shift.assignedToUid;
+        if (other != uid &&
+            memberUids.contains(other) &&
+            ShiftExchangeLogic.canOffer(slot, other, today) &&
+            ShiftExchangeLogic.available(offered, slot, absences)) {
+          candidates.add(slot);
+        }
+      }
+    }
+    candidates.sort((a, b) => a.day.compareTo(b.day));
+    if (candidates.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+            'No eligible future shifts to exchange with a roommate.',
+          ),
+        ),
+      );
+      return;
+    }
+
+    setState(() => _requestingExchange = true);
+    try {
+      final selected = await showDialog<ExchangeSlot>(
+        context: context,
+        builder: (_) =>
+            RequestExchangeDialog(offered: offered, candidates: candidates),
+      );
+      if (!mounted || selected == null) return;
+      await ref
+          .read(shiftExchangeServiceProvider)
+          .requestExchange(group.id, offered: offered, requested: selected);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Shift exchange request sent.')),
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            error is ShiftExchangeException
+                ? error.message
+                : 'Could not send the request. Please try again.',
+          ),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _requestingExchange = false);
+    }
+  }
+
+  Future<void> _ownShiftAction(
+    HomeGroup group,
+    String day,
+    int index,
+    CleaningShift shift,
+    _OwnShiftAction action,
+  ) async {
+    switch (action) {
+      case _OwnShiftAction.edit:
+        await _editShift(group, day, index, shift);
+        break;
+      case _OwnShiftAction.exchange:
+        await _requestExchange(
+          group,
+          ExchangeSlot(day: day, index: index, shift: shift),
+        );
+        break;
+      case _OwnShiftAction.delete:
+        final confirmed = await showDialog<bool>(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Delete shift?'),
+            content: Text('Delete the shift for ${shift.room}?'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(false),
+                child: const Text('Cancel'),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.of(context).pop(true),
+                child: const Text('Delete'),
+              ),
+            ],
+          ),
+        );
+        if (mounted && confirmed == true) {
+          await _deleteShift(group, day, index, shift);
+        }
+        break;
     }
   }
 
@@ -904,6 +1034,14 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
         });
       },
       onOpenRoom: widget.onOpenRoom,
+      canRequestExchange: (index) => !_requestingExchange &&
+          ShiftExchangeLogic.canOffer(
+            ExchangeSlot(day: day, index: index, shift: shifts[index]),
+            ref.read(currentUserIdProvider),
+            today,
+          ),
+      onOwnShiftAction: (index, action) =>
+          _ownShiftAction(group, day, index, shifts[index], action),
       onAddShift: () => addShift(day),
       onMenuSelected: (action) {
         _manageShiftsModal(

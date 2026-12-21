@@ -8,6 +8,8 @@ class _DayScheduleCard extends StatelessWidget {
   final VoidCallback onAddShift;
   final void Function(String room)? onOpenRoom;
   final void Function(_DayMenuAction action) onMenuSelected;
+  final bool Function(int index) canRequestExchange;
+  final void Function(int index, _OwnShiftAction action) onOwnShiftAction;
 
   const _DayScheduleCard({
     required this.dayName,
@@ -17,6 +19,8 @@ class _DayScheduleCard extends StatelessWidget {
     required this.onAddShift,
     required this.onOpenRoom,
     required this.onMenuSelected,
+    required this.canRequestExchange,
+    required this.onOwnShiftAction,
   });
 
   @override
@@ -225,6 +229,25 @@ class _DayScheduleCard extends StatelessWidget {
                       },
                     ),
                   ),
+                  if (canRequestExchange(index))
+                    PopupMenuButton<_OwnShiftAction>(
+                      tooltip: 'Shift actions',
+                      onSelected: (action) => onOwnShiftAction(index, action),
+                      itemBuilder: (_) => const [
+                        PopupMenuItem(
+                          value: _OwnShiftAction.edit,
+                          child: Text('Edit shift'),
+                        ),
+                        PopupMenuItem(
+                          value: _OwnShiftAction.exchange,
+                          child: Text('Request exchange'),
+                        ),
+                        PopupMenuItem(
+                          value: _OwnShiftAction.delete,
+                          child: Text('Delete shift'),
+                        ),
+                      ],
+                    ),
                   if (onOpenRoom != null)
                     IconButton(
                       tooltip: 'View room tasks',

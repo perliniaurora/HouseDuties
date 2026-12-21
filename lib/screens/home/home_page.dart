@@ -9,6 +9,7 @@ import '../../models/home_group.dart';
 import '../../providers.dart';
 import '../../providers/group_absences_provider.dart';
 import '../../utils/schedule_dates.dart';
+import 'widgets/pending_shift_requests.dart';
 
 class _TileData {
   final IconData icon;
@@ -377,6 +378,8 @@ class HomePage extends ConsumerWidget {
                     ),
                   )
                 else ...[
+                  PendingShiftRequests(groupId: activeGroup!.id),
+                  const SizedBox(height: 24),
                   Padding(
                     padding: const EdgeInsets.only(left: 2, bottom: 12),
                     child: Text(

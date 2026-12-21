@@ -355,7 +355,8 @@ class GroupSyncService {
             if (shift is Map && shift['room'] == oldRoomName) {
               if (renamed != null) {
                 updatedShifts.add({
-                  ...Map<String, dynamic>.from(shift),
+                  ...(Map<String, dynamic>.from(shift)
+                    ..remove('exchangeRevision')),
                   'room': renamed,
                 });
               }
@@ -667,9 +668,9 @@ class GroupSyncService {
       for (var i = 0; i < current.length; i++) {
         final expected = expectedShifts[i].toJson();
 
-        if (current[i].toJson().entries.any(
-          (entry) => expected[entry.key] != entry.value,
-        )) {
+        final actual = current[i].toJson();
+        if (actual.length != expected.length ||
+            actual.entries.any((entry) => expected[entry.key] != entry.value)) {
           throw StateError('Shifts changed. Please try again.');
         }
       }
