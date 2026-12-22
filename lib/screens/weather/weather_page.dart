@@ -500,7 +500,7 @@ class _WeatherPageState extends State<WeatherPage> {
                                                   forecast[index].date,
                                                   now,
                                                 )
-                                                ? 'Today (${forecast[index].date.day}/${forecast[index].date.month})'
+                                                ? 'Today ${forecast[index].date.day}/${forecast[index].date.month}'
                                                 : '${weekdays[forecast[index].date.weekday - 1]} ${forecast[index].date.day}/${forecast[index].date.month}',
                                             style: TextStyle(
                                               fontSize: 15,
