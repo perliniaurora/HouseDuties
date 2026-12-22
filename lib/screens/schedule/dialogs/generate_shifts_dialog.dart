@@ -23,6 +23,7 @@ class GenerateShiftsDialog extends StatefulWidget {
 
 class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
   late ShiftGenerationScope _scope;
+  bool _avoidItalianHolidays = false;
   late final Map<String, int> _weekly;
   late final Map<String, int> _monthly;
 
@@ -77,6 +78,17 @@ class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
             ),
             const SizedBox(height: 8),
             Text(period),
+            CheckboxListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Avoid Italian public holidays'),
+              subtitle: const Text(
+                'Only new shifts; existing shifts keep their dates.',
+              ),
+              value: _avoidItalianHolidays,
+              onChanged: (value) => setState(() {
+                _avoidItalianHolidays = value ?? false;
+              }),
+            ),
             const SizedBox(height: 16),
             Text(
               _scope == ShiftGenerationScope.week
@@ -132,6 +144,7 @@ class _GenerateShiftsDialogState extends State<GenerateShiftsDialog> {
               : () => Navigator.of(context).pop(
                   ShiftGenerationConfig(
                     scope: _scope,
+                    avoidItalianHolidays: _avoidItalianHolidays,
                     repetitionsByRoom: Map.of(_frequencies),
                   ),
                 ),

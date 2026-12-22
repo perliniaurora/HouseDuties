@@ -6,6 +6,8 @@ import '../../constants/design_tokens.dart';
 import '../../providers.dart';
 import '../../models/shift_exchange.dart';
 import '../../providers/shift_exchange_provider.dart';
+import '../../providers/holidays_provider.dart';
+import '../../services/holiday_api.dart';
 import '../../utils/shift_exchange_logic.dart';
 import '../../utils/absence_shift_adjustment.dart';
 import '../../utils/calendar_member_colors.dart';
@@ -17,6 +19,7 @@ import 'dialogs/generate_shifts_dialog.dart';
 import 'dialogs/request_exchange_dialog.dart';
 import 'widgets/schedule_calendar.dart';
 import 'widgets/calendar_color_dot.dart';
+import 'widgets/holiday_banner.dart';
 import 'add_shift_page.dart';
 
 export 'add_shift_page.dart';
@@ -331,9 +334,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
 
     if (rooms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Add at least one room in Tasks first.'),
-        ),
+        const SnackBar(content: Text('Add at least one room in Tasks first.')),
       );
       return;
     }
@@ -390,8 +391,12 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       debugPrint('Auto-generate shifts error: $error');
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Could not generate shifts. Please try again.'),
+        SnackBar(
+          content: Text(
+            error is HolidayException
+                ? 'Italian holidays unavailable. No shifts generated. Retry or turn off holiday avoidance.'
+                : 'Could not generate shifts. Please try again.',
+          ),
         ),
       );
     } finally {
@@ -569,6 +574,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: _dayLabel(day),
+          dateKey: day,
           tasksByRoom: _currentTasksByRoom(group),
           members: members,
           allMembers: _currentMembers(group),
@@ -603,6 +609,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       MaterialPageRoute(
         builder: (context) => AddShiftPage(
           day: _dayLabel(day),
+          dateKey: day,
           tasksByRoom: _currentTasksByRoom(group),
           members: members,
           allMembers: _currentMembers(group),
@@ -978,6 +985,21 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     );
     final today = ScheduleDates.dateOnly(DateTime.now());
 
+    final visibleDates = _monthView
+        ? ScheduleDates.monthDays(_selectedDate)
+        : ScheduleDates.weekDays(_selectedDate);
+    final holidayYears = visibleDates.map((date) => date.year).toSet();
+    final holidayStates = {
+      for (final year in holidayYears)
+        year: ref.watch(italianHolidaysProvider(year)),
+    };
+    final holidays = <String, String>{
+      for (final state in holidayStates.values)
+        if (state.asData != null) ...state.asData!.value,
+    };
+    final holidayError = holidayStates.values.any((state) => state.hasError);
+    final holidayLoading = holidayStates.values.any((state) => state.isLoading);
+
     final datesToDisplay = !_monthView && _showAllWeek
         ? ScheduleDates.weekDays(_selectedDate)
         : [_selectedDate];
@@ -997,6 +1019,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                   shiftsByDate: shiftsByDate,
                   members: members,
                   absencesByDate: absencesByDate,
+                  holidays: holidays,
                   onNavigate: _navigate,
                   onDateSelected: (date) {
                     setState(() {
@@ -1017,6 +1040,27 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                     });
                   },
                 ),
+                if (holidayError)
+                  Row(
+                    children: [
+                      const Expanded(
+                        child: Text('Italian holidays unavailable.'),
+                      ),
+                      TextButton(
+                        onPressed: () {
+                          for (final year in holidayYears) {
+                            ref.invalidate(italianHolidaysProvider(year));
+                          }
+                        },
+                        child: const Text('Retry'),
+                      ),
+                    ],
+                  )
+                else if (holidayLoading)
+                  const Padding(
+                    padding: EdgeInsets.only(top: 8),
+                    child: Text('Loading Italian public holidays…'),
+                  ),
                 const SizedBox(height: 10),
                 Row(
                   children: [
@@ -1074,6 +1118,10 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
                 if (!_monthView) _buildShowAllWeekSwitch(context),
                 const SizedBox(height: 12),
                 for (final date in datesToDisplay) ...[
+                  if (holidays.containsKey(ScheduleDates.key(date)))
+                    HolidayBanner(
+                      holidayName: holidays[ScheduleDates.key(date)],
+                    ),
                   () {
                     final dayKey = ScheduleDates.key(date);
                     return _buildDayAbsenceBanner(

@@ -1,17 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../models/cleaning_shift.dart';
 import '../../models/cleaning_task.dart';
 import '../../models/group_member.dart';
+import '../../providers/holidays_provider.dart';
+import '../../utils/schedule_dates.dart';
 import '../../utils/calendar_member_colors.dart';
 import 'widgets/calendar_color_dot.dart';
+import 'widgets/holiday_banner.dart';
 
-class AddShiftPage extends StatefulWidget {
+class AddShiftPage extends ConsumerStatefulWidget {
   final String day;
   final Map<String, List<CleaningTask>> tasksByRoom;
   final List<GroupMember> members;
   final List<GroupMember>? allMembers;
   final CleaningShift? initialShift;
+  final String? dateKey;
 
   const AddShiftPage({
     super.key,
@@ -20,13 +25,14 @@ class AddShiftPage extends StatefulWidget {
     required this.members,
     this.allMembers,
     this.initialShift,
+    this.dateKey,
   });
 
   @override
-  State<AddShiftPage> createState() => _AddShiftPageState();
+  ConsumerState<AddShiftPage> createState() => _AddShiftPageState();
 }
 
-class _AddShiftPageState extends State<AddShiftPage> {
+class _AddShiftPageState extends ConsumerState<AddShiftPage> {
   String? selectedRoommateUid;
   String? selectedRoom;
 
@@ -119,6 +125,16 @@ class _AddShiftPageState extends State<AddShiftPage> {
 
   @override
   Widget build(BuildContext context) {
+    final date = ScheduleDates.fromKey(widget.dateKey ?? '');
+    final holiday = date == null
+        ? null
+        : ref.watch(italianHolidaysProvider(date.year));
+    final holidayName = holiday?.asData?.value[widget.dateKey];
+    final checkingHoliday =
+        holiday != null &&
+        holiday.isLoading &&
+        !holiday.hasError &&
+        holiday.asData == null;
     final rooms = availableRooms;
     final isEditing = widget.initialShift != null;
     final colors = CalendarMemberColors.forMembers(
@@ -145,6 +161,16 @@ class _AddShiftPageState extends State<AddShiftPage> {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+          if (checkingHoliday)
+            const Padding(
+              padding: EdgeInsets.only(bottom: 10),
+              child: Text('Checking Italian public holidays…'),
+            )
+          else if (holidayName != null || holiday?.hasError == true)
+            HolidayBanner(
+              holidayName: holidayName,
+              unavailable: holiday?.hasError == true,
+            ),
           Card(
             color: Theme.of(context).cardColor,
             elevation: 0,
@@ -309,7 +335,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                         borderRadius: BorderRadius.circular(14),
                       ),
                     ),
-                    onPressed: saveShift,
+                    onPressed: checkingHoliday ? null : saveShift,
                     child: Text(
                       isEditing ? 'Update Shift' : 'Save Shift',
                       style: const TextStyle(

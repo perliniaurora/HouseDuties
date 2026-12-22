@@ -8,6 +8,7 @@ import '../models/cleaning_shift.dart';
 import '../models/home_group.dart';
 import '../models/home_groups_state.dart';
 import '../utils/schedule_dates.dart';
+import 'holidays_provider.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 
@@ -156,13 +157,28 @@ class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
       throw StateError('Calendar not loaded.');
     }
 
-    return ref
-        .read(syncServiceProvider)
-        .applyGeneratedShifts(
-          group.id,
-          selectedDate: selectedDate,
-          config: config,
-        );
+    final sync = ref.read(syncServiceProvider);
+    final excludedDates = config.avoidItalianHolidays
+        ? (await ref
+                  .read(holidayServiceProvider)
+                  .forDates(
+                    ShiftGenerator.periodDays(selectedDate, config.scope),
+                  ))
+              .keys
+              .toSet()
+        : <String>{};
+
+    if (!ref.mounted ||
+        ref.read(homeGroupsProvider).activeGroup?.id != group.id) {
+      throw StateError('Active group changed. Reopen auto-generate.');
+    }
+
+    return sync.applyGeneratedShifts(
+      group.id,
+      selectedDate: selectedDate,
+      config: config,
+      excludedDates: excludedDates,
+    );
   }
 }
 

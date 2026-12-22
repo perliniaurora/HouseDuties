@@ -890,8 +890,12 @@ class GroupSyncService {
     String groupId, {
     required DateTime selectedDate,
     required ShiftGenerationConfig config,
+    Set<String>? excludedDates,
   }) async {
     if (groupId.isEmpty) throw ArgumentError('Invalid home group.');
+    if (config.avoidItalianHolidays && excludedDates == null) {
+      throw StateError('Holiday dates must be loaded before generation.');
+    }
 
     final doc = _groupDoc(groupId);
     final today = ScheduleDates.dateOnly(DateTime.now());
@@ -934,6 +938,7 @@ class GroupSyncService {
         existingSchedule: decoded,
         absencesByDate: absences,
         config: config,
+        excludedDates: excludedDates,
       );
 
       if (result.addedCount == 0 && repaired == null) return result;

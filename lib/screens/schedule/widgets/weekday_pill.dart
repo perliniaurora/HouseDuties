@@ -11,6 +11,7 @@ class WeekdayPill extends StatelessWidget {
   final bool isSelected;
   final bool isToday;
   final List<CalendarDayMarker> markers;
+  final String? holidayName;
   final VoidCallback onTap;
 
   const WeekdayPill({
@@ -22,6 +23,7 @@ class WeekdayPill extends StatelessWidget {
     required this.isSelected,
     required this.isToday,
     required this.markers,
+    this.holidayName,
     required this.onTap,
   });
 
@@ -41,6 +43,7 @@ class WeekdayPill extends StatelessWidget {
       child: Tooltip(
         message: [
           '$dayName ${dayNumber ?? ''}'.trim(),
+          if (holidayName != null) 'Italian public holiday: $holidayName',
           if (markers.isEmpty) 'No shifts',
           for (final marker in markers) marker.description,
         ].join('\n'),
@@ -75,7 +78,16 @@ class WeekdayPill extends StatelessWidget {
                     style: TextStyle(
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
-                      color: textColor,
+                      color: holidayName != null && !isSelected
+                          ? scheme.secondary
+                          : textColor,
+                      decoration: holidayName == null
+                          ? TextDecoration.none
+                          : TextDecoration.underline,
+                      decorationColor: isSelected
+                          ? scheme.onPrimary
+                          : scheme.secondary,
+                      decorationThickness: 2,
                     ),
                   ),
                 const SizedBox(height: 5),

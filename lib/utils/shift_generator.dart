@@ -7,10 +7,12 @@ enum ShiftGenerationScope { week, month }
 class ShiftGenerationConfig {
   final ShiftGenerationScope scope;
   final Map<String, int> repetitionsByRoom;
+  final bool avoidItalianHolidays;
 
   const ShiftGenerationConfig({
     required this.scope,
     required this.repetitionsByRoom,
+    this.avoidItalianHolidays = false,
   });
 }
 
@@ -75,7 +77,14 @@ class ShiftGenerator {
     required Map<String, List<CleaningShift>> existingSchedule,
     required Map<String, Set<String>> absencesByDate,
     required ShiftGenerationConfig config,
+    Set<String>? excludedDates,
   }) {
+    if (config.avoidItalianHolidays && excludedDates == null) {
+      throw StateError('Holiday dates must be loaded before generation.');
+    }
+    final blockedDates = config.avoidItalianHolidays
+        ? excludedDates!
+        : const <String>{};
     final roommates = realRoommates(members);
     final period = periodDays(selectedDate, config.scope);
     final periodKeys = period.map(ScheduleDates.key).toList();
@@ -87,6 +96,7 @@ class ShiftGenerator {
     );
     final candidates = periodKeys.where((key) {
       return key.compareTo(todayKey) >= 0 &&
+          !blockedDates.contains(key) &&
           roommates.any(
             (member) =>
                 !(absencesByDate[key] ?? const <String>{}).contains(member.uid),

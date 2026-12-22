@@ -15,6 +15,7 @@ class ScheduleCalendar extends StatelessWidget {
   final DatedShiftsMap shiftsByDate;
   final List<GroupMember> members;
   final Map<String, Set<String>> absencesByDate;
+  final Map<String, String> holidays;
   final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<bool> onViewChanged;
   final ValueChanged<int> onNavigate;
@@ -28,6 +29,7 @@ class ScheduleCalendar extends StatelessWidget {
     required this.shiftsByDate,
     required this.members,
     required this.absencesByDate,
+    this.holidays = const {},
     required this.onDateSelected,
     required this.onViewChanged,
     required this.onNavigate,
@@ -72,6 +74,7 @@ class ScheduleCalendar extends StatelessWidget {
         isSelected: ScheduleDates.sameDay(date, selectedDate),
         isToday: ScheduleDates.sameDay(date, today),
         markers: markers,
+        holidayName: holidays[dateKey],
         onTap: () => onDateSelected(date),
       ),
     );
@@ -202,6 +205,18 @@ class ScheduleCalendar extends StatelessWidget {
                       for (final date in days.skip(index).take(7))
                         _dayTile(date, markers[ScheduleDates.key(date)]!),
                     ],
+                  ),
+                if (days.any(
+                  (date) => holidays.containsKey(ScheduleDates.key(date)),
+                ))
+                  Padding(
+                    padding: const EdgeInsets.only(top: 6),
+                    child: Text(
+                      'Underlined dates: Italian public holidays',
+                      style: theme.textTheme.bodySmall?.copyWith(
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
                   ),
                 if (legendItems.isNotEmpty) ...[
                   const SizedBox(height: 4),
