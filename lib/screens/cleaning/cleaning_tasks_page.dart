@@ -457,7 +457,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
           backgroundColor: Theme.of(context).scaffoldBackgroundColor,
           elevation: 0,
           scrolledUnderElevation: 0,
-          title: const Text('Cleaning Tasks'),
+          title: const Text('Tasks'),
         ),
         body: Center(
           child: Padding(
@@ -509,7 +509,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
     final roomData = ref.watch(cleaningTasksForGroupProvider(activeGroup.id));
     if (roomData.isLoading || roomData.hasError || roomData.asData == null) {
       return Scaffold(
-        appBar: AppBar(title: const Text('Cleaning Tasks')),
+        appBar: AppBar(title: const Text('Tasks')),
         body: Center(
           child: roomData.hasError
               ? Column(
@@ -557,7 +557,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
         backgroundColor: Theme.of(context).scaffoldBackgroundColor,
         elevation: 0,
         scrolledUnderElevation: 0,
-        title: const Text('Cleaning Tasks'),
+        title: const Text('Tasks'),
         actions: [
           if (rawRooms.isEmpty)
             IconButton(

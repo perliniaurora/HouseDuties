@@ -218,7 +218,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
                         'No rooms available. '
-                        'Add a room in Cleaning Tasks first.',
+                        'Add a room in Tasks first.',
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

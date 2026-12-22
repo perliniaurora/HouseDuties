@@ -332,7 +332,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
     if (rooms.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Add at least one room in Cleaning Tasks first.'),
+          content: Text('Add at least one room in Tasks first.'),
         ),
       );
       return;

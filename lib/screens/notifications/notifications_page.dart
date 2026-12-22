@@ -41,7 +41,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
           .setReminder(
             enabled,
             title: 'HouseDuties',
-            body: 'Check your cleaning tasks and weekly schedule.',
+            body: 'Check your cleaning tasks and schedule.',
             confirmation: 'Daily reminder enabled for 8:00 AM.',
           );
 
