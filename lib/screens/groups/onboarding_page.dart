@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/home_groups_state.dart';
 import '../../providers.dart' show HomeGroup;
 import 'group_setup_page.dart';
+import '../../widgets/adaptive_layout.dart';
 
 class OnboardingPage extends ConsumerStatefulWidget {
   final GroupSyncStatus status;
@@ -86,23 +87,26 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
       ),
       bottomNavigationBar: _pageIndex == 0
           ? SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: FilledButton(
-                  onPressed: () {
-                    widget.onContinueFromFeatures?.call();
-                    _controller.nextPage(
-                      duration: const Duration(milliseconds: 280),
-                      curve: Curves.easeOutCubic,
-                    );
-                  },
-                  style: FilledButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+              child: AdaptiveContent(
+                maxWidth: AdaptiveLayout.formMaxWidth,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: FilledButton(
+                    onPressed: () {
+                      widget.onContinueFromFeatures?.call();
+                      _controller.nextPage(
+                        duration: const Duration(milliseconds: 280),
+                        curve: Curves.easeOutCubic,
+                      );
+                    },
+                    style: FilledButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
                     ),
+                    child: const Text('Continue to group setup'),
                   ),
-                  child: const Text('Continue to group setup'),
                 ),
               ),
             )
@@ -111,75 +115,93 @@ class _OnboardingPageState extends ConsumerState<OnboardingPage> {
   }
 
   Widget _buildFeaturesPage(BuildContext context, ColorScheme scheme) {
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'HouseDuties',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-                  fontWeight: FontWeight.bold,
-                  color: scheme.onSurface,
-                ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Everything your apartment needs to stay organized without friction.',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-                  color: scheme.onSurfaceVariant,
-                ),
-          ),
-          const SizedBox(height: 28),
-          for (final (icon, title, subtitle) in _features) ...[
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(10),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Icon(icon, color: scheme.primary, size: 22),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
+    return AdaptiveContent(
+      maxWidth: AdaptiveLayout.formMaxWidth,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(24, 28, 24, 16),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '• $title',
-                        style: const TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
-                        ),
+                        'HouseDuties',
+                        style: Theme.of(context).textTheme.headlineMedium
+                            ?.copyWith(
+                              fontWeight: FontWeight.bold,
+                              color: scheme.onSurface,
+                            ),
                       ),
-                      const SizedBox(height: 3),
+                      const SizedBox(height: 8),
                       Text(
-                        subtitle,
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: scheme.onSurfaceVariant,
+                        'Everything your apartment needs to stay organized without friction.',
+                        style: Theme.of(context).textTheme.bodyLarge
+                            ?.copyWith(color: scheme.onSurfaceVariant),
+                      ),
+                      const SizedBox(height: 28),
+                      for (final (icon, title, subtitle) in _features) ...[
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Container(
+                              padding: const EdgeInsets.all(10),
+                              decoration: BoxDecoration(
+                                color: scheme.surfaceContainerHighest,
+                                borderRadius: BorderRadius.circular(12),
+                              ),
+                              child: Icon(
+                                icon,
+                                color: scheme.primary,
+                                size: 22,
+                              ),
+                            ),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    '• $title',
+                                    style: const TextStyle(
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 3),
+                                  Text(
+                                    subtitle,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      color: scheme.onSurfaceVariant,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
+                        const SizedBox(height: 18),
+                      ],
+                      const Spacer(),
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          _Dot(active: _pageIndex == 0),
+                          const SizedBox(width: 8),
+                          _Dot(active: _pageIndex == 1),
+                        ],
                       ),
                     ],
                   ),
                 ),
-              ],
+              ),
             ),
-            const SizedBox(height: 18),
-          ],
-          const Spacer(),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              _Dot(active: _pageIndex == 0),
-              const SizedBox(width: 8),
-              _Dot(active: _pageIndex == 1),
-            ],
-          ),
-        ],
+          );
+        },
       ),
     );
   }

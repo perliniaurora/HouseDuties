@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+
 import 'package:intl/intl.dart';
+
+import '../../widgets/adaptive_layout.dart';
 
 import '../../constants/design_tokens.dart';
 import '../../providers.dart';
@@ -1012,137 +1015,163 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
               children: [
-                ScheduleCalendar(
-                  selectedDate: _selectedDate,
-                  today: today,
-                  monthView: _monthView,
-                  shiftsByDate: shiftsByDate,
-                  members: members,
-                  absencesByDate: absencesByDate,
-                  holidays: holidays,
-                  onNavigate: _navigate,
-                  onDateSelected: (date) {
-                    setState(() {
-                      _selectedDate = date;
-                      _showAllWeek = false;
-                    });
-                  },
-                  onViewChanged: (month) {
-                    setState(() {
-                      _monthView = month;
-                      _showAllWeek = false;
-                    });
-                  },
-                  onToday: () {
-                    setState(() {
-                      _selectedDate = ScheduleDates.dateOnly(DateTime.now());
-                      _showAllWeek = false;
-                    });
-                  },
-                ),
-                if (holidayError)
-                  Row(
+                AdaptivePanes(
+                  stackedGap: 12,
+                  first: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      const Expanded(
-                        child: Text('Italian holidays unavailable.'),
-                      ),
-                      TextButton(
-                        onPressed: () {
-                          for (final year in holidayYears) {
-                            ref.invalidate(italianHolidaysProvider(year));
-                          }
+                      ScheduleCalendar(
+                        selectedDate: _selectedDate,
+                        today: today,
+                        monthView: _monthView,
+                        shiftsByDate: shiftsByDate,
+                        members: members,
+                        absencesByDate: absencesByDate,
+                        holidays: holidays,
+                        onNavigate: _navigate,
+                        onDateSelected: (date) {
+                          setState(() {
+                            _selectedDate = date;
+                            _showAllWeek = false;
+                          });
                         },
-                        child: const Text('Retry'),
+                        onViewChanged: (month) {
+                          setState(() {
+                            _monthView = month;
+                            _showAllWeek = false;
+                          });
+                        },
+                        onToday: () {
+                          setState(() {
+                            _selectedDate = ScheduleDates.dateOnly(
+                              DateTime.now(),
+                            );
+                            _showAllWeek = false;
+                          });
+                        },
                       ),
+                      if (holidayError)
+                        Row(
+                          children: [
+                            const Expanded(
+                              child: Text('Italian holidays unavailable.'),
+                            ),
+                            TextButton(
+                              onPressed: () {
+                                for (final year in holidayYears) {
+                                  ref.invalidate(italianHolidaysProvider(year));
+                                }
+                              },
+                              child: const Text('Retry'),
+                            ),
+                          ],
+                        )
+                      else if (holidayLoading)
+                        const Padding(
+                          padding: EdgeInsets.only(top: 8),
+                          child: Text('Loading Italian public holidays…'),
+                        ),
+                      const SizedBox(height: 10),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: OutlinedButton.icon(
+                              onPressed: _generatingShifts
+                                  ? null
+                                  : () => _generateShifts(activeGroup),
+                              icon: const Icon(
+                                Icons.auto_awesome_outlined,
+                                size: 18,
+                              ),
+                              label: const Text('Auto-generate'),
+                              style: OutlinedButton.styleFrom(
+                                backgroundColor: Theme.of(context).cardColor,
+                                foregroundColor: Theme.of(context)
+                                    .colorScheme
+                                    .primary,
+                                side: BorderSide(
+                                  color: Theme.of(context).dividerColor,
+                                ),
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                  horizontal: 14,
+                                ),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(14),
+                                ),
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          OutlinedButton.icon(
+                            onPressed: _generatingShifts
+                                ? null
+                                : () => _openAbsencesDialog(activeGroup),
+                            icon: const Icon(
+                              Icons.event_busy_outlined,
+                              size: 18,
+                            ),
+                            label: const Text('Absences'),
+                            style: OutlinedButton.styleFrom(
+                              backgroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .secondaryContainer,
+                              foregroundColor: Theme.of(context)
+                                  .colorScheme
+                                  .onSecondaryContainer,
+                              side: BorderSide(
+                                color: Theme.of(context).dividerColor,
+                              ),
+                              padding: const EdgeInsets.symmetric(
+                                vertical: 12,
+                                horizontal: 14,
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      if (!_monthView) _buildShowAllWeekSwitch(context),
                     ],
-                  )
-                else if (holidayLoading)
-                  const Padding(
-                    padding: EdgeInsets.only(top: 8),
-                    child: Text('Loading Italian public holidays…'),
                   ),
-                const SizedBox(height: 10),
-                Row(
-                  children: [
-                    Expanded(
-                      child: OutlinedButton.icon(
-                        onPressed: _generatingShifts
-                            ? null
-                            : () => _generateShifts(activeGroup),
-                        icon: const Icon(Icons.auto_awesome_outlined, size: 18),
-                        label: const Text('Auto-generate'),
-                        style: OutlinedButton.styleFrom(
-                          backgroundColor: Theme.of(context).cardColor,
-                          foregroundColor: Theme.of(context)
-                              .colorScheme
-                              .primary,
-                          side: BorderSide(
-                            color: Theme.of(context).dividerColor,
+                  second: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      for (final date in datesToDisplay) ...[
+                        if (holidays.containsKey(ScheduleDates.key(date)))
+                          HolidayBanner(
+                            holidayName: holidays[ScheduleDates.key(date)],
                           ),
-                          padding: const EdgeInsets.symmetric(
-                            vertical: 12,
-                            horizontal: 14,
-                          ),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(14),
-                          ),
+                        () {
+                          final dayKey = ScheduleDates.key(date);
+                          return _buildDayAbsenceBanner(
+                            date,
+                            _absentNamesForDay(
+                              activeGroup,
+                              dayKey,
+                              absencesByDate,
+                            ),
+                          );
+                        }(),
+                        _buildDayCard(
+                          activeGroup,
+                          date,
+                          today,
+                          shiftsByDate[ScheduleDates.key(date)] ??
+                              const <CleaningShift>[],
+                          members: members,
+                          colors: colors,
+                          absent:
+                              absencesByDate[ScheduleDates.key(date)] ??
+                              const <String>{},
                         ),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: _generatingShifts
-                          ? null
-                          : () => _openAbsencesDialog(activeGroup),
-                      icon: const Icon(Icons.event_busy_outlined, size: 18),
-                      label: const Text('Absences'),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: Theme.of(context)
-                            .colorScheme
-                            .secondaryContainer,
-                        foregroundColor: Theme.of(context)
-                            .colorScheme
-                            .onSecondaryContainer,
-                        side: BorderSide(color: Theme.of(context).dividerColor),
-                        padding: const EdgeInsets.symmetric(
-                          vertical: 12,
-                          horizontal: 14,
-                        ),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(14),
-                        ),
-                      ),
-                    ),
-                  ],
+                        const SizedBox(height: 14),
+                      ],
+                    ],
+                  ),
                 ),
-                if (!_monthView) _buildShowAllWeekSwitch(context),
-                const SizedBox(height: 12),
-                for (final date in datesToDisplay) ...[
-                  if (holidays.containsKey(ScheduleDates.key(date)))
-                    HolidayBanner(
-                      holidayName: holidays[ScheduleDates.key(date)],
-                    ),
-                  () {
-                    final dayKey = ScheduleDates.key(date);
-                    return _buildDayAbsenceBanner(
-                      date,
-                      _absentNamesForDay(activeGroup, dayKey, absencesByDate),
-                    );
-                  }(),
-                  _buildDayCard(
-                    activeGroup,
-                    date,
-                    today,
-                    shiftsByDate[ScheduleDates.key(date)] ??
-                        const <CleaningShift>[],
-                    members: members,
-                    colors: colors,
-                    absent:
-                        absencesByDate[ScheduleDates.key(date)] ??
-                        const <String>{},
-                  ),
-                  const SizedBox(height: 14),
-                ],
               ],
             ),
           ),

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/adaptive_layout.dart';
+
 import '../../../constants/design_tokens.dart';
 import '../../../models/group_member.dart';
 import '../../../models/shopping_item.dart';
@@ -103,120 +105,135 @@ class ShoppingBalancesView extends StatelessWidget {
       primary: false,
       padding: const EdgeInsets.all(20),
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            color: personalBalance > 0
-                ? AppColors.successContainerFor(theme.brightness)
-                : personalBalance < 0
-                ? scheme.errorContainer
-                : scheme.surfaceContainerHighest,
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
+        AdaptivePanes(
+          first: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              const Text('Your balance'),
-              const SizedBox(height: 8),
-              Text(
-                signedAmount(personalBalance),
-                style: TextStyle(
-                  fontSize: 32,
-                  fontWeight: FontWeight.bold,
-                  color: balanceColor(personalBalance),
+              Container(
+                padding: const EdgeInsets.all(20),
+                decoration: BoxDecoration(
+                  color: personalBalance > 0
+                      ? AppColors.successContainerFor(theme.brightness)
+                      : personalBalance < 0
+                      ? scheme.errorContainer
+                      : scheme.surfaceContainerHighest,
+                  borderRadius: BorderRadius.circular(20),
                 ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                personalBalance > 0
-                    ? 'You are owed money'
-                    : personalBalance < 0
-                    ? 'You owe money'
-                    : 'You are settled up',
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 24),
-        Text('Group balances', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 12),
-        for (final uid in memberIds)
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            leading: const Icon(Icons.account_circle_outlined),
-            title: Text(
-              uid == currentUserUid ? '${nameFor(uid)} (You)' : nameFor(uid),
-            ),
-            trailing: Text(
-              signedAmount(balances[uid]!),
-              style: TextStyle(
-                fontWeight: FontWeight.bold,
-                color: balanceColor(balances[uid]!),
-              ),
-            ),
-          ),
-        const Divider(height: 32),
-        Text('Suggested repayments', style: theme.textTheme.titleLarge),
-        const SizedBox(height: 12),
-        if (transfers.isEmpty)
-          const Text('All balances are settled.')
-        else
-          for (final transfer in transfers)
-            Card(
-              color: theme.cardColor,
-              elevation: 0,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(14),
-                side: BorderSide(color: theme.dividerColor),
-              ),
-              child: Padding(
-                padding: const EdgeInsets.all(12),
                 child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            '${nameFor(transfer.fromUid)} owes '
-                            '${nameFor(transfer.toUid)}',
-                          ),
-                        ),
-                        Text(
-                          ShoppingMoney.format(transfer.cents),
-                          style: const TextStyle(fontWeight: FontWeight.w600),
-                        ),
-                      ],
-                    ),
-                    if (transfer.fromUid == currentUserUid ||
-                        transfer.toUid == currentUserUid)
-                      Align(
-                        alignment: Alignment.centerRight,
-                        child: TextButton.icon(
-                          onPressed: busy
-                              ? null
-                              : () => onRecordRepayment(
-                                  memberFor(transfer.fromUid),
-                                  memberFor(transfer.toUid),
-                                  transfer.cents,
-                                ),
-                          icon: const Icon(Icons.check_circle_outline),
-                          label: const Text('Record repayment'),
-                        ),
+                    const Text('Your balance'),
+                    const SizedBox(height: 8),
+                    Text(
+                      signedAmount(personalBalance),
+                      style: TextStyle(
+                        fontSize: 32,
+                        fontWeight: FontWeight.bold,
+                        color: balanceColor(personalBalance),
                       ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      personalBalance > 0
+                          ? 'You are owed money'
+                          : personalBalance < 0
+                          ? 'You owe money'
+                          : 'You are settled up',
+                    ),
                   ],
                 ),
               ),
-            ),
-        if (legacyCount > 0) ...[
-          const SizedBox(height: 20),
-          Text(
-            '$legacyCount older purchases have no cost information '
-            'and are not included in the balances.',
-            style: TextStyle(color: scheme.onSurfaceVariant),
+              const SizedBox(height: 24),
+              Text('Group balances', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              for (final uid in memberIds)
+                ListTile(
+                  contentPadding: EdgeInsets.zero,
+                  leading: const Icon(Icons.account_circle_outlined),
+                  title: Text(
+                    uid == currentUserUid
+                        ? '${nameFor(uid)} (You)'
+                        : nameFor(uid),
+                  ),
+                  trailing: Text(
+                    signedAmount(balances[uid]!),
+                    style: TextStyle(
+                      fontWeight: FontWeight.bold,
+                      color: balanceColor(balances[uid]!),
+                    ),
+                  ),
+                ),
+            ],
           ),
-        ],
-        const Divider(height: 40),
-        ShoppingRepaymentHistory(repayments: repayments),
+          second: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text('Suggested repayments', style: theme.textTheme.titleLarge),
+              const SizedBox(height: 12),
+              if (transfers.isEmpty)
+                const Text('All balances are settled.')
+              else
+                for (final transfer in transfers)
+                  Card(
+                    color: theme.cardColor,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      side: BorderSide(color: theme.dividerColor),
+                    ),
+                    child: Padding(
+                      padding: const EdgeInsets.all(12),
+                      child: Column(
+                        children: [
+                          Row(
+                            children: [
+                              Expanded(
+                                child: Text(
+                                  '${nameFor(transfer.fromUid)} owes '
+                                  '${nameFor(transfer.toUid)}',
+                                ),
+                              ),
+                              Text(
+                                ShoppingMoney.format(transfer.cents),
+                                style: const TextStyle(
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                            ],
+                          ),
+                          if (transfer.fromUid == currentUserUid ||
+                              transfer.toUid == currentUserUid)
+                            Align(
+                              alignment: Alignment.centerRight,
+                              child: TextButton.icon(
+                                onPressed: busy
+                                    ? null
+                                    : () => onRecordRepayment(
+                                        memberFor(transfer.fromUid),
+                                        memberFor(transfer.toUid),
+                                        transfer.cents,
+                                      ),
+                                icon: const Icon(Icons.check_circle_outline),
+                                label: const Text('Record repayment'),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ),
+                  ),
+              if (legacyCount > 0) ...[
+                const SizedBox(height: 20),
+                Text(
+                  '$legacyCount older purchases have no cost information '
+                  'and are not included in the balances.',
+                  style: TextStyle(color: scheme.onSurfaceVariant),
+                ),
+              ],
+              const Divider(height: 40),
+              ShoppingRepaymentHistory(repayments: repayments),
+            ],
+          ),
+        ),
       ],
     );
   }

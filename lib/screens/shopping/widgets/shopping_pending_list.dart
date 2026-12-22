@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/adaptive_layout.dart';
+
 import '../../../constants/design_tokens.dart';
 import '../../../models/shopping_item.dart';
 
@@ -30,10 +32,8 @@ class ShoppingPendingList extends StatelessWidget {
 
     final pendingCount = items.where((item) => !item.isBought).length;
 
-    return ListView(
-      primary: false,
-      padding: const EdgeInsets.all(20),
-      children: [
+    return AdaptiveCardList(
+      header: [
         Text(
           '$pendingCount products to buy',
           style: theme.textTheme.titleLarge,
@@ -70,6 +70,8 @@ class ShoppingPendingList extends StatelessWidget {
               ),
             ),
           ),
+      ],
+      cards: [
         for (var index = 0; index < items.length; index++)
           if (!items[index].isBought)
             Card(

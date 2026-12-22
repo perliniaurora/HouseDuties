@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../widgets/adaptive_layout.dart';
+
 class AppIntroPage extends StatelessWidget {
   final VoidCallback onContinue;
 
@@ -43,82 +45,88 @@ class AppIntroPage extends StatelessWidget {
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(
-        child: Column(
-          children: [
-            Expanded(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    // TITLE & SUBTITLE
-                    Text(
-                      'HouseDuties',
-                      style: theme.textTheme.headlineLarge?.copyWith(
-                        fontWeight: FontWeight.bold,
-                        letterSpacing: -0.5,
-                        color: scheme.onSurface,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      'Everything your apartment needs to stay organized without friction.',
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        height: 1.45,
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 28),
-
-                    // FEATURE CARDS
-                    for (var i = 0; i < _features.length; i++) ...[
-                      _FeatureTile(
-                        icon: _features[i].$1,
-                        title: _features[i].$2,
-                        subtitle: _features[i].$3,
-                        accent: i.isOdd ? scheme.onSecondaryContainer : accent,
-                      ),
-                      if (i != _features.length - 1) const SizedBox(height: 12),
-                    ],
-                  ],
-                ),
-              ),
-            ),
-
-            // BOTTOM CTA
-            Padding(
-              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-              child: SizedBox(
-                width: double.infinity,
-                child: FilledButton(
-                  onPressed: onContinue,
-                  style: FilledButton.styleFrom(
-                    backgroundColor: accent,
-                    foregroundColor: onAccent,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
-                    ),
-                    elevation: 0,
-                  ),
-                  child: const Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
+        child: AdaptiveContent(
+          maxWidth: AdaptiveLayout.formMaxWidth,
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      // TITLE & SUBTITLE
                       Text(
-                        'Get started',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.w600,
+                        'HouseDuties',
+                        style: theme.textTheme.headlineLarge?.copyWith(
+                          fontWeight: FontWeight.bold,
+                          letterSpacing: -0.5,
+                          color: scheme.onSurface,
                         ),
                       ),
-                      SizedBox(width: 8),
-                      Icon(Icons.arrow_forward_rounded, size: 18),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Everything your apartment needs to stay organized without friction.',
+                        style: theme.textTheme.bodyLarge?.copyWith(
+                          height: 1.45,
+                          color: scheme.onSurfaceVariant,
+                        ),
+                      ),
+                      const SizedBox(height: 28),
+
+                      // FEATURE CARDS
+                      for (var i = 0; i < _features.length; i++) ...[
+                        _FeatureTile(
+                          icon: _features[i].$1,
+                          title: _features[i].$2,
+                          subtitle: _features[i].$3,
+                          accent: i.isOdd
+                              ? scheme.onSecondaryContainer
+                              : accent,
+                        ),
+                        if (i != _features.length - 1)
+                          const SizedBox(height: 12),
+                      ],
                     ],
                   ),
                 ),
               ),
-            ),
-          ],
+
+              // BOTTOM CTA
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                child: SizedBox(
+                  width: double.infinity,
+                  child: FilledButton(
+                    onPressed: onContinue,
+                    style: FilledButton.styleFrom(
+                      backgroundColor: accent,
+                      foregroundColor: onAccent,
+                      padding: const EdgeInsets.symmetric(vertical: 16),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      elevation: 0,
+                    ),
+                    child: const Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Text(
+                          'Get started',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        SizedBox(width: 8),
+                        Icon(Icons.arrow_forward_rounded, size: 18),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

@@ -3,6 +3,8 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/adaptive_layout.dart';
+
 import '../../models/home_group.dart';
 import '../../models/home_groups_state.dart';
 import '../../providers/account_profile_provider.dart';
@@ -110,25 +112,37 @@ class _HomePageState extends ConsumerState<HomePage> {
               padding: EdgeInsets.symmetric(vertical: 20),
               child: Text('Select a group from the menu.'),
             )
-          else ...[
-            const _SectionTitle('Our household'),
-            HouseholdCard(
-              key: ValueKey('household-${group.id}'),
-              groupId: group.id,
-              today: now,
+          else
+            AdaptivePanes(
+              stackedGap: 0,
+              first: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _SectionTitle('Our household'),
+                  HouseholdCard(
+                    key: ValueKey('household-${group.id}'),
+                    groupId: group.id,
+                    today: now,
+                  ),
+                  const SizedBox(height: 20),
+                  PendingShiftRequests(
+                    key: ValueKey('requests-${group.id}'),
+                    groupId: group.id,
+                  ),
+                ],
+              ),
+              second: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  const _SectionTitle('House activity'),
+                  HouseActivityCard(
+                    key: ValueKey('activity-${group.id}'),
+                    groupId: group.id,
+                    now: now,
+                  ),
+                ],
+              ),
             ),
-            const SizedBox(height: 20),
-            PendingShiftRequests(
-              key: ValueKey('requests-${group.id}'),
-              groupId: group.id,
-            ),
-            const _SectionTitle('House activity'),
-            HouseActivityCard(
-              key: ValueKey('activity-${group.id}'),
-              groupId: group.id,
-              now: now,
-            ),
-          ],
         ],
       ),
     );

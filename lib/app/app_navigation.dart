@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/home_groups_provider.dart';
+import '../widgets/adaptive_layout.dart';
+import 'adaptive_navigation.dart';
 import '../screens/account/account_page.dart';
 import '../screens/cleaning/cleaning_tasks_page.dart';
 import '../screens/groups/groups_page.dart';
@@ -50,7 +52,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       MaterialPageRoute<void>(
         builder: (_) => Scaffold(
           appBar: AppBar(),
-          body: SafeArea(top: false, child: page),
+          body: SafeArea(
+            top: false,
+            child: AdaptiveContent(maxWidth: 840, child: page),
+          ),
         ),
       ),
     );
@@ -61,21 +66,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
   void openAccount() => _openPage(const AccountPage());
 
   void openNotifications() => _openPage(const NotificationsPage());
-
-  NavigationDestination _destination(
-    IconData icon,
-    IconData selectedIcon,
-    String label,
-  ) {
-    return NavigationDestination(
-      icon: Icon(icon),
-      selectedIcon: Icon(
-        selectedIcon,
-        color: Theme.of(context).colorScheme.onPrimary,
-      ),
-      label: label,
-    );
-  }
 
   @override
   Widget build(BuildContext context) {
@@ -93,8 +83,10 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
       ),
     };
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+    return AdaptiveNavigationScaffold(
+      selectedIndex: selectedIndex,
+      onDestinationSelected: _selectTab,
+      page: AdaptiveContent(child: page),
       appBar: selectedIndex == 0
           ? AppBar(
               title: const Text('HouseDuties'),
@@ -109,44 +101,6 @@ class _MyHomePageState extends ConsumerState<MyHomePage> {
               onOpenGroups: openGroups,
             )
           : null,
-      body: SafeArea(bottom: false, child: page),
-      bottomNavigationBar: Container(
-        decoration: BoxDecoration(
-          color: Theme.of(context).cardColor,
-          border: Border(
-            top: BorderSide(color: Theme.of(context).dividerColor),
-          ),
-        ),
-        child: SafeArea(
-          top: false,
-          child: NavigationBar(
-            backgroundColor: Colors.transparent,
-            elevation: 0,
-            indicatorColor: Theme.of(context).colorScheme.primary,
-            selectedIndex: selectedIndex,
-            onDestinationSelected: _selectTab,
-            destinations: [
-              _destination(Icons.home_outlined, Icons.home, 'Home'),
-              _destination(Icons.checklist_outlined, Icons.checklist, 'Tasks'),
-              _destination(
-                Icons.calendar_month_outlined,
-                Icons.calendar_month,
-                'Schedule',
-              ),
-              _destination(
-                Icons.wb_cloudy_outlined,
-                Icons.wb_cloudy,
-                'Weather',
-              ),
-              _destination(
-                Icons.shopping_cart_outlined,
-                Icons.shopping_cart,
-                'To buy',
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/adaptive_layout.dart';
+
 import '../../providers.dart';
 import 'add_room_page.dart';
 import 'dialogs/create_custom_task_dialog.dart';
@@ -567,9 +569,10 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             ),
         ],
       ),
-      body: ListView(
+      body: AdaptiveCardList(
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-        children: [
+        rowGap: 14,
+        header: [
           if (_busy) const LinearProgressIndicator(),
           if (!hasTasks) ...[
             EmptyCleaningTasksCard(
@@ -626,8 +629,9 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
 
             const SizedBox(height: 18),
           ],
-
-          for (final room in tasksByRoom.entries) ...[
+        ],
+        cards: [
+          for (final room in tasksByRoom.entries)
             _RoomCard(
               roomName: room.key,
               tasks: room.value,
@@ -644,8 +648,6 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                 }
               },
             ),
-            const SizedBox(height: 14),
-          ],
         ],
       ),
     );

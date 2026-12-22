@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../widgets/adaptive_layout.dart';
+
 import '../../../models/shopping_item.dart';
 import '../../../utils/shopping_balance_calculator.dart';
 import '../../../utils/shopping_money.dart';
@@ -40,10 +42,8 @@ class ShoppingHistoryList extends StatelessWidget {
       return const Center(child: Text('No purchases yet.'));
     }
 
-    return ListView(
-      primary: false,
-      padding: const EdgeInsets.all(20),
-      children: [
+    return AdaptiveCardList(
+      cards: [
         for (final entry in purchased)
           _PurchaseCard(
             item: entry.value,

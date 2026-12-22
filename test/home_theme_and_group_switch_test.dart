@@ -89,6 +89,8 @@ void main() {
     testWidgets('Home switches groups and refreshes availability in $mode', (
       tester,
     ) async {
+      addTearDown(() => tester.binding.setSurfaceSize(null));
+      await tester.binding.setSurfaceSize(const Size(390, 844));
       final today = ScheduleDates.key(DateTime.now());
       final controller = ScrollController();
 
@@ -136,6 +138,20 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Our sweet home'), findsOneWidget);
+      expect(
+        tester.getTopLeft(find.text('House activity')).dy,
+        greaterThan(tester.getTopLeft(find.text('Our household')).dy),
+      );
+      await tester.binding.setSurfaceSize(const Size(1024, 768));
+      await tester.pumpAndSettle();
+      expect(
+        tester.getTopLeft(find.text('House activity')).dy,
+        closeTo(tester.getTopLeft(find.text('Our household')).dy, 1),
+      );
+      expect(
+        tester.getTopLeft(find.text('House activity')).dx,
+        greaterThan(tester.getTopLeft(find.text('Our household')).dx),
+      );
       expect(find.text('Available'), findsNWidgets(2));
       expect(find.byIcon(Icons.pets_outlined), findsOneWidget);
       expect(find.byIcon(Icons.wb_sunny_outlined), findsOneWidget);

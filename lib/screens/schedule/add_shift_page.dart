@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../widgets/adaptive_layout.dart';
+
 import '../../models/cleaning_shift.dart';
 import '../../models/cleaning_task.dart';
 import '../../models/group_member.dart';
@@ -158,197 +160,206 @@ class _AddShiftPageState extends ConsumerState<AddShiftPage> {
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(20),
-        children: [
-          if (checkingHoliday)
-            const Padding(
-              padding: EdgeInsets.only(bottom: 10),
-              child: Text('Checking Italian public holidays…'),
-            )
-          else if (holidayName != null || holiday?.hasError == true)
-            HolidayBanner(
-              holidayName: holidayName,
-              unavailable: holiday?.hasError == true,
-            ),
-          Card(
-            color: Theme.of(context).cardColor,
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: Theme.of(context).dividerColor),
-            ),
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text(
-                    isEditing
-                        ? 'Edit cleaning shift'
-                        : 'Create a cleaning shift',
-                    style: TextStyle(
-                      fontSize: 22,
-                      fontWeight: FontWeight.bold,
-                      color: Theme.of(context).colorScheme.onSurface,
-                    ),
-                  ),
-
-                  const SizedBox(height: 20),
-
-                  // SELECT A ROOM
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedRoom,
-                    isExpanded: true,
-                    dropdownColor: Theme.of(context).cardColor,
-                    decoration: InputDecoration(
-                      labelText: 'Room',
-                      filled: true,
-                      fillColor: Theme.of(context).scaffoldBackgroundColor,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor,
-                        ),
-                      ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor,
-                        ),
+      body: AdaptiveContent(
+        maxWidth: AdaptiveLayout.formMaxWidth,
+        child: ListView(
+          padding: const EdgeInsets.all(20),
+          children: [
+            if (checkingHoliday)
+              const Padding(
+                padding: EdgeInsets.only(bottom: 10),
+                child: Text('Checking Italian public holidays…'),
+              )
+            else if (holidayName != null || holiday?.hasError == true)
+              HolidayBanner(
+                holidayName: holidayName,
+                unavailable: holiday?.hasError == true,
+              ),
+            Card(
+              color: Theme.of(context).cardColor,
+              elevation: 0,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(20),
+                side: BorderSide(color: Theme.of(context).dividerColor),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      isEditing
+                          ? 'Edit cleaning shift'
+                          : 'Create a cleaning shift',
+                      style: TextStyle(
+                        fontSize: 22,
+                        fontWeight: FontWeight.bold,
+                        color: Theme.of(context).colorScheme.onSurface,
                       ),
                     ),
-                    hint: const Text('Select a room'),
-                    items: [
-                      for (final room in rooms)
-                        DropdownMenuItem<String>(
-                          value: room,
-                          child: Text(
-                            room,
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
+
+                    const SizedBox(height: 20),
+
+                    // SELECT A ROOM
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedRoom,
+                      isExpanded: true,
+                      dropdownColor: Theme.of(context).cardColor,
+                      decoration: InputDecoration(
+                        labelText: 'Room',
+                        filled: true,
+                        fillColor: Theme.of(context).scaffoldBackgroundColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).dividerColor,
                           ),
                         ),
-                    ],
-                    onChanged: rooms.isEmpty
-                        ? null
-                        : (value) {
-                            setState(() {
-                              selectedRoom = value;
-                            });
-                          },
-                  ),
-
-                  if (rooms.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(top: 8),
-                      child: Text(
-                        'No rooms available. '
-                        'Add a room in Tasks first.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
                         ),
                       ),
+                      hint: const Text('Select a room'),
+                      items: [
+                        for (final room in rooms)
+                          DropdownMenuItem<String>(
+                            value: room,
+                            child: Text(
+                              room,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                      ],
+                      onChanged: rooms.isEmpty
+                          ? null
+                          : (value) {
+                              setState(() {
+                                selectedRoom = value;
+                              });
+                            },
                     ),
 
-                  const SizedBox(height: 16),
+                    if (rooms.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'No rooms available. '
+                          'Add a room in Tasks first.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
+                          ),
+                        ),
+                      ),
 
-                  // ASSIGN THE SHIFT TO A ROOMMATE BY UID
-                  DropdownButtonFormField<String>(
-                    initialValue: selectedRoommateUid,
-                    isExpanded: true,
-                    dropdownColor: Theme.of(context).cardColor,
-                    decoration: InputDecoration(
-                      labelText: 'Assigned to',
-                      filled: true,
-                      fillColor: Theme.of(context).scaffoldBackgroundColor,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor,
+                    const SizedBox(height: 16),
+
+                    // ASSIGN THE SHIFT TO A ROOMMATE BY UID
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedRoommateUid,
+                      isExpanded: true,
+                      dropdownColor: Theme.of(context).cardColor,
+                      decoration: InputDecoration(
+                        labelText: 'Assigned to',
+                        filled: true,
+                        fillColor: Theme.of(context).scaffoldBackgroundColor,
+                        border: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
+                        ),
+                        enabledBorder: OutlineInputBorder(
+                          borderRadius: BorderRadius.circular(14),
+                          borderSide: BorderSide(
+                            color: Theme.of(context).dividerColor,
+                          ),
                         ),
                       ),
-                      enabledBorder: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide(
-                          color: Theme.of(context).dividerColor,
-                        ),
-                      ),
-                    ),
-                    hint: const Text('Select a roommate'),
-                    items: [
-                      for (final member in widget.members)
-                        DropdownMenuItem<String>(
-                          value: member.uid,
-                          child: Row(
-                            children: [
-                              CalendarColorDot(
-                                color:
-                                    colors[member.uid] ??
-                                    Theme.of(context)
-                                        .colorScheme
-                                        .onSurfaceVariant,
-                                size: 12,
-                              ),
-                              const SizedBox(width: 8),
-                              Expanded(
-                                child: Text(
-                                  member.displayName,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
+                      hint: const Text('Select a roommate'),
+                      items: [
+                        for (final member in widget.members)
+                          DropdownMenuItem<String>(
+                            value: member.uid,
+                            child: Row(
+                              children: [
+                                CalendarColorDot(
+                                  color:
+                                      colors[member.uid] ??
+                                      Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                                  size: 12,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    member.displayName,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                      onChanged: widget.members.isEmpty
+                          ? null
+                          : (value) {
+                              setState(() {
+                                selectedRoommateUid = value;
+                              });
+                            },
+                    ),
+
+                    if (widget.members.isEmpty)
+                      Padding(
+                        padding: EdgeInsets.only(top: 8),
+                        child: Text(
+                          'No roommates available on this date. Uncompleted shifts can be saved as Unassigned.',
+                          style: TextStyle(
+                            fontSize: 13,
+                            color: Theme.of(context)
+                                .colorScheme
+                                .onSurfaceVariant,
                           ),
                         ),
-                    ],
-                    onChanged: widget.members.isEmpty
-                        ? null
-                        : (value) {
-                            setState(() {
-                              selectedRoommateUid = value;
-                            });
-                          },
-                  ),
+                      ),
 
-                  if (widget.members.isEmpty)
-                    Padding(
-                      padding: EdgeInsets.only(top: 8),
+                    const SizedBox(height: 24),
+
+                    FilledButton(
+                      style: FilledButton.styleFrom(
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        foregroundColor: Theme.of(context)
+                            .colorScheme
+                            .onPrimary,
+                        padding: const EdgeInsets.symmetric(vertical: 14),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                      ),
+                      onPressed: checkingHoliday ? null : saveShift,
                       child: Text(
-                        'No roommates available on this date. Uncompleted shifts can be saved as Unassigned.',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        isEditing ? 'Update Shift' : 'Save Shift',
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
                     ),
-
-                  const SizedBox(height: 24),
-
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                      foregroundColor: Theme.of(context).colorScheme.onPrimary,
-                      padding: const EdgeInsets.symmetric(vertical: 14),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                    ),
-                    onPressed: checkingHoliday ? null : saveShift,
-                    child: Text(
-                      isEditing ? 'Update Shift' : 'Save Shift',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ),
-                ],
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

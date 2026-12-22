@@ -5,6 +5,7 @@ import '../../models/home_groups_state.dart';
 import '../../providers/auth_providers.dart';
 import '../../providers/home_groups_provider.dart';
 import 'groups_page.dart';
+import '../../widgets/adaptive_layout.dart';
 
 class GroupSetupPage extends ConsumerWidget {
   final GroupSyncStatus status;
@@ -79,7 +80,12 @@ class GroupSetupPage extends ConsumerWidget {
                       : 'Select a home group to continue.',
                 ),
               ),
-              Expanded(child: GroupsPage(onGroupSelected: onGroupSelected)),
+              Expanded(
+                child: AdaptiveContent(
+                  maxWidth: 840,
+                  child: GroupsPage(onGroupSelected: onGroupSelected),
+                ),
+              ),
             ],
           ),
         },
