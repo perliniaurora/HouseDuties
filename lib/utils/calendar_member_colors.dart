@@ -10,73 +10,68 @@ class CalendarMemberColors {
   CalendarMemberColors._();
 
   static const _light = [
-    Color(0xFF39796A), // sage
-    Color(0xFFB36B35), // ochre
-    Color(0xFF8A5681), // plum
-    Color(0xFF456B98), // slate blue
-    Color(0xFFB65353), // terracotta
-    Color(0xFF63762E), // olive
-    Color(0xFF397F91), // ocean
-    Color(0xFF875F38), // cocoa
-    Color(0xFF795CB0), // violet
-    Color(0xFFAF4F79), // rose
+    Color(0xFF3568A8),
+    Color(0xFFC46522),
+    Color(0xFF32845D),
+    Color(0xFF8051B5),
+    Color(0xFFC44350),
+    Color(0xFF997500),
+    Color(0xFF168397),
+    Color(0xFFB43880),
+    Color(0xFF805637),
+    Color(0xFF647C29),
   ];
+
   static const _dark = [
-    Color(0xFF92C8B7),
-    Color(0xFFEEB07D),
-    Color(0xFFD8A3CF),
-    Color(0xFFA6C2EC),
-    Color(0xFFF1A19B),
-    Color(0xFFC2D48A),
-    Color(0xFF8BD0DF),
-    Color(0xFFD0AE88),
-    Color(0xFFC0A9F1),
-    Color(0xFFF0A3CB),
+    Color(0xFF82B5FF),
+    Color(0xFFFFAD66),
+    Color(0xFF72D6A0),
+    Color(0xFFC49AFF),
+    Color(0xFFFF858F),
+    Color(0xFFF5D466),
+    Color(0xFF62D4E5),
+    Color(0xFFF493CC),
+    Color(0xFFCDA783),
+    Color(0xFFB6D66E),
   ];
 
-  static int _stableHash(String uid) {
-    // Don't use String.hashCode: its stability between runtimes is unspecified.
-    var hash = 0;
-    for (final unit in uid.codeUnits) {
-      hash = (31 * hash + unit) & 0x7fffffff;
-    }
-    return hash;
-  }
-
-  /// Allocate from the entire membership, never just today's available people.
-  /// Sorted UIDs and deterministic probing give every normal-sized household
-  /// distinct colours on every device, independent of order/name/absence.
+  /// Assign contrasting colours in deterministic UID order.
+  /// Availability, display names and avatars do not affect colours.
   static Map<String, Color> forMembers(
     Iterable<GroupMember> members,
     Brightness brightness,
   ) {
     final palette = brightness == Brightness.dark ? _dark : _light;
+
+    final roommates = ShiftGenerator.realRoommates(members).toList()
+      ..sort((a, b) => a.uid.compareTo(b.uid));
+
     final result = <String, Color>{};
-    final usedSlots = <int>{};
     final usedColors = <Color>{...palette};
 
     var extra = 0;
-    for (final member in ShiftGenerator.realRoommates(members)) {
-      if (usedSlots.length < palette.length) {
-        var index = _stableHash(member.uid) % palette.length;
-        while (!usedSlots.add(index)) {
-          index = (index + 1) % palette.length;
-        }
+
+    for (final member in roommates) {
+      final index = result.length;
+
+      if (index < palette.length) {
         result[member.uid] = palette[index];
       } else {
-        // Large households get additional hues rather than duplicate slots.
         Color color;
+
         do {
           color = HSLColor.fromAHSL(
             1,
             (extra++ * 137.508) % 360,
-            0.60,
+            0.65,
             brightness == Brightness.dark ? 0.72 : 0.42,
           ).toColor();
         } while (!usedColors.add(color));
+
         result[member.uid] = color;
       }
     }
+
     return result;
   }
 
