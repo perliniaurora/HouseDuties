@@ -57,6 +57,25 @@ class ShiftExchangeService {
         });
   }
 
+  Stream<ExchangeScheduleState?> watchSchedule(String groupId) {
+    return _group(groupId)
+        .snapshots(includeMetadataChanges: true)
+        .map((snapshot) {
+          final data = snapshot.data();
+          if (data == null ||
+              snapshot.metadata.isFromCache ||
+              snapshot.metadata.hasPendingWrites ||
+              data['calendarSchedule'] is! Map) {
+            return null;
+          }
+          return ExchangeScheduleState(
+            schedule: CalendarScheduleData.decode(data['calendarSchedule']),
+            memberUids: _members(data),
+            absences: _absences(data),
+          );
+        });
+  }
+
   Set<String> _members(Map<String, dynamic> data) =>
       (data['memberUids'] as List? ?? const []).whereType<String>().toSet();
 
@@ -196,6 +215,23 @@ class ShiftExchangeService {
         );
       }
 
+      final raw = _rawCalendar(data);
+      final schedule = CalendarScheduleData.decode(raw);
+      final status = ShiftExchangeLogic.effectiveStatus(
+        exchange,
+        ExchangeScheduleState(
+          schedule: schedule,
+          memberUids: members,
+          absences: _absences(data),
+        ),
+        DateTime.now(),
+      );
+      if (status != ExchangeStatus.pending) {
+        throw const ShiftExchangeException(
+          'This request is no longer available.',
+        );
+      }
+
       if (!accept) {
         transaction.update(requestRef, {
           'status': 'declined',
@@ -204,8 +240,6 @@ class ShiftExchangeService {
         return;
       }
 
-      final raw = _rawCalendar(data);
-      final schedule = CalendarScheduleData.decode(raw);
       final first = ShiftExchangeLogic.resolve(schedule, exchange.offered);
       final second = ShiftExchangeLogic.resolve(schedule, exchange.requested);
       if (second.shift.assignedToUid != uid) {

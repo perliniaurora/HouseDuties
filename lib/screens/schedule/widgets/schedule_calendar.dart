@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 
 import '../../../models/calendar_schedule.dart';
 import '../../../models/cleaning_shift.dart';
+import '../../../models/group_member.dart';
+import '../../../utils/calendar_member_colors.dart';
+import 'calendar_color_dot.dart';
 import '../../../utils/schedule_dates.dart';
 import 'weekday_pill.dart';
 
@@ -10,6 +13,8 @@ class ScheduleCalendar extends StatelessWidget {
   final DateTime today;
   final bool monthView;
   final DatedShiftsMap shiftsByDate;
+  final List<GroupMember> members;
+  final Map<String, Set<String>> absencesByDate;
   final ValueChanged<DateTime> onDateSelected;
   final ValueChanged<bool> onViewChanged;
   final ValueChanged<int> onNavigate;
@@ -21,6 +26,8 @@ class ScheduleCalendar extends StatelessWidget {
     required this.today,
     required this.monthView,
     required this.shiftsByDate,
+    required this.members,
+    required this.absencesByDate,
     required this.onDateSelected,
     required this.onViewChanged,
     required this.onNavigate,
@@ -52,7 +59,7 @@ class ScheduleCalendar extends StatelessWidget {
         '${last.day} $lastMonth ${last.year}';
   }
 
-  Widget _dayTile(DateTime date) {
+  Widget _dayTile(DateTime date, List<CalendarDayMarker> markers) {
     final dateKey = ScheduleDates.key(date);
 
     return Expanded(
@@ -64,7 +71,7 @@ class ScheduleCalendar extends StatelessWidget {
         outsideMonth: monthView && date.month != selectedDate.month,
         isSelected: ScheduleDates.sameDay(date, selectedDate),
         isToday: ScheduleDates.sameDay(date, today),
-        shifts: shiftsByDate[dateKey] ?? const <CleaningShift>[],
+        markers: markers,
         onTap: () => onDateSelected(date),
       ),
     );
@@ -78,6 +85,26 @@ class ScheduleCalendar extends StatelessWidget {
     final days = monthView
         ? ScheduleDates.monthDays(selectedDate)
         : ScheduleDates.weekDays(selectedDate);
+
+    final colors = CalendarMemberColors.forMembers(members, theme.brightness);
+    final markers = {
+      for (final date in days)
+        ScheduleDates.key(date): CalendarMemberColors.markersForDay(
+          shifts:
+              shiftsByDate[ScheduleDates.key(date)] ?? const <CleaningShift>[],
+          members: members,
+          colors: colors,
+          absent: absencesByDate[ScheduleDates.key(date)] ?? const <String>{},
+          neutral: scheme.onSurfaceVariant,
+        ),
+    };
+    final legend = <String, CalendarDayMarker>{
+      // Keep overflow-month dots labelled too.
+      for (final day in markers.values)
+        for (final marker in day) marker.id: marker,
+    };
+    final legendItems = legend.values.toList()
+      ..sort((a, b) => a.label.toLowerCase().compareTo(b.label.toLowerCase()));
 
     return Column(
       children: [
@@ -173,9 +200,40 @@ class ScheduleCalendar extends StatelessWidget {
                   Row(
                     children: [
                       for (final date in days.skip(index).take(7))
-                        _dayTile(date),
+                        _dayTile(date, markers[ScheduleDates.key(date)]!),
                     ],
                   ),
+                if (legendItems.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Divider(color: theme.dividerColor, height: 1),
+                  const SizedBox(height: 10),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: Wrap(
+                      spacing: 14,
+                      runSpacing: 8,
+                      children: [
+                        for (final marker in legendItems)
+                          Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              CalendarColorDot(color: marker.color, size: 12),
+                              const SizedBox(width: 6),
+                              Flexible(
+                                child: Text(
+                                  marker.label,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                    color: scheme.onSurface,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
               ],
             ),
           ),

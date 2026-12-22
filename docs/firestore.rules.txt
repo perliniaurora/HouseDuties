@@ -32,6 +32,7 @@ service cloud.firestore {
           && request.resource.data.get('calendarSchedule', {}) is map
           && request.resource.data.get('shoppingRepayments', []) is list
           && request.resource.data.get('absences', {}) is map
+          && request.resource.data.get('memberAvatars', {}) is map
           && request.resource.data.updatedAt is timestamp;
       }
 
@@ -65,6 +66,9 @@ service cloud.firestore {
                 'memberUids',
                 'memberNames',
                 'roommates',
+                'memberAvatars',
+                'calendarSchedule',
+                'absences',
                 'updatedAt'
               ])
           && request.resource.data.memberUids.size()
@@ -72,7 +76,36 @@ service cloud.firestore {
           && resource.data.memberUids
               .hasAll(request.resource.data.memberUids)
           && request.resource.data.memberUids.size() >= 1
-          && (resource.data.ownerId in request.resource.data.memberUids);
+          && (resource.data.ownerId in request.resource.data.memberUids)
+          && request.resource.data.get('memberAvatars', {})
+              .diff(resource.data.get('memberAvatars', {}))
+              .addedKeys().size() == 0
+          && request.resource.data.get('memberAvatars', {})
+              .diff(resource.data.get('memberAvatars', {}))
+              .changedKeys().size() == 0
+          && request.resource.data.get('memberAvatars', {})
+              .diff(resource.data.get('memberAvatars', {}))
+              .removedKeys().hasOnly(
+                resource.data.memberUids.removeAll(request.resource.data.memberUids)
+              );
+      }
+
+      // Appearance is shared only inside a group; an account can publish
+      // its own entry, never another member's avatar.
+      function isUpdatingOwnProfile() {
+        let uid = request.auth.uid;
+        let before = resource.data.get('memberAvatars', {});
+        let after = request.resource.data.get('memberAvatars', {});
+        let code = after.get(uid, '');
+        return isMember()
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly([
+            'memberNames', 'memberAvatars', 'roommates', 'updatedAt'
+          ])
+          && after.diff(before).affectedKeys().hasOnly([uid])
+          && request.resource.data.memberNames.diff(resource.data.memberNames)
+              .affectedKeys().hasOnly([uid])
+          && code is string
+          && code.matches('^avatar:(sage|terracotta|ochre|slate|plum):(initials|leaf|coffee|home|sparkles|pet|star|sun)$');
       }
 
       function validRepayment(repayment) {
@@ -128,7 +161,8 @@ service cloud.firestore {
         && validGroupData()
         && request.resource.data.ownerId == request.auth.uid
         && request.resource.data.memberUids == [request.auth.uid]
-        && request.resource.data.get('shoppingRepayments', []).size() == 0;
+        && request.resource.data.get('shoppingRepayments', []).size() == 0
+        && request.resource.data.get('memberAvatars', {}).size() == 0;
 
       allow update: if validGroupData()
         && (
@@ -153,6 +187,7 @@ service cloud.firestore {
                   'updatedAt'
                 ])
           )
+          || (isAuthenticated() && isUpdatingOwnProfile())
           || isRemovingMember()
           || isJoiningGroup()
           || isAddingShoppingRepayment()
@@ -210,6 +245,10 @@ service cloud.firestore {
         return !(data.recipientUid in
             group.get('absences', {}).get(data.offered.day, []))
           && !(data.requesterUid in
+            group.get('absences', {}).get(data.requested.day, []))
+          && !(data.requesterUid in
+            group.get('absences', {}).get(data.offered.day, []))
+          && !(data.recipientUid in
             group.get('absences', {}).get(data.requested.day, []));
       }
 

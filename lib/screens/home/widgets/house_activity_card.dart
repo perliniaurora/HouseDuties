@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 
+import '../../../constants/design_tokens.dart';
 import '../../../models/house_activity.dart';
 import '../../../providers/house_activity_provider.dart';
 import '../../../utils/schedule_dates.dart';
@@ -99,7 +100,8 @@ class _ActivityRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final icon = switch (activity.type) {
       HouseActivityType.cleaningCompleted => Icons.check_circle_outline,
       HouseActivityType.purchaseRegistered => Icons.shopping_cart_outlined,
@@ -107,7 +109,13 @@ class _ActivityRow extends StatelessWidget {
       HouseActivityType.absenceAdded => Icons.event_busy_outlined,
     };
     return ListTile(
-      leading: Icon(icon, color: colors.primary, size: 22),
+      leading: Icon(
+        icon,
+        color: activity.type == HouseActivityType.cleaningCompleted
+            ? AppColors.successFor(theme.brightness)
+            : AppColors.warningFor(theme.brightness),
+        size: 22,
+      ),
       title: Text(activity.title, style: const TextStyle(fontSize: 14)),
       subtitle: Column(
         crossAxisAlignment: CrossAxisAlignment.start,

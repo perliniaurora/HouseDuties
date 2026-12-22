@@ -13,11 +13,21 @@ class GroupGate extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final groupsState = ref.watch(homeGroupsProvider);
-
+    final HomeGroupsState groupsState;
+    try {
+      groupsState = ref.watch(homeGroupsProvider);
+    } catch (_) {
+      return KeyedSubtree(
+        key: const ValueKey(false),
+        child: appBuilder(const GroupSetupPage(status: GroupSyncStatus.failed)),
+      );
+    }
+    final activeId = groupsState.activeGroup?.id;
     final canEnter =
         groupsState.syncStatus == GroupSyncStatus.ready &&
-        groupsState.groups.isNotEmpty;
+        activeId != null &&
+        activeId.isNotEmpty &&
+        groupsState.groups.any((group) => group.id == activeId);
 
     return KeyedSubtree(
       key: ValueKey(canEnter),

@@ -1,16 +1,20 @@
 import 'package:flutter/material.dart';
 
 import '../../../models/shift_exchange.dart';
+import '../../../models/group_member.dart';
+import '../../../utils/group_profile_data.dart';
 import '../../../utils/schedule_dates.dart';
 
 class RequestExchangeDialog extends StatefulWidget {
   final ExchangeSlot offered;
   final List<ExchangeSlot> candidates;
+  final List<GroupMember> members;
 
   const RequestExchangeDialog({
     super.key,
     required this.offered,
     required this.candidates,
+    this.members = const [],
   });
 
   @override
@@ -25,7 +29,11 @@ class _RequestExchangeDialogState extends State<RequestExchangeDialog> {
   Widget build(BuildContext context) {
     final members = {
       for (final slot in widget.candidates)
-        slot.shift.assignedToUid: slot.shift.assignedTo,
+        slot.shift.assignedToUid: GroupProfileData.displayName(
+          slot.shift.assignedToUid,
+          slot.shift.assignedTo,
+          widget.members,
+        ),
     };
     final options = widget.candidates
         .where((slot) => slot.shift.assignedToUid == _memberUid)

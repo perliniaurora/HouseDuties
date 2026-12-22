@@ -10,6 +10,36 @@ class ShiftExchangeException implements Exception {
   String toString() => message;
 }
 
+enum ExchangeStatus {
+  pending,
+  accepted,
+  declined,
+  invalidated,
+  expired,
+  checking;
+
+  String get label => switch (this) {
+    ExchangeStatus.pending => 'Pending',
+    ExchangeStatus.accepted => 'Accepted',
+    ExchangeStatus.declined => 'Declined',
+    ExchangeStatus.invalidated => 'No longer valid',
+    ExchangeStatus.expired => 'Expired',
+    ExchangeStatus.checking => 'Checking availability',
+  };
+}
+
+class ExchangeScheduleState {
+  final DatedShiftsMap schedule;
+  final Set<String> memberUids;
+  final Map<String, Set<String>> absences;
+
+  const ExchangeScheduleState({
+    required this.schedule,
+    required this.memberUids,
+    required this.absences,
+  });
+}
+
 class ShiftExchangeLogic {
   ShiftExchangeLogic._();
 
@@ -41,6 +71,12 @@ class ShiftExchangeLogic {
       ) &&
       !(absences[requested.day] ?? const <String>{}).contains(
         offered.shift.assignedToUid,
+      ) &&
+      !(absences[offered.day] ?? const <String>{}).contains(
+        offered.shift.assignedToUid,
+      ) &&
+      !(absences[requested.day] ?? const <String>{}).contains(
+        requested.shift.assignedToUid,
       );
 
   static void validatePair({
@@ -63,7 +99,7 @@ class ShiftExchangeLogic {
     }
     if (!available(offered, requested, absences)) {
       throw const ShiftExchangeException(
-        'One roommate is absent on the new cleaning date.',
+        'One roommate is absent on one of the exchange dates.',
       );
     }
   }
@@ -93,7 +129,7 @@ class ShiftExchangeLogic {
         !sameShift(shifts[matches.single], saved.shift) ||
         shifts[matches.single].isCompleted) {
       throw const ShiftExchangeException(
-        'This request is no longer valid: a shift was modified or removed. Decline it to dismiss.',
+        'This request is no longer valid: a shift was modified or removed.',
       );
     }
     return ExchangeSlot(
@@ -101,6 +137,41 @@ class ShiftExchangeLogic {
       index: matches.single,
       shift: shifts[matches.single],
     );
+  }
+
+  /// Derive eligibility from the current group, not just the saved request.
+  /// Only the actual participants' responses are stored as final decisions.
+  static ExchangeStatus effectiveStatus(
+    ShiftExchange exchange,
+    ExchangeScheduleState? current,
+    DateTime today,
+  ) {
+    if (exchange.status == 'accepted') return ExchangeStatus.accepted;
+    if (exchange.status == 'declined') return ExchangeStatus.declined;
+    if (exchange.status != 'pending') return ExchangeStatus.invalidated;
+    if (!isFuture(exchange.offered.day, today) ||
+        !isFuture(exchange.requested.day, today)) {
+      return ExchangeStatus.expired;
+    }
+    if (current == null) return ExchangeStatus.checking;
+    try {
+      final first = resolve(current.schedule, exchange.offered);
+      final second = resolve(current.schedule, exchange.requested);
+      if (second.shift.assignedToUid != exchange.recipientUid) {
+        return ExchangeStatus.invalidated;
+      }
+      validatePair(
+        offered: first,
+        requested: second,
+        requesterUid: exchange.requesterUid,
+        memberUids: current.memberUids,
+        absences: current.absences,
+        today: today,
+      );
+      return ExchangeStatus.pending;
+    } on ShiftExchangeException {
+      return ExchangeStatus.invalidated;
+    }
   }
 
   static DatedShiftsMap swap(

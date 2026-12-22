@@ -1,14 +1,13 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/group_member.dart';
 import '../models/home_group.dart';
+import '../models/home_groups_state.dart';
 import '../models/shopping_repayment.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 import 'session_providers.dart';
+import 'shopping_data_provider.dart';
 
 typedef ShoppingRepaymentsState =
     Map<String, AsyncValue<List<ShoppingRepayment>>>;
@@ -16,61 +15,24 @@ typedef ShoppingRepaymentsState =
 class ShoppingRepaymentsNotifier extends Notifier<ShoppingRepaymentsState> {
   @override
   ShoppingRepaymentsState build() {
-    ref.watch(
-      homeGroupsProvider.select((value) {
+    final ids = ref.watch(
+      homeGroupsProvider.select((state) {
+        if (state.syncStatus != GroupSyncStatus.ready) return '';
         final ids =
-            value.groups
+            state.groups
                 .map((group) => group.id)
                 .where((id) => id.isNotEmpty)
                 .toList()
               ..sort();
-
         return ids.join(',');
       }),
     );
-
-    final groups = ref.read(homeGroupsProvider).groups;
-    final sync = ref.watch(syncServiceProvider);
-
-    final subscriptions = <StreamSubscription<List<ShoppingRepayment>>>[];
-
-    var disposed = false;
-
-    for (final group in groups) {
-      if (group.id.isEmpty) continue;
-
-      final subscription = sync
-          .watchShoppingRepayments(group.id)
-          .listen(
-            (repayments) {
-              if (disposed) return;
-
-              state = {...state, group.id: AsyncData(repayments)};
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              if (disposed) return;
-
-              debugPrint('Shopping repayments sync error: $error');
-
-              state = {...state, group.id: AsyncError(error, stackTrace)};
-            },
-          );
-
-      subscriptions.add(subscription);
-    }
-
-    ref.onDispose(() {
-      disposed = true;
-
-      for (final subscription in subscriptions) {
-        unawaited(subscription.cancel());
-      }
-    });
-
+    if (ids.isEmpty) return {};
     return {
-      for (final group in groups)
-        if (group.id.isNotEmpty)
-          group.id: const AsyncLoading<List<ShoppingRepayment>>(),
+      for (final id in ids.split(','))
+        id: ref
+            .watch(shoppingDataForGroupProvider(id))
+            .whenData((data) => data.repayments),
     };
   }
 

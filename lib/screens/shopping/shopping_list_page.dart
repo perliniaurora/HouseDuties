@@ -24,7 +24,9 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
   bool _busy = false;
 
   bool _isActive(HomeGroup group) {
-    return mounted && ref.read(homeGroupsProvider).activeGroup?.id == group.id;
+    return mounted &&
+        ref.read(homeGroupsProvider).activeGroup?.id == group.id &&
+        ref.read(homeGroupsProvider).syncStatus == GroupSyncStatus.ready;
   }
 
   void _showMessage(String message) {
@@ -271,7 +273,6 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final group = ref.watch(homeGroupsProvider).activeGroup;
-    final shopping = ref.watch(shoppingListProvider);
 
     if (group == null) {
       return Scaffold(
@@ -280,20 +281,35 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
       );
     }
 
-    final items = shopping[group];
-
-    if (items == null) {
+    final shopping = ref.watch(shoppingDataForGroupProvider(group.id));
+    if (shopping.isLoading || shopping.hasError || shopping.asData == null) {
       return Scaffold(
         appBar: AppBar(title: const Text('To buy')),
-        body: const Center(child: CircularProgressIndicator()),
+        body: Center(
+          child: shopping.hasError
+              ? Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    const Text('Unable to load shopping data.'),
+                    TextButton(
+                      onPressed: () => ref.invalidate(
+                        shoppingDataForGroupProvider(group.id),
+                      ),
+                      child: const Text('Retry'),
+                    ),
+                  ],
+                )
+              : const CircularProgressIndicator(),
+        ),
       );
     }
+    final data = shopping.asData!.value;
+    final items = data.items;
 
     final members =
         ref.watch(groupMembersProvider)[group.id] ?? const <GroupMember>[];
 
     final currentUid = ref.watch(currentUserIdProvider);
-    final repaymentState = ref.watch(shoppingRepaymentsProvider)[group.id];
 
     return DefaultTabController(
       key: ValueKey(group.id),
@@ -336,41 +352,16 @@ class _ShoppingListPageState extends ConsumerState<ShoppingListPage> {
                     onUndoPurchase: (index) =>
                         _undoPurchase(group, items, index),
                   ),
-                  if (repaymentState == null)
-                    const Center(child: CircularProgressIndicator())
-                  else
-                    repaymentState.when(
-                      loading: () =>
-                          const Center(child: CircularProgressIndicator()),
-                      error: (error, stackTrace) => Center(
-                        child: Column(
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            const Text('Unable to load repayments.'),
-                            TextButton(
-                              onPressed: () =>
-                                  ref.invalidate(shoppingRepaymentsProvider),
-                              child: const Text('Retry'),
-                            ),
-                          ],
-                        ),
-                      ),
-                      data: (repayments) => ShoppingBalancesView(
-                        items: items,
-                        members: members,
-                        repayments: repayments,
-                        currentUserUid: currentUid,
-                        busy: _busy,
-                        onRecordRepayment: (fromMember, toMember, maxCents) {
-                          _recordRepayment(
-                            group,
-                            fromMember,
-                            toMember,
-                            maxCents,
-                          );
-                        },
-                      ),
-                    ),
+                  ShoppingBalancesView(
+                    items: items,
+                    members: members,
+                    repayments: data.repayments,
+                    currentUserUid: currentUid,
+                    busy: _busy,
+                    onRecordRepayment: (fromMember, toMember, maxCents) {
+                      _recordRepayment(group, fromMember, toMember, maxCents);
+                    },
+                  ),
                 ],
               ),
             ),

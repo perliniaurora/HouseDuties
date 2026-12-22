@@ -39,7 +39,7 @@ class ShoppingBalancesView extends StatelessWidget {
 
     final successColor = theme.brightness == Brightness.dark
         ? AppColors.darkSuccess
-        : const Color(0xFF047857);
+        : AppColors.success;
 
     final balances = ShoppingBalanceCalculator.calculate(
       items,
@@ -106,7 +106,11 @@ class ShoppingBalancesView extends StatelessWidget {
         Container(
           padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: balanceColor(personalBalance).withValues(alpha: 0.10),
+            color: personalBalance > 0
+                ? AppColors.successContainerFor(theme.brightness)
+                : personalBalance < 0
+                ? scheme.errorContainer
+                : scheme.surfaceContainerHighest,
             borderRadius: BorderRadius.circular(20),
           ),
           child: Column(

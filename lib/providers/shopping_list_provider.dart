@@ -1,68 +1,42 @@
-import 'dart:async';
-
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/group_data.dart';
 import '../models/home_group.dart';
+import '../models/home_groups_state.dart';
 import '../models/shopping_item.dart';
 import '../models/shopping_purchase.dart';
 import 'home_groups_provider.dart';
 import 'session_providers.dart';
 import 'account_profile_provider.dart';
 import 'service_providers.dart';
+import 'shopping_data_provider.dart';
 
 // SHOPPING LIST NOTIFIER (sincronizzato per tutti i gruppi dell'utente)
 class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
   @override
   GroupShoppingMap build() {
-    ref.watch(
-      homeGroupsProvider.select((value) {
+    final ids = ref.watch(
+      homeGroupsProvider.select((state) {
+        if (state.syncStatus != GroupSyncStatus.ready) return '';
         final ids =
-            value.groups
+            state.groups
                 .map((group) => group.id)
                 .where((id) => id.isNotEmpty)
                 .toList()
               ..sort();
-
         return ids.join(',');
       }),
     );
-
-    final groups = ref.read(homeGroupsProvider).groups;
-    final sync = ref.watch(syncServiceProvider);
-
-    final subscriptions = <StreamSubscription<List<ShoppingItem>>>[];
-    var disposed = false;
-
-    for (final group in groups) {
+    if (ids.isEmpty) return {};
+    final result = <HomeGroup, List<ShoppingItem>>{};
+    for (final group in ref.read(homeGroupsProvider).groups) {
       if (group.id.isEmpty) continue;
-
-      final sub = sync
-          .watchShoppingList(group.id)
-          .listen(
-            (items) {
-              if (disposed) return;
-
-              state = {...state, group: items};
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              if (disposed) return;
-              debugPrint('Shopping list sync error: $error');
-            },
-          );
-
-      subscriptions.add(sub);
-    }
-
-    ref.onDispose(() {
-      disposed = true;
-      for (final sub in subscriptions) {
-        unawaited(sub.cancel());
+      final data = ref.watch(shoppingDataForGroupProvider(group.id));
+      if (!data.isLoading && !data.hasError && data.asData != null) {
+        result[group] = data.asData!.value.items;
       }
-    });
-
-    return {};
+    }
+    return result;
   }
 
   List<ShoppingItem> itemsFor(HomeGroup group) {

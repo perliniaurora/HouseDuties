@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 
-import '../../../constants/design_tokens.dart';
-import '../../../models/cleaning_shift.dart';
+import '../../../utils/calendar_member_colors.dart';
+import 'calendar_color_dot.dart';
 
 class WeekdayPill extends StatelessWidget {
   final String dayName;
@@ -10,7 +10,7 @@ class WeekdayPill extends StatelessWidget {
   final bool outsideMonth;
   final bool isSelected;
   final bool isToday;
-  final List<CleaningShift> shifts;
+  final List<CalendarDayMarker> markers;
   final VoidCallback onTap;
 
   const WeekdayPill({
@@ -21,82 +21,109 @@ class WeekdayPill extends StatelessWidget {
     this.outsideMonth = false,
     required this.isSelected,
     required this.isToday,
-    required this.shifts,
+    required this.markers,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
-
-    final successColor = theme.brightness == Brightness.dark
-        ? AppColors.darkSuccess
-        : const Color(0xFF047857);
-
-    final hasShifts = shifts.isNotEmpty;
-    final allDone = hasShifts && shifts.every((shift) => shift.isCompleted);
-
+    final scheme = Theme.of(context).colorScheme;
     final textColor = isSelected
         ? scheme.onPrimary
         : outsideMonth
-        ? scheme.onSurfaceVariant.withValues(alpha: 0.5)
+        ? scheme.onSurfaceVariant.withValues(alpha: 0.65)
         : scheme.onSurface;
-
-    final dotColor = !hasShifts
-        ? Colors.transparent
-        : isSelected
-        ? scheme.onPrimary
-        : allDone
-        ? successColor
-        : scheme.primary;
+    final visible = markers.take(3).toList();
+    final remaining = markers.length - visible.length;
 
     return Padding(
       padding: const EdgeInsets.all(2),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 8),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? scheme.primary
-                : isToday
-                ? scheme.primaryContainer
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
-          ),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (showWeekday)
-                Text(
-                  dayName.substring(0, 3),
-                  style: TextStyle(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
-                    color: textColor,
+      child: Tooltip(
+        message: [
+          '$dayName ${dayNumber ?? ''}'.trim(),
+          if (markers.isEmpty) 'No shifts',
+          for (final marker in markers) marker.description,
+        ].join('\n'),
+        child: InkWell(
+          borderRadius: BorderRadius.circular(14),
+          onTap: onTap,
+          child: Container(
+            padding: const EdgeInsets.symmetric(vertical: 8),
+            decoration: BoxDecoration(
+              color: isSelected
+                  ? scheme.primary
+                  : isToday
+                  ? scheme.primaryContainer
+                  : Colors.transparent,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (showWeekday)
+                  Text(
+                    dayName.substring(0, 3),
+                    style: TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: textColor,
+                    ),
+                  ),
+                if (dayNumber != null)
+                  Text(
+                    '$dayNumber',
+                    style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.w700,
+                      color: textColor,
+                    ),
+                  ),
+                const SizedBox(height: 5),
+                // Reserve identical space for every day, including empty days.
+                SizedBox(
+                  height: 24,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      SizedBox(
+                        height: 10,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              for (final marker in visible)
+                                Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 1,
+                                  ),
+                                  child: CalendarColorDot(
+                                    key: ValueKey(marker.id),
+                                    color: marker.color,
+                                    outline: isSelected
+                                        ? scheme.onPrimary
+                                        : null,
+                                  ),
+                                ),
+                            ],
+                          ),
+                        ),
+                      ),
+                      if (remaining > 0)
+                        Expanded(
+                          child: FittedBox(
+                            fit: BoxFit.scaleDown,
+                            child: Text(
+                              '+$remaining',
+                              style: TextStyle(fontSize: 10, color: textColor),
+                            ),
+                          ),
+                        ),
+                    ],
                   ),
                 ),
-              if (dayNumber != null)
-                Text(
-                  '$dayNumber',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.w700,
-                    color: textColor,
-                  ),
-                ),
-              const SizedBox(height: 5),
-              Container(
-                width: 6,
-                height: 6,
-                decoration: BoxDecoration(
-                  color: dotColor,
-                  shape: BoxShape.circle,
-                ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
       ),

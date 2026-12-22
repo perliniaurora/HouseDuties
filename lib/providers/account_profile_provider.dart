@@ -20,8 +20,12 @@ class AccountProfileNotifier extends Notifier<AccountProfile> {
     return const AccountProfile();
   }
 
-  void updateProfile(String name, String email) {
-    state = AccountProfile(name: name.trim(), email: email.trim());
+  void updateProfile(String name, String email, {String? avatarCode}) {
+    state = AccountProfile(
+      name: name.trim(),
+      email: email.trim(),
+      avatarCode: avatarCode ?? state.avatarCode,
+    );
   }
 }
 

@@ -3,41 +3,25 @@ part of 'groups_page.dart';
 mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
   bool _joiningGroup = false;
 
-  final TextEditingController _nameController = TextEditingController();
+  Future<void> addGroup(String name, String location) async {
+    if (!mounted || _joiningGroup || name.isEmpty || location.isEmpty) return;
 
-  final TextEditingController _locationController = TextEditingController();
-
-  final TextEditingController _joinGroupIdController = TextEditingController();
-
-  Future<void> addGroup() async {
-    final name = _nameController.text.trim();
-    final location = _locationController.text.trim();
-
-    if (name.isEmpty || location.isEmpty) {
-      return;
+    setState(() => _joiningGroup = true);
+    try {
+      await ref.read(homeGroupsProvider.notifier).addGroup(name, location);
+      if (!mounted) return;
+      final newGroup = ref.read(homeGroupsProvider).activeGroup;
+      if (newGroup != null) widget.onGroupSelected?.call(newGroup);
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Could not create group. Please try again.'),
+        ),
+      );
+    } finally {
+      if (mounted) setState(() => _joiningGroup = false);
     }
-
-    await ref.read(homeGroupsProvider.notifier).addGroup(name, location);
-
-    if (!mounted) return;
-
-    final newGroup = ref.read(homeGroupsProvider).activeGroup;
-
-    Navigator.of(context).pop();
-
-    if (newGroup != null) {
-      widget.onGroupSelected?.call(newGroup);
-    }
-  }
-
-  Future<void> joinExistingGroup() async {
-    final groupId = _joinGroupIdController.text.trim();
-
-    if (groupId.isEmpty || _joiningGroup) return;
-
-    Navigator.of(context, rootNavigator: true).pop();
-
-    await _joinGroupWithId(groupId);
   }
 
   Future<void> scanGroupQrCode() async {
@@ -81,8 +65,14 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
 
       final joinedGroup = ref.read(homeGroupsProvider).activeGroup;
 
-      if (joinedGroup != null) {
-        widget.onGroupSelected?.call(joinedGroup);
+      if (joinedGroup?.id == groupId.trim()) {
+        widget.onGroupSelected?.call(joinedGroup!);
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Group joined. Waiting for synchronization.'),
+          ),
+        );
       }
     } catch (_) {
       if (!mounted) return;
@@ -294,13 +284,20 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
     }
   }
 
-  void showAddGroupDialog() {
-    _nameController.clear();
-    _locationController.clear();
-
-    showDialog(
+  Future<void> showAddGroupDialog() async {
+    if (_joiningGroup) return;
+    final formKey = GlobalKey<FormState>();
+    String name = '';
+    String location = '';
+    final input = await showDialog<({String name, String location})>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
+        void submit() {
+          if (!formKey.currentState!.validate()) return;
+          Navigator.of(dialogContext)
+              .pop((name: name.trim(), location: location.trim()));
+        }
+
         return AlertDialog(
           backgroundColor: Theme.of(context).cardColor,
           shape: RoundedRectangleBorder(
@@ -310,55 +307,65 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
             'New Home Group',
             style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
           ),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              TextField(
-                controller: _nameController,
-                autofocus: true,
-                textInputAction: TextInputAction.next,
-                decoration: _fieldDecoration(
-                  labelText: 'Group name',
-                  hintText: 'e.g. Milan Apartment',
-                ),
-              ),
-              const SizedBox(height: 14),
-              TextField(
-                controller: _locationController,
-                textInputAction: TextInputAction.done,
-                onSubmitted: (_) => addGroup(),
-                decoration: _fieldDecoration(
-                  labelText: 'Location',
-                  hintText: 'e.g. Milan',
-                ),
-              ),
-              const SizedBox(height: 12),
-              Row(
-                children: [
-                  Icon(
-                    Icons.verified_user_outlined,
-                    size: 16,
-                    color: Theme.of(context).colorScheme.primary,
+          scrollable: true,
+          content: Form(
+            key: formKey,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextFormField(
+                  onChanged: (value) => name = value,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a group name.'
+                      : null,
+                  autofocus: true,
+                  textInputAction: TextInputAction.next,
+                  decoration: _fieldDecoration(
+                    labelText: 'Group name',
+                    hintText: 'e.g. Milan Apartment',
                   ),
-                  SizedBox(width: 6),
-                  Expanded(
-                    child: Text(
-                      'You will enter this group automatically as its creator.',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                const SizedBox(height: 14),
+                TextFormField(
+                  onChanged: (value) => location = value,
+                  validator: (value) => value == null || value.trim().isEmpty
+                      ? 'Enter a location.'
+                      : null,
+                  textInputAction: TextInputAction.done,
+                  onFieldSubmitted: (_) => submit(),
+                  decoration: _fieldDecoration(
+                    labelText: 'Location',
+                    hintText: 'e.g. Milan',
+                  ),
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  children: [
+                    Icon(
+                      Icons.verified_user_outlined,
+                      size: 16,
+                      color: Theme.of(context).colorScheme.primary,
+                    ),
+                    SizedBox(width: 6),
+                    Expanded(
+                      child: Text(
+                        'You will enter this group automatically as its creator.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-            ],
+                  ],
+                ),
+              ],
+            ),
           ),
           actions: [
             TextButton(
               onPressed: () {
-                Navigator.of(context).pop();
+                Navigator.of(dialogContext).pop();
               },
               child: const Text('Cancel'),
             ),
@@ -366,65 +373,64 @@ mixin _GroupsPageLogic on ConsumerState<GroupsPage> {
               style: FilledButton.styleFrom(
                 backgroundColor: Theme.of(context).colorScheme.primary,
               ),
-              onPressed: addGroup,
+              onPressed: submit,
               child: const Text('Create & Enter'),
             ),
           ],
         );
       },
     );
+    if (!mounted || input == null) return;
+    await addGroup(input.name, input.location);
   }
 
-  void showJoinGroupDialog() {
-    _joinGroupIdController.clear();
+  Future<void> showJoinGroupDialog() async {
+    if (_joiningGroup) return;
+    final formKey = GlobalKey<FormState>();
+    String groupId = '';
 
-    showDialog(
+    final input = await showDialog<String>(
       context: context,
-      builder: (context) {
+      builder: (dialogContext) {
+        void submit() {
+          if (!formKey.currentState!.validate()) return;
+          Navigator.of(dialogContext).pop(groupId.trim());
+        }
+
         return AlertDialog(
-          backgroundColor: Theme.of(context).cardColor,
+          backgroundColor: Theme.of(dialogContext).cardColor,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(20),
           ),
-          title: Text(
-            'Join Home Group',
-            style: TextStyle(color: Theme.of(context).colorScheme.onSurface),
-          ),
-          content: TextField(
-            controller: _joinGroupIdController,
-            autofocus: true,
-            textInputAction: TextInputAction.done,
-            onSubmitted: (_) => joinExistingGroup(),
-            decoration: _fieldDecoration(
-              labelText: 'Group ID',
-              hintText: 'Paste the shared group ID',
+          title: const Text('Join Home Group'),
+          scrollable: true,
+          content: Form(
+            key: formKey,
+            child: TextFormField(
+              autofocus: true,
+              textInputAction: TextInputAction.done,
+              onChanged: (value) => groupId = value,
+              validator: (value) => value == null || value.trim().isEmpty
+                  ? 'Enter a group ID.'
+                  : null,
+              onFieldSubmitted: (_) => submit(),
+              decoration: _fieldDecoration(
+                labelText: 'Group ID',
+                hintText: 'Paste the shared group ID',
+              ),
             ),
           ),
           actions: [
             TextButton(
-              onPressed: () {
-                Navigator.of(context).pop();
-              },
+              onPressed: () => Navigator.of(dialogContext).pop(),
               child: const Text('Cancel'),
             ),
-            FilledButton(
-              style: FilledButton.styleFrom(
-                backgroundColor: Theme.of(context).colorScheme.primary,
-              ),
-              onPressed: joinExistingGroup,
-              child: const Text('Join'),
-            ),
+            FilledButton(onPressed: submit, child: const Text('Join')),
           ],
         );
       },
     );
-  }
-
-  @override
-  void dispose() {
-    _nameController.dispose();
-    _locationController.dispose();
-    _joinGroupIdController.dispose();
-    super.dispose();
+    if (!mounted || input == null) return;
+    await _joinGroupWithId(input);
   }
 }

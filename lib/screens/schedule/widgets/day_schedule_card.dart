@@ -4,6 +4,7 @@ class _DayScheduleCard extends StatelessWidget {
   final String dayName;
   final bool isToday;
   final List<CleaningShift> shifts;
+  final List<CalendarDayMarker> assignmentMarkers;
   final Future<void> Function(int index, bool value) onToggleShift;
   final VoidCallback onAddShift;
   final void Function(String room)? onOpenRoom;
@@ -15,6 +16,7 @@ class _DayScheduleCard extends StatelessWidget {
     required this.dayName,
     required this.isToday,
     required this.shifts,
+    required this.assignmentMarkers,
     required this.onToggleShift,
     required this.onAddShift,
     required this.onOpenRoom,
@@ -27,7 +29,7 @@ class _DayScheduleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final successColor = Theme.of(context).brightness == Brightness.dark
         ? AppColors.darkSuccess
-        : const Color(0xFF047857);
+        : AppColors.success;
     final completedCount = shifts.where((shift) => shift.isCompleted).length;
     final allDone = shifts.isNotEmpty && completedCount == shifts.length;
 
@@ -214,19 +216,42 @@ class _DayScheduleCard extends StatelessWidget {
                               .onSurfaceVariant,
                         ),
                       ),
-                      subtitle: Text(
-                        shifts[index].task.isEmpty
-                            ? 'Assigned to: ${shifts[index].assigneeLabel}'
-                            : 'Assigned to: ${shifts[index].assigneeLabel} - ${shifts[index].task}',
-                        style: TextStyle(
-                          fontSize: 13,
-                          color: Theme.of(context).colorScheme.onSurfaceVariant,
-                        ),
+                      subtitle: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Padding(
+                            padding: const EdgeInsets.only(top: 4, right: 6),
+                            child: CalendarColorDot(
+                              color: assignmentMarkers[index].color,
+                            ),
+                          ),
+                          Expanded(
+                            child: Text(
+                              shifts[index].scheduleSubtitle,
+                              style: TextStyle(
+                                fontSize: 13,
+                                color:
+                                    shifts[index].isUnassigned &&
+                                        !shifts[index].isCompleted
+                                    ? Theme.of(context)
+                                          .colorScheme
+                                          .onSecondaryContainer
+                                    : Theme.of(context)
+                                          .colorScheme
+                                          .onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ],
                       ),
                       value: shifts[index].isCompleted,
-                      onChanged: (bool? value) {
-                        onToggleShift(index, value ?? false);
-                      },
+                      onChanged:
+                          shifts[index].isUnassigned &&
+                              !shifts[index].isCompleted
+                          ? null
+                          : (bool? value) {
+                              onToggleShift(index, value ?? false);
+                            },
                     ),
                   ),
                   if (canRequestExchange(index))

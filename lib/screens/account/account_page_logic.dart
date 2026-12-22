@@ -1,8 +1,3 @@
-
-
-
-
-
 part of 'account_page.dart';
 
 mixin _AccountPageLogic on ConsumerState<AccountPage> {
@@ -15,53 +10,15 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
   bool get _busy => _savingProfile || _loggingOut;
 
-  static const Map<String, Color> _avatarColors = {
-    'sage': AppColors.primary,
-    'terracotta': Color(0xFFC27A63),
-    'ochre': Color(0xFFC99B4E),
-    'slate': Color(0xFF6B859E),
-    'plum': Color(0xFF8C6D8A),
-  };
+  static const _avatarColors = MemberAvatar.colors;
+  static const _avatarIcons = MemberAvatar.icons;
 
-  static const Map<String, IconData> _avatarIcons = {
-    'leaf': Icons.eco_outlined,
-    'coffee': Icons.coffee_outlined,
-    'home': Icons.home_outlined,
-    'sparkles': Icons.auto_awesome_outlined,
-    'pet': Icons.pets_outlined,
-    'star': Icons.star_outline,
-    'sun': Icons.wb_sunny_outlined,
-  };
-
-  ({Color color, IconData? icon, String colorKey, String iconKey}) _parseAvatar(
-    String? photoUrl,
-  ) {
-    if (photoUrl != null && photoUrl.startsWith('avatar:')) {
-      final parts = photoUrl.split(':');
-      if (parts.length == 3) {
-        final cKey = _avatarColors.containsKey(parts[1]) ? parts[1] : 'sage';
-        final iKey = parts[2];
-        return (
-          color: _avatarColors[cKey]!,
-          icon: _avatarIcons[iKey],
-          colorKey: cKey,
-          iconKey: iKey,
-        );
-      }
-    }
-    return (
-      color: AppColors.primary,
-      icon: null,
-      colorKey: 'sage',
-      iconKey: 'initials',
-    );
-  }
-
-  Future<void> _showAvatarPickerDialog(User user, String initials) async {
+  Future<void> _showAvatarPickerDialog(User user, String name) async {
+    final initials = AvatarChoice.initials(name);
     if (_busy) return;
 
     final messenger = ScaffoldMessenger.of(context);
-    final current = _parseAvatar(user.photoURL);
+    final current = AvatarChoice.parse(user.photoURL);
     String selectedColor = current.colorKey;
     String selectedIcon = current.iconKey;
     bool saving = false;
@@ -72,16 +29,33 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
       builder: (dialogContext) {
         return StatefulBuilder(
           builder: (context, setDialogState) {
-            final previewColor = _avatarColors[selectedColor]!;
-            final previewIcon = _avatarIcons[selectedIcon];
-
             Future<void> saveAvatar() async {
               if (saving) return;
               setDialogState(() => saving = true);
 
               try {
                 final code = 'avatar:$selectedColor:$selectedIcon';
-                await ref.read(authServiceProvider).updateAvatar(code);
+                final auth = ref.read(authServiceProvider);
+                final sharing = ref.read(profileSharingProvider);
+                await auth.updateAvatar(code);
+                final updated = auth.currentUser;
+                if (mounted && updated != null && updated.uid == user.uid) {
+                  ref
+                      .read(accountProfileProvider.notifier)
+                      .updateProfile(
+                        updated.displayName ?? '',
+                        updated.email ?? '',
+                        avatarCode: code,
+                      );
+                }
+
+                bool shared = true;
+                try {
+                  await sharing.publish();
+                } catch (error) {
+                  debugPrint('Avatar sharing failed: $error');
+                  shared = false;
+                }
 
                 if (!dialogContext.mounted) return;
                 Navigator.of(dialogContext, rootNavigator: true).pop();
@@ -89,7 +63,11 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
                 if (!mounted) return;
                 setState(() {});
                 messenger.showSnackBar(
-                  const SnackBar(content: Text('Avatar updated.')),
+                  SnackBar(
+                    content: Text(
+                      shared ? 'Avatar updated.' : 'Avatar saved in Account, but group sync failed. Save again to retry.',
+                    ),
+                  ),
                 );
               } catch (_) {
                 if (dialogContext.mounted) {
@@ -118,19 +96,10 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
               content: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  CircleAvatar(
+                  MemberAvatar(
+                    name: name,
+                    avatarCode: 'avatar:$selectedColor:$selectedIcon',
                     radius: 36,
-                    backgroundColor: previewColor,
-                    foregroundColor: Colors.white,
-                    child: previewIcon != null
-                        ? Icon(previewIcon, size: 34)
-                        : Text(
-                            initials.isEmpty ? '?' : initials,
-                            style: const TextStyle(
-                              fontSize: 24,
-                              fontWeight: FontWeight.bold,
-                            ),
-                          ),
                   ),
                   const SizedBox(height: 18),
                   Align(
@@ -278,13 +247,23 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
         throw StateError('No authenticated user.');
       }
 
+      final sharing = ref.read(profileSharingProvider);
       await authService.updateName(_name);
 
-      if (!mounted) return;
+      if (mounted) {
+        ref
+            .read(accountProfileProvider.notifier)
+            .updateProfile(_name, user.email ?? '');
+      }
 
-      ref
-          .read(accountProfileProvider.notifier)
-          .updateProfile(_name, user.email ?? '');
+      bool shared = true;
+      try {
+        await sharing.publish();
+      } catch (error) {
+        debugPrint('Profile sharing failed: $error');
+        shared = false;
+      }
+      if (!mounted) return;
 
       try {
         if (ref.read(reminderSettingsProvider).reminder) {
@@ -304,7 +283,11 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       if (!mounted) return;
       messenger.showSnackBar(
-        const SnackBar(content: Text('Profile updated successfully.')),
+        SnackBar(
+          content: Text(
+            shared ? 'Profile updated successfully.' : 'Profile saved in Account, but group sync failed. Save again to retry.',
+          ),
+        ),
       );
     } on FirebaseAuthException catch (error) {
       debugPrint('PROFILE ERROR: ${error.code}');

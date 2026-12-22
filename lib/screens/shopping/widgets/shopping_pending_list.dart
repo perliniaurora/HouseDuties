@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../../constants/design_tokens.dart';
 import '../../../models/shopping_item.dart';
 
 enum _ItemAction { edit, delete }
@@ -87,7 +88,7 @@ class ShoppingPendingList extends StatelessWidget {
                       contentPadding: EdgeInsets.zero,
                       leading: Icon(
                         Icons.shopping_basket_outlined,
-                        color: scheme.primary,
+                        color: AppColors.warningFor(theme.brightness),
                       ),
                       title: Text(
                         items[index].name,

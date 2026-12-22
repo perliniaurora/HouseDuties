@@ -12,6 +12,16 @@ class CleaningShift {
 
   String get assigneeLabel => isUnassigned ? 'Unassigned' : assignedTo;
 
+  String get scheduleSubtitle {
+    if (isUnassigned && !isCompleted) {
+      final message = 'Unassigned — waiting for an available roommate.';
+      return task.isEmpty ? message : '$task\n$message';
+    }
+    return task.isEmpty
+        ? 'Assigned to: $assigneeLabel'
+        : 'Assigned to: $assigneeLabel - $task';
+  }
+
   const CleaningShift({
     this.task = '',
     required this.room,

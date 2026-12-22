@@ -10,6 +10,14 @@ class AbsentShiftAssignmentException implements Exception {
   String toString() => 'This roommate is absent on the selected date.';
 }
 
+class InvalidShiftAssignmentException implements Exception {
+  final String message;
+  const InvalidShiftAssignmentException(this.message);
+
+  @override
+  String toString() => message;
+}
+
 class AbsenceShiftAdjustment {
   AbsenceShiftAdjustment._();
 
@@ -33,22 +41,40 @@ class AbsenceShiftAdjustment {
     required List<CleaningShift> next,
     required Set<String> absent,
     required List<GroupMember> members,
+    Set<String>? registeredUids,
   }) {
-    if (absent.isEmpty) return;
     final unmatched = [...previous];
     for (final shift in next) {
       final owner = ownerOf(shift, members);
-      if (shift.isCompleted || owner == null || !absent.contains(owner)) {
-        continue;
-      }
       final index = unmatched.indexWhere((old) {
         final a = old.toJson();
         final b = shift.toJson();
         return a.length == b.length &&
             a.entries.every((entry) => b[entry.key] == entry.value);
       });
-      if (index < 0) throw const AbsentShiftAssignmentException();
-      unmatched.removeAt(index);
+      if (index >= 0) {
+        unmatched.removeAt(index);
+        continue;
+      }
+      if (shift.isCompleted) continue;
+      if (registeredUids != null) {
+        if (shift.isUnassigned) {
+          if (registeredUids.any((uid) => !absent.contains(uid))) {
+            throw InvalidShiftAssignmentException(
+              'Select an available roommate.',
+            );
+          }
+          continue;
+        }
+        if (!registeredUids.contains(shift.assignedToUid)) {
+          throw InvalidShiftAssignmentException(
+            'Select a registered group member.',
+          );
+        }
+      }
+      if (owner != null && absent.contains(owner)) {
+        throw const AbsentShiftAssignmentException();
+      }
     }
   }
 
@@ -62,6 +88,7 @@ class AbsenceShiftAdjustment {
     required Set<String> registeredUids,
     required Map<String, Set<String>> absences,
     bool fillUnassigned = false,
+    bool repairInvalidOwners = false,
   }) {
     final todayKey = ScheduleDates.key(today);
     final dates =
@@ -101,8 +128,22 @@ class AbsenceShiftAdjustment {
         final shift = shifts[index];
         if (shift.isCompleted) continue;
         final uid = ownerOf(shift, members);
-        final mustMove = uid != null && absent.contains(uid);
-        if (!mustMove && !(fillUnassigned && shift.isUnassigned)) continue;
+        final invalid =
+            repairInvalidOwners &&
+            !shift.isUnassigned &&
+            !registered.containsKey(uid);
+        final mustMove = invalid || (uid != null && absent.contains(uid));
+        if (!mustMove && !(fillUnassigned && shift.isUnassigned)) {
+          // Link an unambiguous old name-only assignment to its actual UID.
+          if (repairInvalidOwners &&
+              uid != null &&
+              shift.assignedToUid.isEmpty &&
+              registered.containsKey(uid)) {
+            shifts[index] = shift.copyWith(assignedToUid: uid);
+            changed[date] = shifts;
+          }
+          continue;
+        }
 
         if (available.isEmpty) {
           if (!shift.isUnassigned) {

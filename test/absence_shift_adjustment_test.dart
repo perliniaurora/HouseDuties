@@ -42,6 +42,44 @@ Map<String, List<CleaningShift>> adjust(
 );
 
 void main() {
+  test('Single-member household on vacation clears the assignment', () {
+    final changes = adjust(
+      {
+        day: [shift('Living Room', bianca)],
+      },
+      members: [bianca],
+      registered: {'b'},
+      absences: {
+        day: {'b'},
+      },
+    );
+    expect(changes[day]!.single.isUnassigned, isTrue);
+    expect(changes[day]!.single.isCompleted, isFalse);
+    expect(changes[day]!.single.task, 'Clean Living Room');
+  });
+
+  test('Repair across all absence dates is idempotent', () {
+    final absences = <String, Set<String>>{
+      day: {'a', 'b', 'e'},
+      '2026-12-23': {'a'},
+    };
+    final schedule = {
+      day: [shift('Kitchen', aurora)],
+      '2026-12-23': [shift('Bathroom', aurora)],
+    };
+    final repaired = adjust(schedule, absences: absences, dates: absences.keys);
+    expect(repaired[day]!.single.isUnassigned, isTrue);
+    expect(repaired['2026-12-23']!.single.assignedToUid, isNot('a'));
+    expect(
+      adjust(
+        {...schedule, ...repaired},
+        absences: absences,
+        dates: absences.keys,
+      ),
+      isEmpty,
+    );
+  });
+
   test('Reassign only unfinished shifts on affected future dates', () {
     final original = shift('Kitchen', aurora);
     final done = shift('Bathroom', aurora, done: true);

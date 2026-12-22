@@ -3,11 +3,14 @@ import 'package:flutter/material.dart';
 import '../../models/cleaning_shift.dart';
 import '../../models/cleaning_task.dart';
 import '../../models/group_member.dart';
+import '../../utils/calendar_member_colors.dart';
+import 'widgets/calendar_color_dot.dart';
 
 class AddShiftPage extends StatefulWidget {
   final String day;
   final Map<String, List<CleaningTask>> tasksByRoom;
   final List<GroupMember> members;
+  final List<GroupMember>? allMembers;
   final CleaningShift? initialShift;
 
   const AddShiftPage({
@@ -15,6 +18,7 @@ class AddShiftPage extends StatefulWidget {
     required this.day,
     required this.tasksByRoom,
     required this.members,
+    this.allMembers,
     this.initialShift,
   });
 
@@ -47,13 +51,11 @@ class _AddShiftPageState extends State<AddShiftPage> {
       }
     }
 
-    if (selectedRoommateUid == null && initial.assignedTo.isNotEmpty) {
-      for (final member in widget.members) {
-        if (member.displayName == initial.assignedTo) {
-          selectedRoommateUid = member.uid;
-          break;
-        }
-      }
+    if (initial.assignedToUid.isEmpty && initial.assignedTo.isNotEmpty) {
+      final matches = widget.members
+          .where((member) => member.displayName == initial.assignedTo)
+          .toList();
+      if (matches.length == 1) selectedRoommateUid = matches.single.uid;
     }
   }
 
@@ -61,7 +63,9 @@ class _AddShiftPageState extends State<AddShiftPage> {
     final room = selectedRoom;
     final roommateUid = selectedRoommateUid;
 
-    if (room == null || !availableRooms.contains(room) || roommateUid == null) {
+    if (room == null ||
+        !availableRooms.contains(room) ||
+        (roommateUid == null && widget.members.isNotEmpty)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Select a room and a roommate.')),
       );
@@ -76,7 +80,9 @@ class _AddShiftPageState extends State<AddShiftPage> {
       }
     }
 
-    if (selectedMember == null) {
+    if (selectedMember == null &&
+        (widget.members.isNotEmpty ||
+            widget.initialShift?.isCompleted == true)) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
           content: Text('Selected roommate is no longer available.'),
@@ -85,12 +91,28 @@ class _AddShiftPageState extends State<AddShiftPage> {
       return;
     }
 
-    final newShift = CleaningShift(
-      room: room,
-      assignedTo: selectedMember.displayName,
-      assignedToUid: selectedMember.uid,
-      isCompleted: widget.initialShift?.isCompleted ?? false,
-    );
+    final initial = widget.initialShift;
+    final selectedUid = selectedMember?.uid ?? '';
+    // A profile rename alone must not invalidate an unchanged shift exchange.
+    final selectedName =
+        initial != null &&
+            selectedUid.isNotEmpty &&
+            selectedUid == initial.assignedToUid
+        ? initial.assignedTo
+        : selectedMember?.displayName ?? '';
+    final task = initial?.room == room ? initial!.task : '';
+    final newShift = initial == null
+        ? CleaningShift(
+            room: room,
+            assignedTo: selectedName,
+            assignedToUid: selectedUid,
+          )
+        : initial.copyWith(
+            room: room,
+            task: task,
+            assignedTo: selectedName,
+            assignedToUid: selectedUid,
+          );
 
     Navigator.of(context).pop(newShift);
   }
@@ -99,6 +121,10 @@ class _AddShiftPageState extends State<AddShiftPage> {
   Widget build(BuildContext context) {
     final rooms = availableRooms;
     final isEditing = widget.initialShift != null;
+    final colors = CalendarMemberColors.forMembers(
+      widget.allMembers ?? widget.members,
+      Theme.of(context).brightness,
+    );
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -229,7 +255,26 @@ class _AddShiftPageState extends State<AddShiftPage> {
                       for (final member in widget.members)
                         DropdownMenuItem<String>(
                           value: member.uid,
-                          child: Text(member.displayName),
+                          child: Row(
+                            children: [
+                              CalendarColorDot(
+                                color:
+                                    colors[member.uid] ??
+                                    Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant,
+                                size: 12,
+                              ),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  member.displayName,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                            ],
+                          ),
                         ),
                     ],
                     onChanged: widget.members.isEmpty
@@ -245,7 +290,7 @@ class _AddShiftPageState extends State<AddShiftPage> {
                     Padding(
                       padding: EdgeInsets.only(top: 8),
                       child: Text(
-                        'No roommates available on this date.',
+                        'No roommates available on this date. Uncompleted shifts can be saved as Unassigned.',
                         style: TextStyle(
                           fontSize: 13,
                           color: Theme.of(context).colorScheme.onSurfaceVariant,

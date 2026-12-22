@@ -76,11 +76,9 @@ class SelectedDayAbsencesCard extends ConsumerWidget {
       margin: margin,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       decoration: BoxDecoration(
-        color: scheme.secondaryContainer.withValues(alpha: 0.65),
+        color: scheme.secondaryContainer,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(
-          color: scheme.secondary.withValues(alpha: 0.35),
-        ),
+        border: Border.all(color: scheme.secondary.withValues(alpha: 0.35)),
       ),
       child: Row(
         children: [

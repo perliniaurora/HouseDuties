@@ -48,7 +48,14 @@ class _AbsencesDialogState extends State<AbsencesDialog> {
   @override
   void initState() {
     super.initState();
-    final base = ScheduleDates.dateOnly(widget.initialDate ?? DateTime.now());
+    final today = ScheduleDates.dateOnly(DateTime.now());
+    final last = ScheduleDates.addDays(today, 365);
+    final selected = ScheduleDates.dateOnly(widget.initialDate ?? today);
+    final base = selected.isBefore(today)
+        ? today
+        : selected.isAfter(last)
+        ? last
+        : selected;
     _startDate = base;
     _endDate = base;
 
@@ -66,13 +73,23 @@ class _AbsencesDialogState extends State<AbsencesDialog> {
   }
 
   Future<void> _pickRange() async {
+    final today = ScheduleDates.dateOnly(DateTime.now());
+    final last = ScheduleDates.addDays(today, 365);
+    DateTime clamp(DateTime date) => date.isBefore(today)
+        ? today
+        : date.isAfter(last)
+        ? last
+        : date;
     final picked = await showDateRangePicker(
       context: context,
-      firstDate: ScheduleDates.dateOnly(DateTime.now()),
-      lastDate: DateTime.now().add(const Duration(days: 365)),
-      initialDateRange: DateTimeRange(start: _startDate, end: _endDate),
+      firstDate: today,
+      lastDate: last,
+      initialDateRange: DateTimeRange(
+        start: clamp(_startDate),
+        end: clamp(_endDate),
+      ),
     );
-    if (picked == null) return;
+    if (picked == null || !mounted) return;
 
     setState(() {
       _startDate = ScheduleDates.dateOnly(picked.start);

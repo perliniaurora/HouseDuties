@@ -1,37 +1,40 @@
-import 'dart:async';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/group_data.dart';
 import '../models/home_group.dart';
 import '../models/group_member.dart';
+import '../models/home_groups_state.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 
-// GROUP MEMBERS (sincronizzati per gruppo attivo)
-class GroupMembersNotifier extends Notifier<GroupMembersMap> {
-  StreamSubscription<List<GroupMember>>? _sub;
+final groupMembersForGroupProvider = StreamProvider.autoDispose
+    .family<List<GroupMember>, String>((ref, groupId) {
+      return ref.watch(syncServiceProvider).watchMembers(groupId);
+    });
 
+// Read all memberships, not only the active group's stream.
+class GroupMembersNotifier extends Notifier<GroupMembersMap> {
   @override
   GroupMembersMap build() {
-    final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
-    final sync = ref.watch(syncServiceProvider);
-
-    _sub?.cancel();
-
-    if (activeGroup == null || activeGroup.id.isEmpty) {
-      return {};
+    final ids = ref.watch(
+      homeGroupsProvider.select((value) {
+        if (value.syncStatus != GroupSyncStatus.ready) return '';
+        final ids =
+            value.groups
+                .map((group) => group.id)
+                .where((id) => id.isNotEmpty)
+                .toList()
+              ..sort();
+        return ids.join(',');
+      }),
+    );
+    final result = <String, List<GroupMember>>{};
+    if (ids.isEmpty) return result;
+    for (final id in ids.split(',')) {
+      final stream = ref.watch(groupMembersForGroupProvider(id));
+      if (stream.asData != null) result[id] = stream.asData!.value;
     }
-
-    _sub = sync.watchMembers(activeGroup.id).listen((members) {
-      state = {...state, activeGroup.id: members};
-    });
-
-    ref.onDispose(() {
-      _sub?.cancel();
-    });
-
-    return {};
+    return result;
   }
 
   Future<bool> addMember(HomeGroup group, String memberName) async {
@@ -46,10 +49,6 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
     }
 
     final memberUid = 'local_${DateTime.now().millisecondsSinceEpoch}';
-    final updated = [...current, GroupMember(uid: memberUid, name: name)];
-
-    state = {...state, group.id: updated};
-
     await ref
         .read(syncServiceProvider)
         .upsertMember(
@@ -63,11 +62,6 @@ class GroupMembersNotifier extends Notifier<GroupMembersMap> {
 
   Future<void> removeMember(HomeGroup group, GroupMember member) async {
     if (group.id.isEmpty || member.uid.isEmpty) return;
-
-    final current = state[group.id] ?? const <GroupMember>[];
-    final updated = current.where((item) => item.uid != member.uid).toList();
-
-    state = {...state, group.id: updated};
 
     await ref
         .read(syncServiceProvider)

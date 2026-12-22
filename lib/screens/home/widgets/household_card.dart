@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../constants/design_tokens.dart';
 import '../../../models/group_member.dart';
+import '../../../providers/account_profile_provider.dart';
+import '../../../providers/session_providers.dart';
+import '../../../widgets/member_avatar.dart';
 import '../../../providers/group_absences_provider.dart';
 import '../../../providers/group_members_provider.dart';
 import '../../../utils/schedule_dates.dart';
@@ -15,9 +19,26 @@ class HouseholdCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final members = ref.watch(groupMembersProvider)[groupId];
-    final absences = ref.watch(groupAbsencesProvider);
+    final currentUid = ref.watch(currentUserIdProvider);
+    final profile = ref.watch(accountProfileProvider);
+    GroupMember appearance(GroupMember member) {
+      if (member.uid != currentUid || member.avatarCode != null) return member;
+      return GroupMember(
+        uid: member.uid,
+        name: member.name.trim().isEmpty ? profile.name : member.name,
+        avatarCode: profile.avatarCode,
+        isRegistered: member.isRegistered,
+      );
+    }
+
+    final memberStream = members == null
+        ? ref.watch(groupMembersForGroupProvider(groupId))
+        : null;
+    final absences = ref.watch(groupAbsencesForGroupProvider(groupId));
     final theme = Theme.of(context);
     final absent = absences.asData?.value[ScheduleDates.key(today)];
+    final statusKnown =
+        absences.asData != null && !absences.isLoading && !absences.hasError;
     return Card(
       margin: EdgeInsets.zero,
       elevation: 0,
@@ -29,7 +50,13 @@ class HouseholdCard extends ConsumerWidget {
       child: Padding(
         padding: const EdgeInsets.all(12),
         child: members == null
-            ? const Center(child: LinearProgressIndicator())
+            ? memberStream?.hasError == true
+                  ? TextButton(
+                      onPressed: () =>
+                          ref.invalidate(groupMembersForGroupProvider(groupId)),
+                      child: const Text('Could not load housemates. Retry'),
+                    )
+                  : const Center(child: LinearProgressIndicator())
             : members.isEmpty
             ? const Text('No housemates yet.')
             : Column(
@@ -49,9 +76,9 @@ class HouseholdCard extends ConsumerWidget {
                             SizedBox(
                               width: width,
                               child: _Housemate(
-                                member: member,
+                                member: appearance(member),
                                 isAbsent: absent?.contains(member.uid) ?? false,
-                                statusKnown: absences.asData != null,
+                                statusKnown: statusKnown,
                               ),
                             ),
                         ],
@@ -60,7 +87,9 @@ class HouseholdCard extends ConsumerWidget {
                   ),
                   if (absences.hasError)
                     TextButton(
-                      onPressed: () => ref.invalidate(groupAbsencesProvider),
+                      onPressed: () => ref.invalidate(
+                        groupAbsencesForGroupProvider(groupId),
+                      ),
                       child: const Text('Could not load absences. Retry'),
                     ),
                 ],
@@ -83,11 +112,15 @@ class _Housemate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final name = member.name.trim();
     final displayName = name.isEmpty ? 'Housemate' : name;
     final linked =
-        !member.uid.startsWith('local_') && !member.uid.startsWith('legacy_');
+        member.isRegistered &&
+        member.uid.trim().isNotEmpty &&
+        !member.uid.startsWith('local_') &&
+        !member.uid.startsWith('legacy_');
     final label = !linked
         ? 'Not linked'
         : !statusKnown
@@ -96,19 +129,15 @@ class _Housemate extends StatelessWidget {
         ? 'Absent'
         : 'Available';
     final active = linked && statusKnown && !isAbsent;
+    final absent = linked && statusKnown && isAbsent;
+    final statusColor = active
+        ? colors.primary
+        : absent
+        ? AppColors.warningFor(theme.brightness)
+        : colors.onSurfaceVariant;
     return Column(
       children: [
-        CircleAvatar(
-          radius: 24,
-          backgroundColor: active
-              ? colors.primary.withValues(alpha: 0.13)
-              : colors.surfaceContainerHighest,
-          foregroundColor: active ? colors.primary : colors.onSurfaceVariant,
-          child: Text(
-            String.fromCharCode(displayName.runes.first).toUpperCase(),
-            style: const TextStyle(fontWeight: FontWeight.w600, fontSize: 18),
-          ),
-        ),
+        MemberAvatar(name: displayName, avatarCode: member.avatarCode),
         const SizedBox(height: 8),
         Text(
           displayName,
@@ -119,7 +148,7 @@ class _Housemate extends StatelessWidget {
         Text(
           label,
           textAlign: TextAlign.center,
-          style: TextStyle(color: colors.onSurfaceVariant, fontSize: 12),
+          style: TextStyle(color: statusColor, fontSize: 12),
         ),
       ],
     );

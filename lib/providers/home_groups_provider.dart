@@ -10,8 +10,12 @@ import 'session_providers.dart';
 
 // HOME GROUPS NOTIFIER (sincronizzato con Firestore)
 class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
+  // A join is not a loaded group until the server membership stream sees it.
+  String? _pendingJoinId;
+
   @override
   HomeGroupsState build() {
+    _pendingJoinId = null;
     final storage = ref.watch(storageProvider);
     final sync = ref.watch(syncServiceProvider);
     final uid = ref.watch(currentUserIdProvider);
@@ -37,7 +41,18 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
             final currentActive = state.activeGroup;
             HomeGroup? nextActive;
 
-            if (currentActive != null) {
+            final pendingJoin = _pendingJoinId;
+            if (pendingJoin != null) {
+              for (final group in groups) {
+                if (group.id == pendingJoin) {
+                  nextActive = group;
+                  _pendingJoinId = null;
+                  break;
+                }
+              }
+            }
+
+            if (nextActive == null && currentActive != null) {
               for (final group in groups) {
                 if (group.id == currentActive.id) {
                   nextActive = group;
@@ -102,7 +117,11 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
     final groupName = name.trim();
     final groupLocation = location.trim();
     if (groupName.isEmpty || groupLocation.isEmpty) return;
+    if (state.syncStatus != GroupSyncStatus.ready) {
+      throw StateError('Groups are not ready. Please try again.');
+    }
 
+    _pendingJoinId = null;
     final uid = ref.read(currentUserIdProvider);
     final profileName = ref.read(accountProfileProvider).name;
     final displayName = profileName.isNotEmpty
@@ -118,6 +137,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
           creatorDisplayName: displayName,
         );
 
+    if (!ref.mounted) return;
     final updatedGroups = [
       for (final g in state.groups)
         if (g.id != created.id) g,
@@ -128,38 +148,63 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
   }
 
   Future<bool> joinGroup(String groupId) async {
+    final trimmedId = groupId.trim();
+    if (trimmedId.isEmpty || state.syncStatus != GroupSyncStatus.ready) {
+      return false;
+    }
+
     final uid = ref.read(currentUserIdProvider);
     final profileName = ref.read(accountProfileProvider).name;
     final displayName = profileName.isNotEmpty
         ? profileName
         : ref.read(currentUserDisplayNameProvider);
 
-    final ok = await ref
-        .read(syncServiceProvider)
-        .joinGroupById(groupId: groupId, uid: uid, displayName: displayName);
+    _pendingJoinId = trimmedId;
+    bool ok;
+    try {
+      ok = await ref
+          .read(syncServiceProvider)
+          .joinGroupById(
+            groupId: trimmedId,
+            uid: uid,
+            displayName: displayName,
+          );
+    } catch (_) {
+      if (ref.mounted && _pendingJoinId == trimmedId) {
+        _pendingJoinId = null;
+      }
+      rethrow;
+    }
 
-    if (ok) {
-      final trimmedId = groupId.trim();
-      HomeGroup? matchedGroup;
-      for (final g in state.groups) {
-        if (g.id == trimmedId) {
-          matchedGroup = g;
+    if (!ref.mounted) return false;
+    if (!ok) {
+      if (_pendingJoinId == trimmedId) _pendingJoinId = null;
+      return false;
+    }
+
+    // The stream may have delivered the group before the write completes.
+    // In that case select the actual group, not a name/location placeholder.
+    if (_pendingJoinId == trimmedId &&
+        state.syncStatus == GroupSyncStatus.ready) {
+      for (final group in state.groups) {
+        if (group.id == trimmedId) {
+          selectGroup(group);
           break;
         }
       }
-
-      state = HomeGroupsState(
-        groups: state.groups,
-        activeGroup:
-            matchedGroup ?? HomeGroup(id: trimmedId, name: '', location: ''),
-      );
     }
-
-    return ok;
+    // Otherwise the next server snapshot selects the joined group.
+    return true;
   }
 
   void selectGroup(HomeGroup group) {
-    state = HomeGroupsState(groups: state.groups, activeGroup: group);
+    if (state.syncStatus != GroupSyncStatus.ready) return;
+    for (final current in state.groups) {
+      if (current.id != group.id) continue;
+      _pendingJoinId = null;
+      state = HomeGroupsState(groups: state.groups, activeGroup: current);
+      return;
+    }
   }
 
   Future<void> updateGroup(

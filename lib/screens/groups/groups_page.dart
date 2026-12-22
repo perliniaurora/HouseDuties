@@ -1,11 +1,10 @@
-
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../constants/design_tokens.dart';
 import '../../providers.dart';
+import '../../widgets/member_avatar.dart';
 import 'dialogs/edit_group_dialog.dart';
 import 'dialogs/group_qr_dialog.dart';
 import 'qr_scanner_page.dart';
@@ -27,13 +26,18 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
   Widget build(BuildContext context) {
     final successColor = Theme.of(context).brightness == Brightness.dark
         ? AppColors.darkSuccess
-        : const Color(0xFF047857);
+        : AppColors.success;
     final groupsState = ref.watch(homeGroupsProvider);
     final membersMap = ref.watch(groupMembersProvider);
     final currentUid = ref.watch(currentUserIdProvider);
 
     final groups = groupsState.groups;
     final selectedGroup = groupsState.activeGroup;
+    final memberStreams = {
+      for (final group in groups)
+        if (!membersMap.containsKey(group.id))
+          group.id: ref.watch(groupMembersForGroupProvider(group.id)),
+    };
 
     return ColoredBox(
       color: Theme.of(context).scaffoldBackgroundColor,
@@ -180,6 +184,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
               builder: (context) {
                 final isSelected = selectedGroup == group;
                 final members = membersMap[group.id] ?? const <GroupMember>[];
+                final memberStream = memberStreams[group.id];
 
                 return Card(
                   color: Theme.of(context).cardColor,
@@ -476,7 +481,9 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                       Padding(
                         padding: const EdgeInsets.fromLTRB(18, 12, 18, 4),
                         child: Text(
-                          'Members (${members.length})',
+                          memberStream != null
+                              ? 'Members'
+                              : 'Members (${members.length})',
                           style: TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w600,
@@ -487,7 +494,19 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         ),
                       ),
 
-                      if (members.isEmpty)
+                      if (memberStream?.hasError == true)
+                        TextButton(
+                          onPressed: () => ref.invalidate(
+                            groupMembersForGroupProvider(group.id),
+                          ),
+                          child: const Text('Could not load members. Retry'),
+                        )
+                      else if (memberStream != null)
+                        const Padding(
+                          padding: EdgeInsets.all(12),
+                          child: LinearProgressIndicator(),
+                        )
+                      else if (members.isEmpty)
                         Padding(
                           padding: const EdgeInsets.fromLTRB(18, 4, 18, 12),
                           child: Text(
@@ -508,12 +527,10 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                               left: 18,
                               right: 8,
                             ),
-                            leading: Icon(
-                              member.uid == currentUid
-                                  ? Icons.verified_user_outlined
-                                  : Icons.person_outline,
-                              size: 20,
-                              color: Theme.of(context).colorScheme.primary,
+                            leading: MemberAvatar(
+                              name: member.displayName,
+                              avatarCode: member.avatarCode,
+                              radius: 17,
                             ),
                             title: Row(
                               children: [

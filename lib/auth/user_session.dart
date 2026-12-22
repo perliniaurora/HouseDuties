@@ -4,12 +4,16 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/account_profile_provider.dart';
+import '../providers/profile_sharing_provider.dart';
+import '../models/home_groups_state.dart';
 import '../providers/home_groups_provider.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/service_providers.dart';
 import '../providers/session_providers.dart';
 import '../providers/calendar_schedule_provider.dart';
 import '../screens/auth/auth_page.dart';
+import '../screens/groups/first_launch_gate.dart';
+import '../services/intro_preferences.dart';
 import '../services/notifications.dart';
 import '../services/storage.dart';
 
@@ -20,16 +24,20 @@ class UserSession extends StatefulWidget {
   final String? uid;
   final String name;
   final String email;
+  final String avatarCode;
   final Widget Function(Widget home) appBuilder;
   final Widget home;
+  final IntroPreferences introPreferences;
 
   const UserSession({
     super.key,
     required this.uid,
     required this.name,
     required this.email,
+    this.avatarCode = '',
     required this.appBuilder,
     required this.home,
+    required this.introPreferences,
   });
 
   @override
@@ -57,6 +65,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   void didChangeAppLifecycleState(AppLifecycleState state) {
     if (state == AppLifecycleState.resumed) {
       _refreshWeather();
+      _publishProfile();
     }
   }
 
@@ -68,6 +77,19 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
     _initialization = _prepareSession();
   }
 
+  void _publishProfile() {
+    final container = _container;
+    if (!mounted || container == null) return;
+    unawaited(
+      container
+          .read(profileSharingProvider)
+          .publish()
+          .catchError(
+            (Object error) => debugPrint('Shared profile sync failed: $error'),
+          ),
+    );
+  }
+
   // Synchronize the Firebase profile with the local LAB 5 profile.
   bool _syncProfile(ProviderContainer container) {
     final name = widget.name.trim();
@@ -75,11 +97,15 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
     final profile = container.read(accountProfileProvider);
 
-    if (profile.name == name && profile.email == email) {
+    if (profile.name == name &&
+        profile.email == email &&
+        profile.avatarCode == widget.avatarCode) {
       return false;
     }
 
-    container.read(accountProfileProvider.notifier).updateProfile(name, email);
+    container
+        .read(accountProfileProvider.notifier)
+        .updateProfile(name, email, avatarCode: widget.avatarCode);
 
     return true;
   }
@@ -90,7 +116,9 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   void didUpdateWidget(covariant UserSession oldWidget) {
     super.didUpdateWidget(oldWidget);
 
-    if (oldWidget.name == widget.name && oldWidget.email == widget.email) {
+    if (oldWidget.name == widget.name &&
+        oldWidget.email == widget.email &&
+        oldWidget.avatarCode == widget.avatarCode) {
       return;
     }
 
@@ -121,6 +149,11 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
     if (uid == null) {
       return;
     }
+
+    // Existing signed-in installations must not replay the welcome screen
+    // after logout. This flag is independent of every account's storage.
+    await widget.introPreferences.markSeen();
+    if (!mounted) return;
 
     // LAB 5: restore local data for the authenticated user.
     final storage = await AppStorage.openForUser(uid);
@@ -185,6 +218,20 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
       }
 
       _container = container;
+
+      // Publish to pre-existing groups at sign-in and after membership changes,
+      // including when a group was just created or joined.
+      container.listen<String?>(
+        homeGroupsProvider.select((value) {
+          if (value.syncStatus != GroupSyncStatus.ready) return null;
+          final ids = value.groups.map((group) => group.id).toList()..sort();
+          return ids.join(',');
+        }),
+        (_, next) {
+          if (next != null && next.isNotEmpty) _publishProfile();
+        },
+        fireImmediately: true,
+      );
 
       // Refresh weather alerts when home locations change.
       container.listen<String>(
@@ -296,7 +343,12 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
         }
 
         if (widget.uid == null) {
-          return widget.appBuilder(const AuthPage());
+          return widget.appBuilder(
+            FirstLaunchGate(
+              preferences: widget.introPreferences,
+              authScreen: const AuthPage(),
+            ),
+          );
         }
 
         return UncontrolledProviderScope(

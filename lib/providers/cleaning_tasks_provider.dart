@@ -1,162 +1,135 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/cleaning_task.dart';
 import '../models/group_data.dart';
 import '../models/home_group.dart';
-import '../models/cleaning_task.dart';
+import '../models/home_groups_state.dart';
 import 'home_groups_provider.dart';
 import 'service_providers.dart';
 
-// CLEANING TASKS NOTIFIER (sincronizzato per tutti i gruppi dell'utente)
-class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
-  bool _roomsEqual(RoomTasksMap a, RoomTasksMap b) {
-    if (a.length != b.length) return false;
-    for (final entry in a.entries) {
-      final otherTasks = b[entry.key];
-      if (otherTasks == null || otherTasks.length != entry.value.length) {
-        return false;
-      }
-      for (int i = 0; i < entry.value.length; i++) {
-        if (entry.value[i].name != otherTasks[i].name ||
-            entry.value[i].isCompleted != otherTasks[i].isCompleted) {
-          return false;
-        }
-      }
-    }
-    return true;
-  }
+final cleaningTasksForGroupProvider = StreamProvider.autoDispose
+    .family<RoomTasksMap, String>((ref, groupId) {
+      final ready = ref.watch(
+        homeGroupsProvider.select(
+          (state) =>
+              state.syncStatus == GroupSyncStatus.ready &&
+              state.groups.any((group) => group.id == groupId),
+        ),
+      );
+      if (!ready || groupId.isEmpty) return const Stream<RoomTasksMap>.empty();
+      return ref.watch(syncServiceProvider).watchCleaningTasks(groupId);
+    });
 
+// Schedule still consumes the original group-to-room map. Its values are
+// derived from exactly the same group streams used by Cleaning Tasks.
+class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
   @override
   GroupTasksMap build() {
-    ref.watch(
-      homeGroupsProvider.select((value) {
+    final ids = ref.watch(
+      homeGroupsProvider.select((state) {
+        if (state.syncStatus != GroupSyncStatus.ready) return '';
         final ids =
-            value.groups
+            state.groups
                 .map((group) => group.id)
                 .where((id) => id.isNotEmpty)
                 .toList()
               ..sort();
-
         return ids.join(',');
       }),
     );
-
-    final groups = ref.read(homeGroupsProvider).groups;
-    final sync = ref.watch(syncServiceProvider);
-
-    final subscriptions = <StreamSubscription<RoomTasksMap>>[];
-    var disposed = false;
-
-    for (final group in groups) {
+    if (ids.isEmpty) return {};
+    final result = <HomeGroup, RoomTasksMap>{};
+    for (final group in ref.read(homeGroupsProvider).groups) {
       if (group.id.isEmpty) continue;
-
-      final sub = sync
-          .watchCleaningTasks(group.id)
-          .listen(
-            (rooms) {
-              if (disposed) return;
-
-              final currentRooms = state[group];
-              if (currentRooms != null && _roomsEqual(currentRooms, rooms)) {
-                return;
-              }
-
-              state = {...state, group: rooms};
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              if (disposed) return;
-              debugPrint('Cleaning tasks sync error: $error');
-            },
-          );
-
-      subscriptions.add(sub);
-    }
-
-    ref.onDispose(() {
-      disposed = true;
-      for (final sub in subscriptions) {
-        unawaited(sub.cancel());
-      }
-    });
-
-    return {};
-  }
-
-  RoomTasksMap roomsFor(HomeGroup group) {
-    for (final entry in state.entries) {
-      if (entry.key.id == group.id) {
-        return entry.value;
+      final data = ref.watch(cleaningTasksForGroupProvider(group.id));
+      if (!data.isLoading && !data.hasError && data.asData != null) {
+        result[group] = data.asData!.value;
       }
     }
-    return {};
+    return result;
   }
+
+  RoomTasksMap roomsFor(HomeGroup group) => state[group] ?? {};
+
+  List<CleaningTask> _loadedRoom(HomeGroup group, String room) {
+    final tasks = state[group]?[room];
+    if (tasks == null) throw StateError('Room tasks are not ready.');
+    return tasks;
+  }
+
+  Future<int> importSuggestedTasks(HomeGroup group) =>
+      ref.read(syncServiceProvider).importSuggestedCleaningTasks(group.id);
+
+  Future<int> createCustomTask(
+    HomeGroup group, {
+    required String roomName,
+    required String taskName,
+    required bool createRoom,
+  }) => ref
+      .read(syncServiceProvider)
+      .createCustomCleaningTask(
+        group.id,
+        roomName: roomName,
+        taskName: taskName,
+        createRoom: createRoom,
+      );
 
   Future<bool> addRoom(HomeGroup group, String roomName) async {
-    final name = roomName.trim();
-    if (name.isEmpty || group.id.isEmpty) return false;
-
-    final rooms = roomsFor(group);
-    final alreadyExists = rooms.keys.any(
-      (room) => room.toLowerCase() == name.toLowerCase(),
-    );
-    if (alreadyExists) return false;
-
-    final updated = {...rooms, name: <CleaningTask>[]};
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
-    return true;
+    return ref.read(syncServiceProvider).createCleaningRoom(group.id, roomName);
   }
 
   Future<void> addTask(
     HomeGroup group,
     String roomName,
-    String taskName,
-  ) async {
+    String taskName, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
     final name = taskName.trim();
-    if (name.isEmpty || group.id.isEmpty) return;
-
-    final rooms = roomsFor(group);
-    final tasks = rooms[roomName];
-    if (tasks == null) return;
-
-    final updated = {
-      ...rooms,
-      roomName: [...tasks, CleaningTask(name: name)],
-    };
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+    if (name.isEmpty) return;
+    final expected = expectedTasks ?? _loadedRoom(group, roomName);
+    await ref
+        .read(syncServiceProvider)
+        .updateCleaningRoomTasks(
+          group.id,
+          roomName,
+          expected: expected,
+          proposed: [
+            ...expected,
+            CleaningTask(name: name),
+          ],
+          append: true,
+        );
   }
 
   Future<void> setTaskCompleted(
     HomeGroup group,
     String roomName,
     int taskIndex,
-    bool isCompleted,
-  ) async {
-    if (group.id.isEmpty) return;
-
-    final rooms = roomsFor(group);
-    final tasks = rooms[roomName];
-    if (tasks == null || taskIndex < 0 || taskIndex >= tasks.length) {
-      return;
-    }
-
-    final updatedTasks = List<CleaningTask>.from(tasks);
-    updatedTasks[taskIndex] = tasks[taskIndex].copyWith(
+    bool isCompleted, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
+    final expected = expectedTasks ?? _loadedRoom(group, roomName);
+    _checkIndex(expected, taskIndex);
+    final proposed = [...expected];
+    proposed[taskIndex] = proposed[taskIndex].copyWith(
       isCompleted: isCompleted,
     );
+    await ref
+        .read(syncServiceProvider)
+        .updateCleaningRoomTasks(
+          group.id,
+          roomName,
+          expected: expected,
+          proposed: proposed,
+        );
+  }
 
-    final updated = {...rooms, roomName: updatedTasks};
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+  void _checkIndex(List<CleaningTask> tasks, int index) {
+    if (index < 0 || index >= tasks.length) {
+      throw StateError('Task no longer available.');
+    }
   }
 
   Future<bool> renameTask(
@@ -164,78 +137,76 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
     String roomName,
     int taskIndex,
     String oldName,
-    String newName,
-  ) async {
+    String newName, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
     final name = newName.trim();
-    if (name.isEmpty || group.id.isEmpty) return false;
-
-    final rooms = roomsFor(group);
-    final tasks = rooms[roomName];
-
-    if (tasks == null ||
-        taskIndex < 0 ||
-        taskIndex >= tasks.length ||
-        tasks[taskIndex].name != oldName) {
-      return false;
+    if (name.isEmpty) return false;
+    final expected = expectedTasks ?? _loadedRoom(group, roomName);
+    _checkIndex(expected, taskIndex);
+    if (expected[taskIndex].name != oldName) {
+      throw StateError('Task changed. Please try again.');
     }
-
-    final updatedTasks = List<CleaningTask>.from(tasks);
-    updatedTasks[taskIndex] = tasks[taskIndex].copyWith(name: name);
-
-    final updated = {...rooms, roomName: updatedTasks};
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+    final proposed = [...expected];
+    proposed[taskIndex] = proposed[taskIndex].copyWith(name: name);
+    await ref
+        .read(syncServiceProvider)
+        .updateCleaningRoomTasks(
+          group.id,
+          roomName,
+          expected: expected,
+          proposed: proposed,
+        );
     return true;
   }
 
   Future<void> deleteTask(
     HomeGroup group,
     String roomName,
-    int taskIndex,
-  ) async {
-    if (group.id.isEmpty) return;
-
-    final rooms = roomsFor(group);
-    final tasks = rooms[roomName];
-    if (tasks == null || taskIndex < 0 || taskIndex >= tasks.length) {
-      return;
-    }
-
-    final updatedTasks = List<CleaningTask>.from(tasks)..removeAt(taskIndex);
-
-    final updated = {...rooms, roomName: updatedTasks};
-
-    state = {...state, group: updated};
-
-    await ref.read(syncServiceProvider).updateCleaningTasks(group.id, updated);
+    int taskIndex, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
+    final expected = expectedTasks ?? _loadedRoom(group, roomName);
+    _checkIndex(expected, taskIndex);
+    final proposed = [...expected]..removeAt(taskIndex);
+    await ref
+        .read(syncServiceProvider)
+        .updateCleaningRoomTasks(
+          group.id,
+          roomName,
+          expected: expected,
+          proposed: proposed,
+        );
   }
 
   Future<bool> renameRoom(
     HomeGroup group,
     String oldRoomName,
-    String newRoomName,
-  ) async {
-    try {
-      return await ref
-          .read(syncServiceProvider)
-          .updateRoomAndShifts(group.id, oldRoomName, newRoomName: newRoomName);
-    } catch (error) {
-      debugPrint('Room rename failed: $error');
-      return false;
-    }
+    String newRoomName, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
+    return ref
+        .read(syncServiceProvider)
+        .updateRoomAndShifts(
+          group.id,
+          oldRoomName,
+          newRoomName: newRoomName,
+          expectedTasks: expectedTasks ?? _loadedRoom(group, oldRoomName),
+        );
   }
 
-  Future<bool> deleteRoom(HomeGroup group, String roomName) async {
-    try {
-      return await ref
-          .read(syncServiceProvider)
-          .updateRoomAndShifts(group.id, roomName);
-    } catch (error) {
-      debugPrint('Room deletion failed: $error');
-      return false;
-    }
+  Future<bool> deleteRoom(
+    HomeGroup group,
+    String roomName, {
+    List<CleaningTask>? expectedTasks,
+  }) async {
+    return ref
+        .read(syncServiceProvider)
+        .updateRoomAndShifts(
+          group.id,
+          roomName,
+          expectedTasks: expectedTasks ?? _loadedRoom(group, roomName),
+        );
   }
 }
 

@@ -1,9 +1,9 @@
 import 'dart:async';
 
-import 'package:flutter/foundation.dart' show debugPrint;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../models/calendar_schedule.dart';
+import '../models/calendar_group_data.dart';
 import '../models/cleaning_shift.dart';
 import '../models/home_group.dart';
 import '../models/home_groups_state.dart';
@@ -15,72 +15,44 @@ import '../utils/shift_generator.dart';
 
 typedef CalendarSchedulesState = Map<String, AsyncValue<DatedShiftsMap>>;
 
+/// Single stream for Schedule: all three inputs come from the same
+/// Firestore document. The original notifier is derived from this stream.
+final calendarGroupDataForGroupProvider = StreamProvider.autoDispose
+    .family<CalendarGroupData, String>((ref, groupId) {
+      final ready = ref.watch(
+        homeGroupsProvider.select(
+          (state) =>
+              state.syncStatus == GroupSyncStatus.ready &&
+              state.groups.any((group) => group.id == groupId),
+        ),
+      );
+      if (!ready || groupId.isEmpty) {
+        return const Stream<CalendarGroupData>.empty();
+      }
+      return ref.watch(syncServiceProvider).watchCalendarGroup(groupId);
+    });
+
 class CalendarScheduleNotifier extends Notifier<CalendarSchedulesState> {
   @override
   CalendarSchedulesState build() {
-    ref.watch(
-      homeGroupsProvider.select((value) {
-        if (value.syncStatus != GroupSyncStatus.ready) return null;
-
+    final ids = ref.watch(
+      homeGroupsProvider.select((state) {
+        if (state.syncStatus != GroupSyncStatus.ready) return '';
         final ids =
-            value.groups
+            state.groups
                 .map((group) => group.id)
                 .where((id) => id.isNotEmpty)
                 .toList()
               ..sort();
-
         return ids.join(',');
       }),
     );
-
-    final groupsState = ref.read(homeGroupsProvider);
-
-    if (groupsState.syncStatus != GroupSyncStatus.ready) {
-      return {};
-    }
-
-    final groups = groupsState.groups;
-    final sync = ref.watch(syncServiceProvider);
-
-    final subscriptions = <StreamSubscription<DatedShiftsMap>>[];
-    var disposed = false;
-
-    for (final group in groups) {
-      if (group.id.isEmpty) continue;
-
-      final subscription = sync
-          .watchCalendarSchedule(group.id)
-          .listen(
-            (schedule) {
-              if (disposed) return;
-
-              state = {...state, group.id: AsyncData(schedule)};
-            },
-            onError: (Object error, StackTrace stackTrace) {
-              if (disposed) return;
-
-              debugPrint(
-                'Calendar schedule sync error for ${group.name}: $error',
-              );
-
-              state = {...state, group.id: AsyncError(error, stackTrace)};
-            },
-          );
-
-      subscriptions.add(subscription);
-    }
-
-    ref.onDispose(() {
-      disposed = true;
-
-      for (final subscription in subscriptions) {
-        unawaited(subscription.cancel());
-      }
-    });
-
+    if (ids.isEmpty) return {};
     return {
-      for (final group in groups)
-        if (group.id.isNotEmpty) group.id: const AsyncLoading<DatedShiftsMap>(),
+      for (final id in ids.split(','))
+        id: ref
+            .watch(calendarGroupDataForGroupProvider(id))
+            .whenData((snapshot) => snapshot.shifts),
     };
   }
 

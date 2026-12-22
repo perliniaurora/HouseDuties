@@ -7,128 +7,118 @@ class AppIntroPage extends StatelessWidget {
 
   static const _features = <(IconData, String, String)>[
     (
+      Icons.checklist_outlined,
+      'Cleaning tasks by room',
+      'Create custom tasks or start with suggested tasks for your rooms.',
+    ),
+    (
       Icons.calendar_month_outlined,
       'Smart cleaning shifts',
-      'Auto-generate balanced shifts, track absences, and request swaps.',
+      'Generate balanced shifts, track absences, and request swaps.',
+    ),
+    (
+      Icons.wb_cloudy_outlined,
+      'Weather',
+      'Check the forecast to plan outdoor chores and laundry.',
     ),
     (
       Icons.shopping_cart_outlined,
       'To buy & balances',
-      'Shared shopping list, purchase history, and clear roommate splits.',
+      'Share shopping lists, record purchases, split costs and track repayments.',
     ),
     (
-      Icons.dashboard_outlined,
-      'Daily home digest',
-      'Today’s shifts, weather, absences, and expenses at a glance.',
-    ),
-    (
-      Icons.qr_code_2_outlined,
-      'Instant group sync',
-      'Invite roommates with a shared ID or QR code in real time.',
+      Icons.home_outlined,
+      'Your household',
+      'Invite roommates by ID or QR code, see availability and recent activity.',
     ),
   ];
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final dark = theme.brightness == Brightness.dark;
-    final accent = dark ? const Color(0xFFA8D4B8) : const Color(0xFF305343);
-    final onAccent = dark ? const Color(0xFF143526) : Colors.white;
-    final scheme = theme.colorScheme.copyWith(
-      primary: accent,
-      onPrimary: onAccent,
-    );
+    final scheme = theme.colorScheme;
+    final accent = scheme.primary;
+    final onAccent = scheme.onPrimary;
 
-    return Theme(
-      data: theme.copyWith(
-        colorScheme: scheme,
-        filledButtonTheme: FilledButtonThemeData(
-          style: FilledButton.styleFrom(
-            backgroundColor: accent,
-            foregroundColor: onAccent,
-          ),
-        ),
-      ),
-      child: Scaffold(
-        backgroundColor: theme.scaffoldBackgroundColor,
-        body: SafeArea(
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+    return Scaffold(
+      backgroundColor: theme.scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Expanded(
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.fromLTRB(24, 32, 24, 16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // TITLE & SUBTITLE
+                    Text(
+                      'HouseDuties',
+                      style: theme.textTheme.headlineLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                        letterSpacing: -0.5,
+                        color: scheme.onSurface,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Everything your apartment needs to stay organized without friction.',
+                      style: theme.textTheme.bodyLarge?.copyWith(
+                        height: 1.45,
+                        color: scheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 28),
+
+                    // FEATURE CARDS
+                    for (var i = 0; i < _features.length; i++) ...[
+                      _FeatureTile(
+                        icon: _features[i].$1,
+                        title: _features[i].$2,
+                        subtitle: _features[i].$3,
+                        accent: i.isOdd ? scheme.onSecondaryContainer : accent,
+                      ),
+                      if (i != _features.length - 1) const SizedBox(height: 12),
+                    ],
+                  ],
+                ),
+              ),
+            ),
+
+            // BOTTOM CTA
+            Padding(
+              padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+              child: SizedBox(
+                width: double.infinity,
+                child: FilledButton(
+                  onPressed: onContinue,
+                  style: FilledButton.styleFrom(
+                    backgroundColor: accent,
+                    foregroundColor: onAccent,
+                    padding: const EdgeInsets.symmetric(vertical: 16),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // TITLE & SUBTITLE
                       Text(
-                        'HouseDuties',
-                        style: theme.textTheme.headlineLarge?.copyWith(
-                          fontWeight: FontWeight.bold,
-                          letterSpacing: -0.5,
-                          color: scheme.onSurface,
+                        'Get started',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
                         ),
                       ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Everything your apartment needs to stay organized without friction.',
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          height: 1.45,
-                          color: scheme.onSurfaceVariant,
-                        ),
-                      ),
-                      const SizedBox(height: 28),
-
-                      // FEATURE CARDS
-                      for (var i = 0; i < _features.length; i++) ...[
-                        _FeatureTile(
-                          icon: _features[i].$1,
-                          title: _features[i].$2,
-                          subtitle: _features[i].$3,
-                          accent: accent,
-                        ),
-                        if (i != _features.length - 1) const SizedBox(height: 12),
-                      ],
+                      SizedBox(width: 8),
+                      Icon(Icons.arrow_forward_rounded, size: 18),
                     ],
                   ),
                 ),
               ),
-
-              // BOTTOM CTA
-              Padding(
-                padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton(
-                    onPressed: onContinue,
-                    style: FilledButton.styleFrom(
-                      backgroundColor: accent,
-                      foregroundColor: onAccent,
-                      padding: const EdgeInsets.symmetric(vertical: 16),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                      elevation: 0,
-                    ),
-                    child: const Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Text(
-                          'Get started',
-                          style: TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                        SizedBox(width: 8),
-                        Icon(Icons.arrow_forward_rounded, size: 18),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
+            ),
+          ],
         ),
       ),
     );

@@ -2,14 +2,21 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../providers/auth_providers.dart';
+import '../services/intro_preferences.dart';
 import 'user_session.dart';
 
 // Selects the correct application session based on Firebase Auth.
 class AuthGate extends ConsumerWidget {
   final Widget Function(Widget home) appBuilder;
   final Widget home;
+  final IntroPreferences introPreferences;
 
-  const AuthGate({super.key, required this.appBuilder, required this.home});
+  const AuthGate({
+    super.key,
+    required this.appBuilder,
+    required this.home,
+    required this.introPreferences,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -44,7 +51,9 @@ class AuthGate extends ConsumerWidget {
           uid: user?.uid,
           name: user?.displayName ?? '',
           email: user?.email ?? '',
+          avatarCode: user?.photoURL ?? '',
           appBuilder: appBuilder,
+          introPreferences: introPreferences,
           home: home,
         );
       },

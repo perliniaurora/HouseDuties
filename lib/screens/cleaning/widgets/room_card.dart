@@ -3,12 +3,14 @@ part of '../cleaning_tasks_page.dart';
 class _RoomCard extends StatelessWidget {
   final String roomName;
   final List<CleaningTask> tasks;
+  final bool enabled;
   final VoidCallback onAddTask;
   final void Function(_RoomMenuAction action) onMenuSelected;
 
   const _RoomCard({
     required this.roomName,
     required this.tasks,
+    this.enabled = true,
     required this.onAddTask,
     required this.onMenuSelected,
   });
@@ -41,6 +43,7 @@ class _RoomCard extends StatelessWidget {
                   ),
                 ),
                 PopupMenuButton<_RoomMenuAction>(
+                  enabled: enabled,
                   icon: Icon(
                     Icons.more_vert,
                     color: Theme.of(context).colorScheme.onSurfaceVariant,
@@ -149,7 +152,7 @@ class _RoomCard extends StatelessWidget {
               style: TextButton.styleFrom(
                 foregroundColor: Theme.of(context).colorScheme.primary,
               ),
-              onPressed: onAddTask,
+              onPressed: enabled ? onAddTask : null,
               icon: const Icon(Icons.add, size: 19),
               label: const Text(
                 'Add Task',

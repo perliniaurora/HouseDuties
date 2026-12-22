@@ -52,11 +52,18 @@ class _WeatherPageState extends State<WeatherPage> {
     ]).catchError((_) => <Object>[]);
   }
 
+  Color _weatherIconColor(BuildContext context, String condition) {
+    final brightness = Theme.of(context).brightness;
+    return iconForCondition(condition) == Icons.wb_sunny_outlined
+        ? AppColors.warningFor(brightness)
+        : AppColors.weatherCoolFor(brightness);
+  }
+
   @override
   Widget build(BuildContext context) {
-    final successColor = Theme.of(context).brightness == Brightness.dark
-        ? AppColors.darkSuccess
-        : const Color(0xFF047857);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final successColor = AppColors.successFor(theme.brightness);
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       appBar: AppBar(
@@ -206,18 +213,22 @@ class _WeatherPageState extends State<WeatherPage> {
                                   Container(
                                     padding: const EdgeInsets.all(14),
                                     decoration: BoxDecoration(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary
-                                          .withValues(alpha: 0.12),
+                                      color:
+                                          iconForCondition(
+                                                weather.description,
+                                              ) ==
+                                              Icons.wb_sunny_outlined
+                                          ? scheme.secondaryContainer
+                                          : scheme.surfaceContainerHighest,
                                       borderRadius: BorderRadius.circular(16),
                                     ),
                                     child: Icon(
                                       iconForCondition(weather.description),
                                       size: 34,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
+                                      color: _weatherIconColor(
+                                        context,
+                                        weather.description,
+                                      ),
                                     ),
                                   ),
                                   const SizedBox(width: 14),
@@ -294,7 +305,9 @@ class _WeatherPageState extends State<WeatherPage> {
                               Container(
                                 padding: const EdgeInsets.all(14),
                                 decoration: BoxDecoration(
-                                  color: successColor.withValues(alpha: 0.14),
+                                  color: AppColors.successContainerFor(
+                                    theme.brightness,
+                                  ),
                                   borderRadius: BorderRadius.circular(14),
                                 ),
                                 child: Row(
@@ -471,9 +484,10 @@ class _WeatherPageState extends State<WeatherPage> {
                                         forecast[index].condition,
                                       ),
                                       size: 22,
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .primary,
+                                      color: _weatherIconColor(
+                                        context,
+                                        forecast[index].condition,
+                                      ),
                                     ),
                                     const SizedBox(width: 14),
                                     Expanded(
