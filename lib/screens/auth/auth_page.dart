@@ -38,19 +38,11 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
                     const SizedBox(height: 16),
 
                     Text(
-                      'HouseDuties',
+                      'Welcome to HouseDuties!',
                       textAlign: TextAlign.center,
                       style: theme.textTheme.headlineLarge?.copyWith(
                         fontWeight: FontWeight.bold,
                       ),
-                    ),
-
-                    const SizedBox(height: 8),
-
-                    Text(
-                      _isRegistering ? 'Create your account' : 'Welcome back!',
-                      textAlign: TextAlign.center,
-                      style: theme.textTheme.titleLarge,
                     ),
 
                     const SizedBox(height: 32),
