@@ -98,8 +98,12 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
     final roomName = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (context) => const AddRoomPage()),
     );
-    if (!_isActive(group) || roomName == null || roomName.trim().isEmpty)
+    //if (!_isActive(group) || roomName == null || roomName.trim().isEmpty)
+    //return;
+
+    if (!_isActive(group) || roomName == null || roomName.trim().isEmpty) {
       return;
+    }
     await _save(group, () async {
       final added = await ref
           .read(cleaningTasksProvider.notifier)
@@ -320,8 +324,11 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                                               newName,
                                               expectedTasks: tasks,
                                             );
-                                        if (!renamed)
+                                        //if (!renamed)
+                                        //_message('Could not rename task.');
+                                        if (!renamed) {
                                           _message('Could not rename task.');
+                                        }
                                       });
                                     },
                                   ),
@@ -378,11 +385,18 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       },
     );
 
-    if (!_isActive(activeGroup) ||
+    /*if (!_isActive(activeGroup) ||
         newName == null ||
         newName.trim().isEmpty ||
         newName.trim() == currentRoomName)
+      return;*/
+
+    if (!_isActive(activeGroup) ||
+        newName == null ||
+        newName.trim().isEmpty ||
+        newName.trim() == currentRoomName) {
       return;
+    }
     await _save(activeGroup, () async {
       final renamed = await ref
           .read(cleaningTasksProvider.notifier)
@@ -392,8 +406,12 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             newName,
             expectedTasks: expectedTasks,
           );
-      if (!renamed)
+      /*if (!renamed)
+        _message('Could not rename room. Check the name and try again.');*/
+
+      if (!renamed) {
         _message('Could not rename room. Check the name and try again.');
+      }
     });
   }
 

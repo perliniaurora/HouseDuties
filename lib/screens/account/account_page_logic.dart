@@ -592,8 +592,11 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
 
       // Rilascia il focus prima di eliminare l'account senza forzare
       // notifiche su elementi già in smontaggio.
+      if (!mounted) return;
+
       FocusScope.of(context).unfocus();
       await authService.deleteAccount();
+
       deleted = true;
     } on FirebaseAuthException catch (error) {
       if (!mounted || deleted) return;

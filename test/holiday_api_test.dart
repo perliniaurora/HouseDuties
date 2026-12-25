@@ -56,8 +56,8 @@ void main() {
       final year = req.url.pathSegments.last;
       return http.Response(
         jsonEncode([
-          holiday('${year}-01-01', name: 'New Year'),
-          holiday('${year}-12-25', name: 'Christmas Day'),
+          holiday('$year-01-01', name: 'New Year'),
+          holiday('$year-12-25', name: 'Christmas Day'),
         ]),
         200,
       );

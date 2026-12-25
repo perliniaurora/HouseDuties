@@ -129,3 +129,4 @@ app.*.symbols
 # OpenWeatherMap API key
 /dart_define.jsondart_define.json
 dart_define.json
+.DS_Store

@@ -13,7 +13,7 @@ class HolidayException implements Exception {
 
 /// Nager.Holidays community API v4. Only nationwide Italian public holidays.
 class HolidayService {
-  HolidayService({http.Client? client}) : _client = client;
+  HolidayService({this._client});
 
   final http.Client? _client;
   final _years = <int, Future<Map<String, String>>>{};

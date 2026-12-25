@@ -571,7 +571,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
 
     if (group == null || !_shiftDataReady(group)) return;
     final members = await _availableMembersForDay(group, day);
-    if (!_isActive(group) || members == null) return;
+    if (!mounted || !_isActive(group) || members == null) return;
 
     final newShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(
@@ -606,7 +606,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       day,
       existingShift: existingShift,
     );
-    if (!_isActive(group) || members == null) return;
+    if (!mounted || !_isActive(group) || members == null) return;
 
     final updatedShift = await Navigator.of(context).push<CleaningShift>(
       MaterialPageRoute(

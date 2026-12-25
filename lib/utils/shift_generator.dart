@@ -36,11 +36,13 @@ class ShiftGenerator {
     final byUid = <String, GroupMember>{};
     for (final member in members) {
       final uid = member.uid.trim();
+
       if (!member.isRegistered ||
           uid.isEmpty ||
           uid.startsWith('legacy_') ||
-          uid.startsWith('local_'))
+          uid.startsWith('local_')) {
         continue;
+      }
       byUid.putIfAbsent(uid, () => GroupMember(uid: uid, name: member.name));
     }
 

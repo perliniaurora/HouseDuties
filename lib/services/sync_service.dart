@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:isolate';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 
@@ -246,6 +247,7 @@ class GroupSyncService {
       transaction.update(doc, {
         'memberUids': FieldValue.arrayRemove([uid]),
         if (calendar != null) 'calendarSchedule': calendar,
+
         if (absencesChanged)
           'absences': {
             for (final entry in absences.entries)
@@ -931,15 +933,18 @@ class GroupSyncService {
       );
       final baseSchedule = repaired ?? rawSchedule;
       final decoded = CalendarScheduleData.decode(baseSchedule);
-      final result = ShiftGenerator.generateAdditions(
-        selectedDate: selectedDate,
-        today: today,
-        members: members,
-        existingSchedule: decoded,
-        absencesByDate: absences,
-        config: config,
-        excludedDates: excludedDates,
-      );
+
+      final result = await Isolate.run<ShiftGenerationResult>(() {
+        return ShiftGenerator.generateAdditions(
+          selectedDate: selectedDate,
+          today: today,
+          members: members,
+          existingSchedule: decoded,
+          absencesByDate: absences,
+          config: config,
+          excludedDates: excludedDates,
+        );
+      });
 
       if (result.addedCount == 0 && repaired == null) return result;
 
