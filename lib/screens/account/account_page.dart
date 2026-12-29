@@ -61,7 +61,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
           ),
           const SizedBox(height: 18),
 
-          // ACCOUNT SUMMARY CARD
+
           Card(
             color: theme.cardColor,
             elevation: 0,
@@ -135,7 +135,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
 
           const SizedBox(height: 24),
 
-          // PERSONAL DETAILS
+
           Text(
             'Personal details',
             style: TextStyle(
@@ -243,7 +243,7 @@ class _AccountPageState extends ConsumerState<AccountPage>
 
           const SizedBox(height: 24),
 
-          // ACCOUNT & SECURITY
+
           Text(
             'Account',
             style: TextStyle(

@@ -1,6 +1,6 @@
 import 'cleaning_shift.dart';
 
-/// The date, position and exact revision of a shift selected for exchange.
+
 class ExchangeSlot {
   final String day;
   final int index;

@@ -18,8 +18,7 @@ final groupAbsencesProvider = StreamProvider.autoDispose<GroupAbsencesMap>((
   return syncService.watchAbsences(activeGroup.id);
 });
 
-// A group-keyed stream for Home: a previous group's cached absence state
-// must never be shown against the newly selected group's roommates.
+
 final groupAbsencesForGroupProvider = StreamProvider.autoDispose
     .family<GroupAbsencesMap, String>((ref, groupId) {
       return ref.watch(syncServiceProvider).watchAbsences(groupId);

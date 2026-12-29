@@ -60,7 +60,6 @@ class ShiftExchangeLogic {
       !slot.shift.isCompleted &&
       isFuture(slot.day, today);
 
-  /// Both recipients must be available on their new dates.
   static bool available(
     ExchangeSlot offered,
     ExchangeSlot requested,
@@ -104,7 +103,7 @@ class ShiftExchangeLogic {
     }
   }
 
-  /// During creation, confirm that the selected row has not changed.
+
   static void checkSelection(DatedShiftsMap schedule, ExchangeSlot slot) {
     final shifts = schedule[slot.day] ?? const <CleaningShift>[];
     if (slot.index < 0 ||
@@ -116,8 +115,7 @@ class ShiftExchangeLogic {
     }
   }
 
-  /// After creation, use the revision instead of the old list position.
-  /// A different revision, deletion or completion invalidates the request.
+
   static ExchangeSlot resolve(DatedShiftsMap schedule, ExchangeSlot saved) {
     final shifts = schedule[saved.day] ?? const <CleaningShift>[];
     final revision = saved.shift.exchangeRevision;
@@ -139,8 +137,7 @@ class ShiftExchangeLogic {
     );
   }
 
-  /// Derive eligibility from the current group, not just the saved request.
-  /// Only the actual participants' responses are stored as final decisions.
+
   static ExchangeStatus effectiveStatus(
     ShiftExchange exchange,
     ExchangeScheduleState? current,

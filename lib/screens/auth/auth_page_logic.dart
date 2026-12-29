@@ -24,7 +24,7 @@ mixin _AuthPageLogic on ConsumerState<AuthPage> {
     super.dispose();
   }
 
-  // Switch between login and registration.
+
   void _switchMode() {
     _formKey.currentState?.reset();
 
@@ -37,7 +37,7 @@ mixin _AuthPageLogic on ConsumerState<AuthPage> {
     });
   }
 
-  // Convert Firebase errors into user-friendly messages.
+
   String _getErrorMessage(FirebaseAuthException error) {
     switch (error.code) {
       case 'invalid-email':
@@ -72,7 +72,7 @@ mixin _AuthPageLogic on ConsumerState<AuthPage> {
     }
   }
 
-  // Login or create a new account through AuthService.
+
   Future<void> _submit() async {
     if (_isLoading) return;
 
@@ -123,7 +123,7 @@ mixin _AuthPageLogic on ConsumerState<AuthPage> {
     }
   }
 
-  // Request a password reset email.
+
   Future<void> _resetPassword() async {
     if (_isLoading) return;
 

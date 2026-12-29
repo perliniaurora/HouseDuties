@@ -5,7 +5,7 @@ import '../providers/auth_providers.dart';
 import '../services/intro_preferences.dart';
 import 'user_session.dart';
 
-// Selects the correct application session based on Firebase Auth.
+
 class AuthGate extends ConsumerWidget {
   final Widget Function(Widget home) appBuilder;
   final Widget home;

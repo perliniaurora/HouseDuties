@@ -16,8 +16,7 @@ import '../utils/shift_generator.dart';
 
 typedef CalendarSchedulesState = Map<String, AsyncValue<DatedShiftsMap>>;
 
-/// Single stream for Schedule: all three inputs come from the same
-/// Firestore document. The original notifier is derived from this stream.
+
 final calendarGroupDataForGroupProvider = StreamProvider.autoDispose
     .family<CalendarGroupData, String>((ref, groupId) {
       final ready = ref.watch(

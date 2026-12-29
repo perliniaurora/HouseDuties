@@ -5,7 +5,6 @@ import '../models/group_member.dart';
 import 'absence_shift_adjustment.dart';
 import 'shift_generator.dart';
 
-/// These are assignment colours, deliberately independent of profile avatars.
 class CalendarMemberColors {
   CalendarMemberColors._();
 
@@ -35,8 +34,6 @@ class CalendarMemberColors {
     Color(0xFFB6D66E),
   ];
 
-  /// Assign contrasting colours in deterministic UID order.
-  /// Availability, display names and avatars do not affect colours.
   static Map<String, Color> forMembers(
     Iterable<GroupMember> members,
     Brightness brightness,
@@ -91,7 +88,7 @@ class CalendarMemberColors {
       return CalendarDayMarker('unknown', 'Unknown or former member', neutral);
     }
     if (!shift.isCompleted && absent.contains(uid)) {
-      // Never hide unfinished work if a legacy assignment is invalid.
+
       return CalendarDayMarker(
         'unavailable',
         'Assignment unavailable',
@@ -102,8 +99,7 @@ class CalendarMemberColors {
     return CalendarDayMarker('member:$uid', member.displayName, color);
   }
 
-  /// One dot per assignee/day, even when that person has multiple shifts.
-  /// The accessible description includes the number of shifts.
+
   static List<CalendarDayMarker> markersForDay({
     required Iterable<CleaningShift> shifts,
     required List<GroupMember> members,

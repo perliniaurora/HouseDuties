@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 class AppColors {
   AppColors._();
 
-  // Light theme: white background, almost-white cards, warm neutral accents.
+
   static const Color lightBackground = Color(0xFFFFFFFF);
   static const Color lightSurface = Color(0xFFFAF9F7);
   static const Color lightBorder = Color(0xFFE4E2DE);
@@ -24,7 +24,6 @@ class AppColors {
   static const Color error = Color(0xFFB53F3F);
   static const Color weatherCool = Color(0xFF687C91);
 
-  // Dark theme: neutral charcoal surfaces, lighter accents for contrast.
   static const Color darkBackground = Color(0xFF141414);
   static const Color darkSurface = Color(0xFF242424);
   static const Color darkBorder = Color(0xFF3B3B3B);
@@ -45,7 +44,7 @@ class AppColors {
   static const Color darkError = Color(0xFFF2A5A5);
   static const Color darkWeatherCool = Color(0xFFA4B8CB);
 
-  // The hero banner intentionally keeps its deeper brand colour in both modes.
+
   static const Color bannerBackground = primary;
   static const Color bannerText = Color(0xFFFFFFFF);
   static const Color bannerMuted = Color(0xFFE5F4EE);

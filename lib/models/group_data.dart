@@ -4,7 +4,7 @@ import 'cleaning_task.dart';
 import 'shopping_item.dart';
 import 'cleaning_shift.dart';
 
-// Alias di tipo per evitare generic annidati
+
 typedef RoomTasksMap = Map<String, List<CleaningTask>>;
 typedef GroupTasksMap = Map<HomeGroup, RoomTasksMap>;
 typedef GroupShoppingMap = Map<HomeGroup, List<ShoppingItem>>;

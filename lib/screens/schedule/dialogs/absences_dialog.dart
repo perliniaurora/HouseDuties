@@ -19,9 +19,7 @@ class AbsencesDialog extends StatefulWidget {
   final Future<void> Function(DateTime start, DateTime end) onAddRange;
   final Future<void> Function(String dateKey) onRemoveOwnDate;
 
-  /// Opzionale: se passato, esegue rimozioni ed eventuale aggiunta quando
-  /// l'utente preme "Save period". Se `start` e `end` sono null, significa che
-  /// l'utente ha solo rimosso delle date senza selezionare un nuovo periodo.
+
   final Future<void> Function(
     DateTime? start,
     DateTime? end,

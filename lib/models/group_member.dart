@@ -1,9 +1,8 @@
-// GROUP MEMBER MODEL
+
 class GroupMember {
   final String uid;
   final String name;
 
-  // Live presentation metadata; not part of financial/history snapshots.
   final String? avatarCode;
   final bool isRegistered;
 

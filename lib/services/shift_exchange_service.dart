@@ -99,8 +99,7 @@ class ShiftExchangeService {
     return Map<String, dynamic>.from(raw);
   }
 
-  // Preserve every unrelated serialized shift and date. Refuse a malformed
-  // day rather than writing to an index that might point to another shift.
+
   void _writeSlot(
     Map<String, dynamic> raw,
     DatedShiftsMap decoded,
@@ -122,7 +121,7 @@ class ShiftExchangeService {
     final uid = _uid;
     final group = _group(groupId);
     final requests = _requests(groupId);
-    // Auto-generated IDs are used only as unique revision tokens.
+
     final offeredToken = requests.doc().id;
     final requestedToken = requests.doc().id;
 
@@ -157,7 +156,7 @@ class ShiftExchangeService {
       final first = tagged(offered, offeredToken);
       final second = tagged(requested, requestedToken);
 
-      // A repeated proposal for the same two immutable revisions is rejected.
+
       final id =
           '${first.shift.exchangeRevision}_${second.shift.exchangeRevision}';
       final requestRef = requests.doc(id);

@@ -10,13 +10,14 @@ enum HouseActivityType {
   const HouseActivityType(this.description, this.groupField);
 }
 
-/// A recorded action, not the current state of a shift or purchase.
+
 class HouseActivity {
   final String actorUid;
   final String actorName;
   final HouseActivityType type;
   final String detail;
   final DateTime createdAt;
+  final List<String> effectiveDates;
 
   const HouseActivity({
     required this.actorUid,
@@ -24,6 +25,7 @@ class HouseActivity {
     required this.type,
     required this.detail,
     required this.createdAt,
+    this.effectiveDates = const [],
   });
 
   String get title =>
@@ -46,14 +48,20 @@ class HouseActivity {
     }
     for (final type in HouseActivityType.values) {
       if (type.name == data['type']) {
-        return HouseActivity(
-          actorUid: uid,
-          actorName: name,
-          type: type,
-          detail: detail,
-          createdAt: createdAt,
-        );
-      }
+  final rawDates = data['effectiveDates'];
+  final effectiveDates = rawDates is List
+      ? rawDates.whereType<String>().toList()
+      : <String>[];
+
+  return HouseActivity(
+    actorUid: uid,
+    actorName: name,
+    type: type,
+    detail: detail,
+    createdAt: createdAt,
+    effectiveDates: effectiveDates,
+  );
+}
     }
     return null;
   }

@@ -16,7 +16,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
 
   bool get _busy => _updatingReminder;
 
-  // LAB 5: ask permission and schedule/cancel notifications.
   Future<void> _toggleReminder(bool enabled) async {
     if (_busy) return;
 
@@ -31,7 +30,7 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
         throw StateError('No authenticated user.');
       }
 
-      // Keep the local reminder profile aligned with Firebase.
+
       ref
           .read(accountProfileProvider.notifier)
           .updateProfile(user.displayName ?? '', user.email ?? '');

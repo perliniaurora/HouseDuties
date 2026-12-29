@@ -28,8 +28,7 @@ class GroupProfileData {
       names[uid] = updatedName;
       changes['memberNames'] = names;
 
-      // Preserve names of other registered or legacy roommates, including
-      // roommates that happen to have the same display name.
+
       final oldRoommates = (data['roommates'] as List? ?? [])
           .whereType<String>();
       final stillUsed = names.values.any(

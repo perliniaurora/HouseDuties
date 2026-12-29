@@ -2,8 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../widgets/adaptive_layout.dart';
 
-/// Retain the five original destinations and their selected index on both
-/// navigation surfaces. Changing window size does not remount the page.
 class AdaptiveNavigationScaffold extends StatelessWidget {
   final int selectedIndex;
   final ValueChanged<int> onDestinationSelected;

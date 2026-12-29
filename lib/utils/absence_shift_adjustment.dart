@@ -21,7 +21,7 @@ class InvalidShiftAssignmentException implements Exception {
 class AbsenceShiftAdjustment {
   AbsenceShiftAdjustment._();
 
-  /// Resolve older name-only assignments only if the name is unambiguous.
+
   static String? ownerOf(CleaningShift shift, List<GroupMember> members) {
     final uid = shift.assignedToUid.trim();
     if (uid.isNotEmpty) return uid;
@@ -34,8 +34,6 @@ class AbsenceShiftAdjustment {
     return matches.length == 1 ? matches.single.uid : null;
   }
 
-  /// Detect only new or changed incompatible shifts. Existing stale shifts
-  /// must not prevent a user from deleting or completing an unrelated shift.
   static void validateDayChange({
     required List<CleaningShift> previous,
     required List<CleaningShift> next,
@@ -78,8 +76,7 @@ class AbsenceShiftAdjustment {
     }
   }
 
-  /// Return changed days only; never move dates, remove visits or change
-  /// completed shifts. Use authenticated group members as replacement owners.
+
   static DatedShiftsMap adjust({
     required DatedShiftsMap schedule,
     required Iterable<String> affectedDates,
@@ -153,8 +150,7 @@ class AbsenceShiftAdjustment {
           continue;
         }
 
-        // Recompute after each replacement so several absences on one day
-        // cannot repeatedly assign every shift to the same roommate.
+
         final weekLoad = <String, int>{};
         final dayLoad = <String, int>{};
         final recentRoomLoad = <String, int>{};
@@ -168,7 +164,7 @@ class AbsenceShiftAdjustment {
           for (final other in entry.value) {
             final owner = ownerOf(other, members);
             if (owner == null || !registered.containsKey(owner)) continue;
-            // Do not count invalid future assignments or unfinished past work.
+
             if (!other.isCompleted &&
                 (key.compareTo(todayKey) < 0 ||
                     (absences[key] ?? const <String>{}).contains(owner))) {

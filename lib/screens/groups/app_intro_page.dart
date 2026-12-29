@@ -55,7 +55,7 @@ class AppIntroPage extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // TITLE & SUBTITLE
+
                       Text(
                         'HouseDuties',
                         style: theme.textTheme.headlineLarge?.copyWith(
@@ -74,7 +74,7 @@ class AppIntroPage extends StatelessWidget {
                       ),
                       const SizedBox(height: 28),
 
-                      // FEATURE CARDS
+
                       for (var i = 0; i < _features.length; i++) ...[
                         _FeatureTile(
                           icon: _features[i].$1,
@@ -92,7 +92,6 @@ class AppIntroPage extends StatelessWidget {
                 ),
               ),
 
-              // BOTTOM CTA
               Padding(
                 padding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
                 child: SizedBox(

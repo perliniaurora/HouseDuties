@@ -1,4 +1,4 @@
-// DAILY REMINDER SETTINGS
+
 class ReminderSettings {
   final bool reminder;
   final bool weatherAlerts;

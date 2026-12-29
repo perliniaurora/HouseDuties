@@ -47,7 +47,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
 
                     const SizedBox(height: 32),
 
-                    // NAME
+
                     if (_isRegistering) ...[
                       TextFormField(
                         controller: _nameController,
@@ -70,7 +70,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
                       const SizedBox(height: 16),
                     ],
 
-                    // EMAIL
+
                     TextFormField(
                       controller: _emailController,
                       enabled: !_isLoading,
@@ -95,7 +95,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
 
                     const SizedBox(height: 16),
 
-                    // PASSWORD
+
                     TextFormField(
                       controller: _passwordController,
                       enabled: !_isLoading,
@@ -134,7 +134,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
                       },
                     ),
 
-                    // CONFIRM PASSWORD
+
                     if (_isRegistering) ...[
                       const SizedBox(height: 16),
 
@@ -163,7 +163,6 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
                       ),
                     ],
 
-                    // FORGOT PASSWORD
                     if (!_isRegistering)
                       Align(
                         alignment: Alignment.centerRight,
@@ -175,7 +174,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
 
                     const SizedBox(height: 16),
 
-                    // ERROR MESSAGE
+
                     if (_errorMessage != null) ...[
                       Text(
                         _errorMessage!,
@@ -186,7 +185,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
                       const SizedBox(height: 16),
                     ],
 
-                    // LOGIN OR REGISTER BUTTON
+
                     FilledButton(
                       onPressed: _isLoading ? null : _submit,
                       style: FilledButton.styleFrom(
@@ -208,7 +207,7 @@ class _AuthPageState extends ConsumerState<AuthPage> with _AuthPageLogic {
 
                     const SizedBox(height: 16),
 
-                    // SWITCH BETWEEN LOGIN AND REGISTRATION
+
                     TextButton(
                       onPressed: _isLoading ? null : _switchMode,
                       child: Text(

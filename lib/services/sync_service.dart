@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:isolate';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/calendar_schedule.dart';
 import '../models/calendar_group_data.dart';
@@ -32,8 +33,9 @@ typedef FirestoreDocRef = DocumentReference<FirestoreDocMap>;
 
 class GroupSyncService {
   final FirebaseFirestore _db;
+  final FirebaseAuth? _auth;
 
-  GroupSyncService({FirebaseFirestore? db})
+  GroupSyncService({FirebaseFirestore? db, this._auth})
     : _db = db ?? FirebaseFirestore.instance;
 
   FirestoreColRef get _groupsCol => _db.collection('groups');
@@ -102,7 +104,7 @@ class GroupSyncService {
       'memberUids': [uid],
       'memberNames': initialMemberNames,
       'roommates': initialRoommates,
-      // New households choose their own rooms or import the suggestions.
+
       'cleaningTasks': <String, dynamic>{},
       'shoppingList': <dynamic>[],
       'calendarSchedule': <String, dynamic>{},
@@ -246,7 +248,7 @@ class GroupSyncService {
           : null;
       transaction.update(doc, {
         'memberUids': FieldValue.arrayRemove([uid]),
-        if (calendar != null) 'calendarSchedule': calendar,
+        'calendarSchedule': ?calendar,
 
         if (absencesChanged)
           'absences': {
@@ -263,8 +265,7 @@ class GroupSyncService {
     });
   }
 
-  // Read membership from the server, not from the selected group's UI cache.
-  // Each transaction rechecks membership and preserves concurrent group data.
+
   Future<void> publishMemberProfile({
     required String uid,
     required String name,
@@ -351,7 +352,7 @@ class GroupSyncService {
     return _db.runTransaction<int>((transaction) async {
       final data = (await transaction.get(doc)).data();
       if (data == null) throw StateError('Group not found.');
-      // Firestore retries with the latest document on concurrent writes.
+
       final result = change(data['cleaningTasks']);
       if (result.addedCount > 0) {
         transaction.update(doc, {
@@ -405,7 +406,7 @@ class GroupSyncService {
         proposed: proposed,
         append: append,
       );
-      // Preserve every unrelated serialized room, including unknown fields.
+
       transaction.update(doc, {
         'cleaningTasks': {
           ...Map<String, dynamic>.from(raw as Map),
@@ -463,8 +464,8 @@ class GroupSyncService {
         for (final entry in rooms.entries)
           if (entry.key != oldRoomName)
             entry.key: entry.value
-          else if (renamed != null)
-            renamed: entry.value,
+          else
+            ?renamed: entry.value,
       };
 
       final updates = <String, dynamic>{
@@ -622,6 +623,8 @@ class GroupSyncService {
           data,
           HouseActivityType.purchaseRegistered,
           registeredItem.name,
+          auth: _auth,
+          
         );
       }
     });
@@ -690,6 +693,7 @@ class GroupSyncService {
         data,
         HouseActivityType.repaymentRecorded,
         '${fromMember.displayName} → ${toMember.displayName}',
+        auth: _auth,
       );
     });
   }
@@ -737,7 +741,7 @@ class GroupSyncService {
         )
         .asyncMap((snapshot) async {
           final data = snapshot.data()!;
-          // Cached and optimistic snapshots must not trigger repair writes.
+
           if (snapshot.metadata.isFromCache ||
               snapshot.metadata.hasPendingWrites) {
             return _calendarGroupData(data);
@@ -755,8 +759,7 @@ class GroupSyncService {
             return _calendarGroupData(data);
           }
 
-          // Re-read inside the transaction: another device may have already
-          // repaired the schedule or changed the absence in the meantime.
+
           return _db.runTransaction<CalendarGroupData>((transaction) async {
             final current = (await transaction.get(_groupDoc(groupId))).data();
             if (current == null) throw StateError('Group not found.');
@@ -792,7 +795,7 @@ class GroupSyncService {
     );
   }
 
-  // Keep the original API available for other calendar consumers.
+
   Stream<DatedShiftsMap> watchCalendarSchedule(String groupId) =>
       watchCalendarGroup(groupId).map((snapshot) => snapshot.shifts);
 
@@ -857,18 +860,10 @@ class GroupSyncService {
         next: shifts,
       );
 
-      final updatedSchedule = Map<String, dynamic>.from(rawSchedule);
-
-      if (shifts.isEmpty) {
-        updatedSchedule.remove(dateKey);
-      } else {
-        updatedSchedule[dateKey] = shifts
-            .map((shift) => shift.toJson())
-            .toList();
-      }
-
       transaction.update(doc, {
-        'calendarSchedule': updatedSchedule,
+        'calendarSchedule.$dateKey': shifts.isEmpty
+            ? FieldValue.delete()
+            : shifts.map((shift) => shift.toJson()).toList(),
         'updatedAt': FieldValue.serverTimestamp(),
       });
       if (completedShiftIndex != null &&
@@ -883,6 +878,7 @@ class GroupSyncService {
           data,
           HouseActivityType.cleaningCompleted,
           '${shifts[completedShiftIndex].room} · $dateKey',
+          auth: _auth,
         );
       }
     });
@@ -902,8 +898,7 @@ class GroupSyncService {
     final doc = _groupDoc(groupId);
     final today = ScheduleDates.dateOnly(DateTime.now());
 
-    // Generate inside the transaction so concurrent changes in rooms,
-    // absences, members and calendar are included on every retry.
+
     return _db.runTransaction<ShiftGenerationResult>((transaction) async {
       final snapshot = await transaction.get(doc);
       final data = snapshot.data();
@@ -934,17 +929,15 @@ class GroupSyncService {
       final baseSchedule = repaired ?? rawSchedule;
       final decoded = CalendarScheduleData.decode(baseSchedule);
 
-      final result = await Isolate.run<ShiftGenerationResult>(() {
-        return ShiftGenerator.generateAdditions(
-          selectedDate: selectedDate,
-          today: today,
-          members: members,
-          existingSchedule: decoded,
-          absencesByDate: absences,
-          config: config,
-          excludedDates: excludedDates,
-        );
-      });
+      final result = await _runShiftGeneration(
+        selectedDate: selectedDate,
+        today: today,
+        members: members,
+        existingSchedule: decoded,
+        absencesByDate: absences,
+        config: config,
+        excludedDates: excludedDates,
+      );
 
       if (result.addedCount == 0 && repaired == null) return result;
 
@@ -1020,8 +1013,7 @@ class GroupSyncService {
   List<GroupMember> _calendarMembers(Map<String, dynamic> data) =>
       GroupProfileData.members(data);
 
-  /// Update only the assignment fields of modified rows, preserving all other
-  /// calendar data and clearing exchange revisions on reassigned shifts.
+
   Map<String, dynamic>? _adjustCalendarForAbsences(
     Map<String, dynamic> data,
     Map<String, Set<String>> absences,
@@ -1107,8 +1099,7 @@ class GroupSyncService {
         affectedDates,
         today,
       );
-      // Re-saving an existing period repairs stale assignments without
-      // recording a duplicate absence in House activity.
+
       if (addedDates.isEmpty && calendar == null) return;
 
       final encoded = <String, List<String>>{};
@@ -1121,10 +1112,10 @@ class GroupSyncService {
 
       transaction.update(doc, {
         if (addedDates.isNotEmpty) 'absences': encoded,
-        if (calendar != null) 'calendarSchedule': calendar,
+        'calendarSchedule': ?calendar,
         'updatedAt': FieldValue.serverTimestamp(),
       });
-      if (addedDates.isNotEmpty) {
+            if (addedDates.isNotEmpty) {
         HouseActivityService.record(
           transaction,
           doc,
@@ -1133,6 +1124,8 @@ class GroupSyncService {
           addedDates.length == 1
               ? addedDates.first
               : '${addedDates.length} days · ${addedDates.first} – ${addedDates.last}',
+          auth: _auth,
+          effectiveDates: addedDates,
         );
       }
     });
@@ -1178,9 +1171,51 @@ class GroupSyncService {
 
       transaction.update(doc, {
         'absences': encoded,
-        if (calendar != null) 'calendarSchedule': calendar,
+        'calendarSchedule': ?calendar,
         'updatedAt': FieldValue.serverTimestamp(),
       });
     });
   }
+}
+
+ShiftGenerationResult _generateShiftAdditions({
+  required DateTime selectedDate,
+  required DateTime today,
+  required List<GroupMember> members,
+  required Map<String, List<CleaningShift>> existingSchedule,
+  required Map<String, Set<String>> absencesByDate,
+  required ShiftGenerationConfig config,
+  Set<String>? excludedDates,
+}) {
+  return ShiftGenerator.generateAdditions(
+    selectedDate: selectedDate,
+    today: today,
+    members: members,
+    existingSchedule: existingSchedule,
+    absencesByDate: absencesByDate,
+    config: config,
+    excludedDates: excludedDates,
+  );
+}
+
+Future<ShiftGenerationResult> _runShiftGeneration({
+  required DateTime selectedDate,
+  required DateTime today,
+  required List<GroupMember> members,
+  required Map<String, List<CleaningShift>> existingSchedule,
+  required Map<String, Set<String>> absencesByDate,
+  required ShiftGenerationConfig config,
+  Set<String>? excludedDates,
+}) {
+  return Isolate.run<ShiftGenerationResult>(
+    () => _generateShiftAdditions(
+      selectedDate: selectedDate,
+      today: today,
+      members: members,
+      existingSchedule: existingSchedule,
+      absencesByDate: absencesByDate,
+      config: config,
+      excludedDates: excludedDates,
+    ),
+  );
 }

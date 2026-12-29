@@ -11,15 +11,14 @@ class HolidayException implements Exception {
   String toString() => 'Italian public holidays are temporarily unavailable.';
 }
 
-/// Nager.Holidays community API v4. Only nationwide Italian public holidays.
+
 class HolidayService {
   HolidayService({this._client});
 
   final http.Client? _client;
   final _years = <int, Future<Map<String, String>>>{};
 
-  /// Coalesce concurrent requests and reuse successful years for this session.
-  /// Failed requests are removed so the user can retry.
+
   Future<Map<String, String>> forYear(int year) {
     return _years.putIfAbsent(year, () async {
       try {
@@ -73,7 +72,7 @@ class HolidayService {
       }
     }
 
-    // An Italian year without nationwide public holidays is not usable data.
+
     if (names.isEmpty) throw const HolidayException();
     return Map.unmodifiable({
       for (final entry in names.entries)

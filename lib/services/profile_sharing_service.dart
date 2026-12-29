@@ -21,8 +21,7 @@ class ProfileSharingService {
   Future<void> publish() {
     final next = _queue.then((_) async {
       if (!_active) return;
-      // A newer change made on another device must not be overwritten by
-      // the cached Firebase Auth user on this device.
+
       await auth.currentUser!.reload();
       if (!_active) return;
       final user = auth.currentUser!;

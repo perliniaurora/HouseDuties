@@ -1,4 +1,4 @@
-// HOME GROUP MODEL
+
 class HomeGroup {
   final String id;
   final String name;

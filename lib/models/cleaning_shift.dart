@@ -1,4 +1,4 @@
-// WEEKLY SCHEDULE MODEL
+
 class CleaningShift {
   final String task;
   final String room;

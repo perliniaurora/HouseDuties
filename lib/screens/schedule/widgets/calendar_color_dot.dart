@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Small assignment marker, independent of the app's primary colour.
 class CalendarColorDot extends StatelessWidget {
   final Color color;
   final Color? outline;

@@ -10,7 +10,6 @@ class AppStorage {
 
   AppStorage(this._file, this._data);
 
-  // Open a separate local storage file for each Firebase user.
   static Future<AppStorage> openForUser(String uid) async {
     final folder = await getApplicationDocumentsDirectory();
 

@@ -598,7 +598,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         color: Theme.of(context).dividerColor,
                       ),
 
-                      // INFO NOTE REPLACING "ADD ROOMMATE"
+
                       Padding(
                         padding: const EdgeInsets.fromLTRB(16, 10, 16, 12),
                         child: Row(

@@ -315,8 +315,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
         },
       ),
     );
-    // The calendar stream includes absences and assignments in the same
-    // snapshot. Do not mask removals locally or reload a different group.
+
   }
 
   Future<void> _generateShifts(HomeGroup group) async {
@@ -1204,8 +1203,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
       ],
       dayName: ScheduleDates.dayLabel(date),
       isToday: ScheduleDates.sameDay(date, today),
-      // These copies are for display only. All callbacks still use the
-      // original shifts to preserve transactional exchange validation.
+
       shifts: [
         for (final shift in shifts)
           shift.copyWith(

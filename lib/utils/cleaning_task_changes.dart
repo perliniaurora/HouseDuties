@@ -2,8 +2,7 @@ import '../models/cleaning_task.dart';
 import '../models/cleaning_shift.dart';
 import '../models/group_data.dart';
 
-/// Tasks are stored as ordered lists, without stable IDs. A destructive edit
-/// must therefore match the room snapshot from which the user chose the row.
+
 class CleaningTaskChanges {
   CleaningTaskChanges._();
 
@@ -44,8 +43,7 @@ class CleaningTaskChanges {
     return true;
   }
 
-  // Historical shifts can reference a removed room. Permit them to remain
-  // unchanged, but never create or modify a shift using a missing room.
+
   static void validateShiftRooms({
     required Set<String> rooms,
     required List<CleaningShift> previous,
@@ -67,8 +65,6 @@ class CleaningTaskChanges {
     }
   }
 
-  /// Concurrent additions are safe only if the originally displayed rows
-  /// are still an unchanged prefix. Never recreate a missing room.
   static List<CleaningTask> apply({
     required List<CleaningTask>? current,
     required List<CleaningTask> expected,

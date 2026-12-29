@@ -22,8 +22,7 @@ final cleaningTasksForGroupProvider = StreamProvider.autoDispose
       return ref.watch(syncServiceProvider).watchCleaningTasks(groupId);
     });
 
-// Schedule still consumes the original group-to-room map. Its values are
-// derived from exactly the same group streams used by Cleaning Tasks.
+
 class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
   @override
   GroupTasksMap build() {

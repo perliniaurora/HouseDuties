@@ -2,8 +2,7 @@ import '../models/cleaning_task.dart';
 import '../models/group_data.dart';
 import 'cleaning_task_changes.dart';
 
-/// Result of an additive operation against the latest serialized room map.
-/// Existing task records are kept verbatim, including unknown fields.
+
 class CleaningTaskSetupResult {
   final Map<String, dynamic> rooms;
   final int addedCount;
@@ -29,10 +28,9 @@ class CleaningTaskSetup {
     return matches.isEmpty ? null : matches.single;
   }
 
-  /// Import the existing suggested catalogue without resetting completion,
-  /// duplicating rooms/tasks or overwriting other members' additions.
+
   static CleaningTaskSetupResult importSuggested(Object? raw) {
-    // Validate before writing: an invalid document must not become empty.
+
     CleaningTaskChanges.decodeRooms(raw);
     final rooms = Map<String, dynamic>.from(raw as Map);
     var added = 0;
@@ -55,8 +53,7 @@ class CleaningTaskSetup {
     return CleaningTaskSetupResult(rooms: rooms, addedCount: added);
   }
 
-  /// Create a new room and its first task in one write, or append to the
-  /// existing room selected by the user. Reject stale or ambiguous choices.
+
   static CleaningTaskSetupResult createCustom(
     Object? raw, {
     required String roomName,

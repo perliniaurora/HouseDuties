@@ -1,6 +1,6 @@
 import 'home_group.dart';
 
-// HOME GROUPS STATE
+
 enum GroupSyncStatus { loading, ready, failed }
 
 class HomeGroupsState {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../models/home_group.dart';
 
-/// Select an existing group; the caller applies the confirmed selection.
 class GroupSwitchDialog extends StatelessWidget {
   final List<HomeGroup> groups;
   final String? activeGroupId;

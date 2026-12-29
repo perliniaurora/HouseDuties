@@ -1,7 +1,6 @@
 import 'shopping_item.dart';
 import 'shopping_repayment.dart';
 
-/// Both financial inputs must originate from the same group document.
 class ShoppingGroupData {
   final List<ShoppingItem> items;
   final List<ShoppingRepayment> repayments;

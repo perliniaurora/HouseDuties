@@ -8,9 +8,8 @@ import 'account_profile_provider.dart';
 import 'service_providers.dart';
 import 'session_providers.dart';
 
-// HOME GROUPS NOTIFIER (sincronizzato con Firestore)
 class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
-  // A join is not a loaded group until the server membership stream sees it.
+
   String? _pendingJoinId;
 
   @override
@@ -182,8 +181,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
       return false;
     }
 
-    // The stream may have delivered the group before the write completes.
-    // In that case select the actual group, not a name/location placeholder.
+
     if (_pendingJoinId == trimmedId &&
         state.syncStatus == GroupSyncStatus.ready) {
       for (final group in state.groups) {
@@ -193,7 +191,7 @@ class HomeGroupsNotifier extends Notifier<HomeGroupsState> {
         }
       }
     }
-    // Otherwise the next server snapshot selects the joined group.
+
     return true;
   }
 

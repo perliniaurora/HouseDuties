@@ -7,7 +7,7 @@ import 'onboarding_page.dart';
 
 class OnboardingGate extends ConsumerStatefulWidget {
   final GroupSyncStatus status;
-  final Widget child; // La tua Home / AppNavigation quando il gruppo è attivo
+  final Widget child;
 
   const OnboardingGate({
     super.key,
@@ -34,7 +34,7 @@ class _OnboardingGateState extends ConsumerState<OnboardingGate> {
       return widget.child;
     }
 
-    // Se ha già visto la pagina 1 in questa sessione, parte direttamente dalla pagina 2 (gruppo).
+
     return OnboardingPage(
       status: widget.status,
       initialPage: _featuresSeen ? 1 : 0,
@@ -42,7 +42,7 @@ class _OnboardingGateState extends ConsumerState<OnboardingGate> {
         setState(() => _featuresSeen = true);
       },
       onGroupSelected: (_) {
-        // Il watch su homeGroupsProvider farà scattare il rebuild e mostrerà widget.child.
+
         if (mounted) {
           setState(() {});
         }

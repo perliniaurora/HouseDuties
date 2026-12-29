@@ -101,7 +101,7 @@ class _AddShiftPageState extends ConsumerState<AddShiftPage> {
 
     final initial = widget.initialShift;
     final selectedUid = selectedMember?.uid ?? '';
-    // A profile rename alone must not invalidate an unchanged shift exchange.
+
     final selectedName =
         initial != null &&
             selectedUid.isNotEmpty &&
@@ -200,7 +200,7 @@ class _AddShiftPageState extends ConsumerState<AddShiftPage> {
 
                     const SizedBox(height: 20),
 
-                    // SELECT A ROOM
+
                     DropdownButtonFormField<String>(
                       initialValue: selectedRoom,
                       isExpanded: true,

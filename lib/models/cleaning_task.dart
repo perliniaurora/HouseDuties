@@ -1,4 +1,4 @@
-// CLEANING TASK MODEL
+
 class CleaningTask {
   final String name;
   final bool isCompleted;

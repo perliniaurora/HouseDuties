@@ -1,7 +1,8 @@
 part of 'reminder_settings_provider.dart';
 
 mixin _ReminderWeatherLogic on Notifier<ReminderSettings> {
-  final _weatherCache = WeatherForecastCache();
+  WeatherForecastCache get _weatherCache =>
+      ref.read(weatherForecastCacheProvider);
 
   int _weatherCheckVersion = 0;
   int _generalRainVersion = 0;

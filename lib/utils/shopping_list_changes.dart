@@ -16,8 +16,6 @@ class ShoppingListChange {
   });
 }
 
-/// Apply one user operation, not a stale replacement of the entire array.
-/// Modern items have stable IDs. Old ID-less records use strict list matching.
 class ShoppingListChanges {
   ShoppingListChanges._();
 

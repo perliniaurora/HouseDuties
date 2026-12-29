@@ -3,8 +3,7 @@ import 'package:flutter/material.dart';
 import '../../services/intro_preferences.dart';
 import 'app_intro_page.dart';
 
-/// Only used for a resolved, signed-out session. AuthGate still owns the
-/// authentication states, and GroupGate alone owns household membership.
+
 class FirstLaunchGate extends StatefulWidget {
   final IntroPreferences preferences;
   final Widget authScreen;

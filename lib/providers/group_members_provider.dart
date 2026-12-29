@@ -12,7 +12,7 @@ final groupMembersForGroupProvider = StreamProvider.autoDispose
       return ref.watch(syncServiceProvider).watchMembers(groupId);
     });
 
-// Read all memberships, not only the active group's stream.
+
 class GroupMembersNotifier extends Notifier<GroupMembersMap> {
   @override
   GroupMembersMap build() {

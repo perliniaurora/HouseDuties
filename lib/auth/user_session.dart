@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../models/home_groups_state.dart';
 import '../providers/account_profile_provider.dart';
 import '../providers/profile_sharing_provider.dart';
-import '../models/home_groups_state.dart';
 import '../providers/home_groups_provider.dart';
 import '../providers/reminder_settings_provider.dart';
 import '../providers/service_providers.dart';
@@ -19,7 +19,6 @@ import '../services/storage.dart';
 
 import 'group_gate.dart';
 
-// Creates an independent local session for each authenticated user.
 class UserSession extends StatefulWidget {
   final String? uid;
   final String name;
@@ -28,6 +27,16 @@ class UserSession extends StatefulWidget {
   final Widget Function(Widget home) appBuilder;
   final Widget home;
   final IntroPreferences introPreferences;
+  final ReminderService? reminderService;
+
+  // Allows tests to create a ProviderContainer with custom providers.
+  final ProviderContainer Function(
+    AppStorage storage,
+    String uid,
+    String displayName,
+    ReminderService reminders,
+  )?
+  containerFactory;
 
   const UserSession({
     super.key,
@@ -38,6 +47,8 @@ class UserSession extends StatefulWidget {
     required this.appBuilder,
     required this.home,
     required this.introPreferences,
+    this.reminderService,
+    this.containerFactory,
   });
 
   @override
@@ -48,6 +59,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   late Future<void> _initialization;
 
   ProviderContainer? _container;
+
   Timer? _cleaningRefreshTimer;
   Timer? _weatherRefreshTimer;
 
@@ -72,6 +84,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+
     WidgetsBinding.instance.addObserver(this);
 
     _initialization = _prepareSession();
@@ -79,7 +92,9 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
   void _publishProfile() {
     final container = _container;
+
     if (!mounted || container == null) return;
+
     unawaited(
       container
           .read(profileSharingProvider)
@@ -89,8 +104,6 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
           ),
     );
   }
-
-  // Synchronize the Firebase profile with the local LAB 5 profile.
   bool _syncProfile(ProviderContainer container) {
     final name = widget.name.trim();
     final email = widget.email.trim();
@@ -110,8 +123,6 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
     return true;
   }
 
-  // Firebase may update the display name after registration.
-  // Synchronize the profile without recreating the user's session.
   @override
   void didUpdateWidget(covariant UserSession oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -134,8 +145,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
   }
 
   Future<void> _prepareSession() async {
-    // Remove reminders belonging to the previous session.
-    final reminders = ReminderService();
+    final reminders = widget.reminderService ?? ReminderService();
 
     await reminders.cancel();
     await reminders.cancelGeneralRainAlerts();
@@ -145,38 +155,46 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
     final uid = widget.uid;
 
-    // No authenticated user: show the login page.
+
     if (uid == null) {
       return;
     }
 
-    // Existing signed-in installations must not replay the welcome screen
-    // after logout. This flag is independent of every account's storage.
     await widget.introPreferences.markSeen();
+
     if (!mounted) return;
 
-    // LAB 5: restore local data for the authenticated user.
+    // Restore local data for the authenticated user.
     final storage = await AppStorage.openForUser(uid);
 
     if (!mounted) return;
 
-    // Keep Riverpod state independent for each user.
-    final container = ProviderContainer(
-      retry: (retryCount, error) => null,
-      overrides: [
-        storageProvider.overrideWithValue(storage),
-        currentUserIdProvider.overrideWithValue(uid),
-        currentUserDisplayNameProvider.overrideWithValue(widget.name.trim()),
-      ],
-    );
+    final container =
+        widget.containerFactory?.call(
+          storage,
+          uid,
+          widget.name.trim(),
+          reminders,
+        ) ??
+        ProviderContainer(
+          retry: (retryCount, error) => null,
+          overrides: [
+            storageProvider.overrideWithValue(storage),
+            currentUserIdProvider.overrideWithValue(uid),
+            currentUserDisplayNameProvider.overrideWithValue(
+              widget.name.trim(),
+            ),
+            reminderServiceProvider.overrideWithValue(reminders),
+          ],
+        );
 
     try {
-      // Synchronize the authenticated user's personal details.
+
       _syncProfile(container);
 
       final reminderSettings = container.read(reminderSettingsProvider);
 
-      // Restore reminders previously enabled by this user.
+
       if (reminderSettings.reminder) {
         final reminderService = container.read(reminderServiceProvider);
 
@@ -190,7 +208,6 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
           return;
         }
 
-        // The Firebase profile may have changed during initialization.
         _syncProfile(container);
 
         await container
@@ -203,7 +220,6 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
         return;
       }
 
-      // Make sure the latest Firebase profile is available.
       final profileChanged = _syncProfile(container);
 
       if (profileChanged && reminderSettings.reminder) {
@@ -219,21 +235,25 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
       _container = container;
 
-      // Publish to pre-existing groups at sign-in and after membership changes,
-      // including when a group was just created or joined.
       container.listen<String?>(
         homeGroupsProvider.select((value) {
-          if (value.syncStatus != GroupSyncStatus.ready) return null;
+          if (value.syncStatus != GroupSyncStatus.ready) {
+            return null;
+          }
+
           final ids = value.groups.map((group) => group.id).toList()..sort();
+
           return ids.join(',');
         }),
         (_, next) {
-          if (next != null && next.isNotEmpty) _publishProfile();
+          if (next != null && next.isNotEmpty) {
+            _publishProfile();
+          }
         },
         fireImmediately: true,
       );
 
-      // Refresh weather alerts when home locations change.
+
       container.listen<String>(
         homeGroupsProvider.select((value) {
           final locations =
@@ -259,7 +279,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
         (_) => _refreshWeather(),
       );
 
-      // Refresh local reminders when shared schedules change.
+   
       container.listen<CalendarSchedulesState>(calendarScheduleProvider, (
         previous,
         next,
@@ -274,6 +294,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
             }
 
             final settings = container.read(reminderSettingsProvider);
+
             if (!settings.reminder && !settings.weatherAlerts) {
               return;
             }
@@ -296,10 +317,12 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
   @override
   void dispose() {
-    // Remove the previous user's Riverpod state from memory.
     _cleaningRefreshTimer?.cancel();
+
     WidgetsBinding.instance.removeObserver(this);
+
     _weatherRefreshTimer?.cancel();
+
     _container?.dispose();
 
     super.dispose();

@@ -1,14 +1,21 @@
 import 'weather_api.dart';
 
 class WeatherForecastCache {
-  final _weatherService = WeatherService();
+  final WeatherService _weatherService;
+  final DateTime Function() _now;
+
+  WeatherForecastCache({
+    WeatherService? weatherService,
+    DateTime Function()? now,
+  }) : _weatherService = weatherService ?? WeatherService(),
+       _now = now ?? DateTime.now;
 
   final _forecastCache =
       <String, ({DateTime fetchedAt, Future<List<DayForecast>> forecast})>{};
 
   Future<List<DayForecast>> forecastFor(String city) {
     final key = city.trim().toLowerCase();
-    final now = DateTime.now();
+    final now = _now();
     final cached = _forecastCache[key];
 
     if (cached != null &&

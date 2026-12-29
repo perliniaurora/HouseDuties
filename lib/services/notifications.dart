@@ -6,7 +6,6 @@ import 'package:timezone/timezone.dart' as tz;
 
 import '../utils/schedule_dates.dart';
 
-// LAB 5 - Local notifications
 class ReminderService {
   static const _dailyId = 1;
   static const _confirmId = 2;
@@ -42,7 +41,7 @@ class ReminderService {
     final zone = await FlutterTimezone.getLocalTimezone();
     final zoneId = zone.identifier;
 
-    // Handle equivalent UTC/GMT identifiers.
+
     if (zoneId == 'GMT' ||
         zoneId == 'UTC' ||
         zoneId == 'Etc/UTC' ||
@@ -131,7 +130,7 @@ class ReminderService {
     );
   }
 
-  // Independent, non-recurring rain notifications.
+
   Future<void> updateGeneralRainAlerts(
     Map<int, ({DateTime at, String body})> alerts,
   ) {

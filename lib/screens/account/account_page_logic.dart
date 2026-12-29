@@ -314,179 +314,36 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
     }
   }
 
-  Future<void> _showChangePasswordDialog() async {
-    if (_busy) return;
+Future<void> _showChangePasswordDialog() async {
+  if (_busy) return;
 
-    final user = ref.read(authServiceProvider).currentUser;
-    if (user == null || user.email == null || user.email!.isEmpty) {
-      return;
-    }
-
-    final messenger = ScaffoldMessenger.of(context);
-    final currentPasswordController = TextEditingController();
-    final newPasswordController = TextEditingController();
-    final confirmPasswordController = TextEditingController();
-    final dialogFormKey = GlobalKey<FormState>();
-    bool submitting = false;
-    String? errorText;
-
-    try {
-      await showDialog<void>(
-        context: context,
-        barrierDismissible: !submitting,
-        builder: (dialogContext) {
-          return StatefulBuilder(
-            builder: (context, setDialogState) {
-              Future<void> submit() async {
-                if (submitting) return;
-                if (!dialogFormKey.currentState!.validate()) return;
-
-                setDialogState(() {
-                  submitting = true;
-                  errorText = null;
-                });
-
-                try {
-                  final authService = ref.read(authServiceProvider);
-                  await authService.reauthenticate(
-                    currentPasswordController.text,
-                  );
-                  await authService.updatePassword(newPasswordController.text);
-
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext, rootNavigator: true).pop();
-
-                  if (!mounted) return;
-                  messenger.showSnackBar(
-                    const SnackBar(
-                      content: Text('Password updated successfully.'),
-                    ),
-                  );
-                } on FirebaseAuthException catch (e) {
-                  if (!dialogContext.mounted) return;
-                  setDialogState(() {
-                    submitting = false;
-                    errorText =
-                        e.code == 'wrong-password' ||
-                            e.code == 'invalid-credential'
-                        ? 'Current password is incorrect.'
-                        : 'Could not update password (${e.code}).';
-                  });
-                } catch (_) {
-                  if (!dialogContext.mounted) return;
-                  setDialogState(() {
-                    submitting = false;
-                    errorText = 'Something went wrong. Please try again.';
-                  });
-                }
-              }
-
-              return AlertDialog(
-                backgroundColor: Theme.of(context).cardColor,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                title: Text(
-                  'Change password',
-                  style: TextStyle(
-                    color: Theme.of(context).colorScheme.onSurface,
-                  ),
-                ),
-                content: Form(
-                  key: dialogFormKey,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      TextFormField(
-                        controller: currentPasswordController,
-                        obscureText: true,
-                        enabled: !submitting,
-                        textInputAction: TextInputAction.next,
-                        decoration: _fieldDecoration(
-                          labelText: 'Current password',
-                          prefixIcon: Icons.lock_outline,
-                        ),
-                        validator: (v) => (v == null || v.isEmpty)
-                            ? 'Enter current password'
-                            : null,
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: newPasswordController,
-                        obscureText: true,
-                        enabled: !submitting,
-                        textInputAction: TextInputAction.next,
-                        decoration: _fieldDecoration(
-                          labelText: 'New password',
-                          prefixIcon: Icons.password_outlined,
-                        ),
-                        validator: (v) {
-                          if (v == null || v.length < 6) {
-                            return 'At least 6 characters';
-                          }
-                          return null;
-                        },
-                      ),
-                      const SizedBox(height: 12),
-                      TextFormField(
-                        controller: confirmPasswordController,
-                        obscureText: true,
-                        enabled: !submitting,
-                        textInputAction: TextInputAction.done,
-                        onFieldSubmitted: (_) => submit(),
-                        decoration: _fieldDecoration(
-                          labelText: 'Confirm new password',
-                          prefixIcon: Icons.password_outlined,
-                        ),
-                        validator: (v) {
-                          if (v != newPasswordController.text) {
-                            return 'Passwords do not match';
-                          }
-                          return null;
-                        },
-                      ),
-                      if (errorText != null) ...[
-                        const SizedBox(height: 10),
-                        Text(
-                          errorText!,
-                          style: TextStyle(
-                            fontSize: 12,
-                            color: Theme.of(context).colorScheme.error,
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
-                actions: [
-                  TextButton(
-                    onPressed: submitting
-                        ? null
-                        : () => Navigator.of(
-                            dialogContext,
-                            rootNavigator: true,
-                          ).pop(),
-                    child: const Text('Cancel'),
-                  ),
-                  FilledButton(
-                    style: FilledButton.styleFrom(
-                      backgroundColor: Theme.of(context).colorScheme.primary,
-                    ),
-                    onPressed: submitting ? null : submit,
-                    child: Text(submitting ? 'Updating...' : 'Update'),
-                  ),
-                ],
-              );
-            },
-          );
-        },
-      );
-    } finally {
-      currentPasswordController.dispose();
-      newPasswordController.dispose();
-      confirmPasswordController.dispose();
-    }
+  final user = ref.read(authServiceProvider).currentUser;
+  if (user == null || user.email == null || user.email!.isEmpty) {
+    return;
   }
+
+  final messenger = ScaffoldMessenger.of(context);
+
+  await showDialog<void>(
+    context: context,
+    builder: (_) => _ChangePasswordDialog(
+      onSubmit: (currentPassword, newPassword) async {
+        final authService = ref.read(authServiceProvider);
+        await authService.reauthenticate(currentPassword);
+        await authService.updatePassword(newPassword);
+      },
+      onSuccess: () {
+        if (!mounted) return;
+
+        messenger.showSnackBar(
+          const SnackBar(
+            content: Text('Password updated successfully.'),
+          ),
+        );
+      },
+    ),
+  );
+}
 
   Future<void> _deleteAccount() async {
     if (_busy) return;
@@ -754,6 +611,180 @@ mixin _AccountPageLogic on ConsumerState<AccountPage> {
           width: 1.5,
         ),
       ),
+    );
+  }
+}
+
+
+class _ChangePasswordDialog extends StatefulWidget {
+  final Future<void> Function(
+    String currentPassword,
+    String newPassword,
+  ) onSubmit;
+
+  final VoidCallback onSuccess;
+
+  const _ChangePasswordDialog({
+    required this.onSubmit,
+    required this.onSuccess,
+  });
+
+  @override
+  State<_ChangePasswordDialog> createState() =>
+      _ChangePasswordDialogState();
+}
+
+class _ChangePasswordDialogState
+    extends State<_ChangePasswordDialog> {
+  final _currentPasswordController = TextEditingController();
+  final _newPasswordController = TextEditingController();
+  final _confirmPasswordController = TextEditingController();
+  final _formKey = GlobalKey<FormState>();
+
+  bool _submitting = false;
+  String? _errorText;
+
+  @override
+  void dispose() {
+    _currentPasswordController.dispose();
+    _newPasswordController.dispose();
+    _confirmPasswordController.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (_submitting) return;
+    if (!_formKey.currentState!.validate()) return;
+
+    setState(() {
+      _submitting = true;
+      _errorText = null;
+    });
+
+    try {
+      await widget.onSubmit(
+        _currentPasswordController.text,
+        _newPasswordController.text,
+      );
+
+      if (!mounted) return;
+
+      Navigator.of(context, rootNavigator: true).pop();
+      widget.onSuccess();
+    } on FirebaseAuthException catch (e) {
+      if (!mounted) return;
+
+      setState(() {
+        _submitting = false;
+        _errorText =
+            e.code == 'wrong-password' ||
+                e.code == 'invalid-credential'
+            ? 'Current password is incorrect.'
+            : 'Could not update password (${e.code}).';
+      });
+    } catch (_) {
+      if (!mounted) return;
+
+      setState(() {
+        _submitting = false;
+        _errorText = 'Something went wrong. Please try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      backgroundColor: Theme.of(context).cardColor,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(20),
+      ),
+      title: Text(
+        'Change password',
+        style: TextStyle(
+          color: Theme.of(context).colorScheme.onSurface,
+        ),
+      ),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              TextFormField(
+                controller: _currentPasswordController,
+                obscureText: true,
+                enabled: !_submitting,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'Current password',
+                  prefixIcon: Icon(Icons.lock_outline),
+                ),
+                validator: (v) =>
+                    (v == null || v.isEmpty)
+                        ? 'Enter current password'
+                        : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _newPasswordController,
+                obscureText: true,
+                enabled: !_submitting,
+                textInputAction: TextInputAction.next,
+                decoration: const InputDecoration(
+                  labelText: 'New password',
+                  prefixIcon: Icon(Icons.password_outlined),
+                ),
+                validator: (v) =>
+                    (v == null || v.length < 6)
+                        ? 'At least 6 characters'
+                        : null,
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _confirmPasswordController,
+                obscureText: true,
+                enabled: !_submitting,
+                textInputAction: TextInputAction.done,
+                onFieldSubmitted: (_) => _submit(),
+                decoration: const InputDecoration(
+                  labelText: 'Confirm new password',
+                  prefixIcon: Icon(Icons.password_outlined),
+                ),
+                validator: (v) =>
+                    v != _newPasswordController.text
+                        ? 'Passwords do not match'
+                        : null,
+              ),
+              if (_errorText != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  _errorText!,
+                  style: TextStyle(
+                    fontSize: 12,
+                    color: Theme.of(context).colorScheme.error,
+                  ),
+                ),
+              ],
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(
+                    context,
+                    rootNavigator: true,
+                  ).pop(),
+          child: const Text('Cancel'),
+        ),
+        FilledButton(
+          onPressed: _submitting ? null : _submit,
+          child: Text(_submitting ? 'Updating...' : 'Update'),
+        ),
+      ],
     );
   }
 }

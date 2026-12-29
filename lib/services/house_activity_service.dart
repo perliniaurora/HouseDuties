@@ -3,32 +3,35 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/house_activity.dart';
 
-/// Writes are attached to the transaction that performed the action.
+
 class HouseActivityService {
   HouseActivityService._();
 
   static void record(
-    Transaction transaction,
-    DocumentReference<Map<String, dynamic>> group,
-    Map<String, dynamic> groupData,
-    HouseActivityType type,
-    String detail,
-  ) {
-    final uid = FirebaseAuth.instance.currentUser?.uid;
-    if (uid == null || uid.isEmpty) {
-      throw StateError('Sign in to record house activity.');
-    }
-    final names = groupData['memberNames'];
-    final name = names is Map ? names[uid] : null;
-
-    transaction.set(group.collection('houseActivity').doc(), {
-      'actorUid': uid,
-      'actorName': name is String ? name : '',
-      'type': type.name,
-      'detail': String.fromCharCodes(detail.trim().runes.take(300)),
-      'createdAt': FieldValue.serverTimestamp(),
-    });
+  Transaction transaction,
+  DocumentReference<Map<String, dynamic>> group,
+  Map<String, dynamic> groupData,
+  HouseActivityType type,
+  String detail, {
+  FirebaseAuth? auth,
+  List<String> effectiveDates = const [],
+}) {
+  final uid = (auth ?? FirebaseAuth.instance).currentUser?.uid;
+  if (uid == null || uid.isEmpty) {
+    throw StateError('Sign in to record house activity.');
   }
+  final names = groupData['memberNames'];
+  final name = names is Map ? names[uid] : null;
+
+  transaction.set(group.collection('houseActivity').doc(), {
+    'actorUid': uid,
+    'actorName': name is String ? name : '',
+    'type': type.name,
+    'detail': String.fromCharCodes(detail.trim().runes.take(300)),
+    if (effectiveDates.isNotEmpty) 'effectiveDates': effectiveDates,
+    'createdAt': FieldValue.serverTimestamp(),
+  });
+}
 
   static Stream<List<HouseActivity>> watch(
     DocumentReference<Map<String, dynamic>> group,

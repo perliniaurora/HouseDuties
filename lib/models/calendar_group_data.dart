@@ -2,7 +2,7 @@ import 'calendar_schedule.dart';
 import 'cleaning_shift.dart';
 import 'group_member.dart';
 
-/// The calendar, membership and absences at the same document revision.
+
 class CalendarGroupData {
   final DatedShiftsMap shifts;
   final List<GroupMember> members;

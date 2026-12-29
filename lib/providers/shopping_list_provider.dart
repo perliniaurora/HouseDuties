@@ -11,7 +11,7 @@ import 'account_profile_provider.dart';
 import 'service_providers.dart';
 import 'shopping_data_provider.dart';
 
-// SHOPPING LIST NOTIFIER (sincronizzato per tutti i gruppi dell'utente)
+
 class ShoppingListNotifier extends Notifier<GroupShoppingMap> {
   @override
   GroupShoppingMap build() {

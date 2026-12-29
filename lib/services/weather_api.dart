@@ -18,7 +18,12 @@ class WeatherException implements Exception {
 }
 
 class WeatherService {
-  static const String _apiKey = String.fromEnvironment('OPENWEATHER_API_KEY');
+  WeatherService({http.Client? client, String? apiKey})
+    : _client = client,
+      _apiKey = apiKey ?? const String.fromEnvironment('OPENWEATHER_API_KEY');
+
+  final http.Client? _client;
+  final String _apiKey;
 
   Future<Map<String, dynamic>> _get(String path, String city) async {
     if (_apiKey.isEmpty || _apiKey == 'YOUR_KEY') {
@@ -36,7 +41,9 @@ class WeatherService {
     late http.Response response;
 
     try {
-      response = await http.get(uri).timeout(const Duration(seconds: 15));
+      response = await (_client?.get(uri) ?? http.get(uri)).timeout(
+        const Duration(seconds: 15),
+      );
     } catch (_) {
       throw const WeatherException(
         'No connection. Check the internet and try again.',

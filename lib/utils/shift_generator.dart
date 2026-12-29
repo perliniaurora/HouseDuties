@@ -117,7 +117,7 @@ class ShiftGenerator {
         return load.containsKey(uid) ? uid : null;
       }
 
-      // Old shifts without a UID can only be matched by an unambiguous name.
+
       final name = shift.assignedTo.trim().toLowerCase();
       final matches = roommates.where(
         (member) => member.displayName.toLowerCase() == name,
@@ -132,8 +132,7 @@ class ShiftGenerator {
       final owners = assignments
           .putIfAbsent(room, () => {})
           .putIfAbsent(key, () => <String>{});
-      // Multiple legacy tasks in the same room/day count as one room visit
-      // for this roommate.
+
       if (!owners.add(uid)) return;
       if (!countLoad) return;
       load[uid] = load[uid]! + 1;
@@ -169,8 +168,7 @@ class ShiftGenerator {
         return frequency != 0 ? frequency : a.key.compareTo(b.key);
       });
 
-    // First distribute room visits over available dates; do not modify any
-    // existing shift, and never schedule a room twice on the same day.
+
     final dayCounts = {
       for (final key in periodKeys) key: existingSchedule[key]?.length ?? 0,
     };
@@ -201,7 +199,7 @@ class ShiftGenerator {
           if (distance != 0) return distance;
           final busy = dayCounts[a]!.compareTo(dayCounts[b]!);
           if (busy != 0) return busy;
-          // Place first visits near the middle of evenly spaced intervals.
+
           final ideal = (dates.length + 0.5) * periodKeys.length / target;
           final offsetA = (periodKeys.indexOf(a) + 0.5 - ideal).abs();
           final offsetB = (periodKeys.indexOf(b) + 0.5 - ideal).abs();
@@ -216,9 +214,7 @@ class ShiftGenerator {
       if (dates.length < target) missing[room] = target - dates.length;
     }
 
-    // Assign chronologically, using completed history and all existing
-    // assignments in the selected period, then update the load after each
-    // new assignment.
+
     final slotKeys = slots.keys.toList()..sort();
     for (final key in slotKeys) {
       final absent = absencesByDate[key] ?? const <String>{};
@@ -230,8 +226,7 @@ class ShiftGenerator {
         final minLoad = allowed
             .map((m) => load[m.uid]!)
             .reduce((a, b) => a < b ? a : b);
-        // Keep workloads close while allowing a one-shift difference to
-        // rotate rooms instead of always selecting the same person.
+
         final eligible = allowed
             .where((m) => load[m.uid]! <= minLoad + 1)
             .toList();

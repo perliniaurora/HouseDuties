@@ -63,7 +63,7 @@ class _HomePageState extends ConsumerState<HomePage> {
     );
     if (!mounted || id == null) return;
 
-    // A group might have been removed while the dialog was open.
+
     final latest = ref.read(homeGroupsProvider);
     if (latest.syncStatus != GroupSyncStatus.ready) return;
     for (final group in latest.groups) {

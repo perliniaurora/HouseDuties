@@ -98,9 +98,6 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
     final roomName = await Navigator.of(context).push<String>(
       MaterialPageRoute(builder: (context) => const AddRoomPage()),
     );
-    //if (!_isActive(group) || roomName == null || roomName.trim().isEmpty)
-    //return;
-
     if (!_isActive(group) || roomName == null || roomName.trim().isEmpty) {
       return;
     }
@@ -324,8 +321,6 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
                                               newName,
                                               expectedTasks: tasks,
                                             );
-                                        //if (!renamed)
-                                        //_message('Could not rename task.');
                                         if (!renamed) {
                                           _message('Could not rename task.');
                                         }
@@ -385,12 +380,6 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       },
     );
 
-    /*if (!_isActive(activeGroup) ||
-        newName == null ||
-        newName.trim().isEmpty ||
-        newName.trim() == currentRoomName)
-      return;*/
-
     if (!_isActive(activeGroup) ||
         newName == null ||
         newName.trim().isEmpty ||
@@ -406,9 +395,6 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             newName,
             expectedTasks: expectedTasks,
           );
-      /*if (!renamed)
-        _message('Could not rename room. Check the name and try again.');*/
-
       if (!renamed) {
         _message('Could not rename room. Check the name and try again.');
       }
@@ -602,8 +588,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
             if (tasksByRoom.isNotEmpty) const SizedBox(height: 20),
           ],
 
-          // Empty rooms are still manageable; only the empty group hides
-          // the usual room-list header and duplicate Add Room button.
+
           if (tasksByRoom.isNotEmpty) ...[
             Text(
               'Tasks by room',
