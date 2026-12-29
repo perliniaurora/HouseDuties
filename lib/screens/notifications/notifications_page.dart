@@ -120,7 +120,6 @@ class _NotificationsPageState extends ConsumerState<NotificationsPage> {
       child: ListView(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 32),
         children: [
-          // NOTIFICATIONS - LAB 5
           Text(
             'Notifications',
             style: TextStyle(

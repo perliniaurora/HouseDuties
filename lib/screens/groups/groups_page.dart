@@ -398,7 +398,7 @@ class _GroupsPageState extends ConsumerState<GroupsPage> with _GroupsPageLogic {
                         ),
                       ),
 
-                      // GROUP INVITE ID BAR
+
                       Padding(
                         padding: const EdgeInsets.fromLTRB(18, 0, 18, 12),
                         child: Container(

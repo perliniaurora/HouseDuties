@@ -572,13 +572,6 @@ await tester.pumpAndSettle();
 
       await tester.pumpAndSettle();
 
-final listViews = find.byType(ListView);
-print('LISTVIEWS: ${listViews.evaluate().length}');
-
-for (final element in listViews.evaluate()) {
-  print('LISTVIEW: ${element.widget}');
-}
-
       await tester.tap(find.text('Change password'));
       await tester.pumpAndSettle();
 

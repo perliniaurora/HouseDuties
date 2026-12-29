@@ -142,7 +142,7 @@ class _CurrentWeatherCard extends StatelessWidget {
 
                 const SizedBox(height: 16),
 
-                // HOUSEDUTIES CHORE TIP
+
                 Container(
                   padding: const EdgeInsets.all(14),
                   decoration: BoxDecoration(

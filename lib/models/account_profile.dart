@@ -1,4 +1,4 @@
-// ACCOUNT PROFILE
+
 class AccountProfile {
   final String name;
   final String email;

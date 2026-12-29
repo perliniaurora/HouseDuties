@@ -1,4 +1,4 @@
-// LAB 5: unit tests for HouseDuties models.
+
 
 import 'package:flutter_test/flutter_test.dart';
 

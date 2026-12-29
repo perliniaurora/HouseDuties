@@ -658,7 +658,6 @@ void main() {
     expect(reminders.updateGeneralCalls, 0);
   });
 
-  // TEST AGGIUNTIVI
 
   test('handles invalid entries in saved general rain alert times', () async {
     final reminders = FakeReminderService();

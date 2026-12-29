@@ -260,7 +260,6 @@ class _AddShiftPageState extends ConsumerState<AddShiftPage> {
 
                     const SizedBox(height: 16),
 
-                    // ASSIGN THE SHIFT TO A ROOMMATE BY UID
                     DropdownButtonFormField<String>(
                       initialValue: selectedRoommateUid,
                       isExpanded: true,
