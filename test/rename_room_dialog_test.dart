@@ -21,7 +21,7 @@ void main() {
                     isTask: isTask,
                   ),
                 );
-                // Il risultato viene mostrato per poterlo verificare.
+
                 if (context.mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(content: Text(result ?? 'cancelled')),

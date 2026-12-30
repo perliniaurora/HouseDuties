@@ -131,7 +131,7 @@ class AbsenceShiftAdjustment {
             !registered.containsKey(uid);
         final mustMove = invalid || (uid != null && absent.contains(uid));
         if (!mustMove && !(fillUnassigned && shift.isUnassigned)) {
-          // Link an unambiguous old name-only assignment to its actual UID.
+
           if (repairInvalidOwners &&
               uid != null &&
               shift.assignedToUid.isEmpty &&

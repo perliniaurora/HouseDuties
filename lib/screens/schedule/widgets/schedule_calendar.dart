@@ -102,7 +102,7 @@ class ScheduleCalendar extends StatelessWidget {
         ),
     };
     final legend = <String, CalendarDayMarker>{
-      // Keep overflow-month dots labelled too.
+
       for (final day in markers.values)
         for (final marker in day) marker.id: marker,
     };

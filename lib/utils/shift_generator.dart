@@ -64,7 +64,7 @@ class ShiftGenerator {
   }
 
   static int _distance(String a, String b) {
-    // UTC calendar dates avoid daylight-saving changes in day distances.
+
     final first = DateTime.parse('${a}T00:00:00Z');
     final second = DateTime.parse('${b}T00:00:00Z');
     return first.difference(second).inDays.abs();

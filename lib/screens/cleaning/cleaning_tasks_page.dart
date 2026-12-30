@@ -535,6 +535,7 @@ class _CleaningTasksPageState extends ConsumerState<CleaningTasksPage> {
       );
     }
     final rawRooms = roomData.asData!.value;
+
     final hasTasks = rawRooms.values.any((tasks) => tasks.isNotEmpty);
 
     const preferredOrder = ['Kitchen', 'Bathroom', 'Living Room'];

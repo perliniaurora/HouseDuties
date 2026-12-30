@@ -181,7 +181,7 @@ class _ExchangeRequestCardState extends ConsumerState<_ExchangeRequestCard> {
   Future<void> _respond(bool accept) async {
     if (_busy || widget.effectiveStatus != ExchangeStatus.pending) return;
     setState(() => _busy = true);
-    // Keep the messenger; the request card may disappear after the snapshot.
+
     final messenger = ScaffoldMessenger.of(context);
     try {
       await ref

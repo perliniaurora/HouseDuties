@@ -29,7 +29,7 @@ class _OnboardingGateState extends ConsumerState<OnboardingGate> {
     final groupsState = ref.watch(homeGroupsProvider);
     final hasActiveGroup = groupsState.activeGroup != null;
 
-    // Se l'utente ha già un gruppo attivo (e non è in loading iniziale), entra nell'app.
+
     if (hasActiveGroup && widget.status == GroupSyncStatus.ready) {
       return widget.child;
     }

@@ -1,4 +1,4 @@
-// Compatibility exports for existing imports.
+
 export 'models/group_member.dart';
 export 'models/home_group.dart';
 export 'models/home_groups_state.dart';

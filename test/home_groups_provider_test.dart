@@ -138,7 +138,7 @@ class _Harness {
   }
 
   Future<void> makeReady([List<HomeGroup> groups = const []]) async {
-    // Initialize the provider and subscribe to the stream before emitting.
+
     container.read(homeGroupsProvider);
     await _flush();
     sync.events.add(groups);
@@ -149,7 +149,7 @@ class _Harness {
     container.dispose();
     await sync.events.close();
 
-    // Attende le scritture asincrone avviate dal provider.
+
     await storage.write('testComplete', true);
 
     await directory.delete(recursive: true);

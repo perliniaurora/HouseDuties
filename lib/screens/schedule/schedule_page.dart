@@ -940,8 +940,7 @@ class _SchedulePageState extends ConsumerState<SchedulePage>
   @override
   Widget build(BuildContext context) {
     final activeGroup = ref.watch(homeGroupsProvider).activeGroup;
-    // Keep the command/reminder notifier alive; the screen consumes the
-    // underlying snapshot directly so its colours cannot mix revisions.
+
     ref.watch(calendarScheduleProvider);
     ref.watch(cleaningTasksProvider);
 

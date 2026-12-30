@@ -76,8 +76,16 @@ class CleaningTasksNotifier extends Notifier<GroupTasksMap> {
       );
 
   Future<bool> addRoom(HomeGroup group, String roomName) async {
-    return ref.read(syncServiceProvider).createCleaningRoom(group.id, roomName);
+  final added = await ref
+      .read(syncServiceProvider)
+      .createCleaningRoom(group.id, roomName);
+
+  if (added) {
+    ref.invalidate(cleaningTasksForGroupProvider(group.id));
   }
+
+  return added;
+}
 
   Future<void> addTask(
     HomeGroup group,

@@ -39,7 +39,7 @@ class MemberAvatar extends StatelessWidget {
     final background = colors[choice.colorKey]!;
     final icon = icons[choice.iconKey];
     final initials = AvatarChoice.initials(name);
-    // Keep the selected background in both modes and use a contrasting glyph.
+
     final foreground =
         ThemeData.estimateBrightnessForColor(background) == Brightness.dark
         ? Colors.white

@@ -862,21 +862,21 @@ testWidgets(
 
     await tester.pumpAndSettle();
 
-    // Open the schedule menu.
+
     final menu = find.byIcon(Icons.more_vert);
     await tester.ensureVisible(menu);
     await tester.tap(menu);
     await tester.pumpAndSettle();
 
-    // Open the delete shifts panel.
+
     await tester.tap(find.text('Delete shifts'));
     await tester.pumpAndSettle();
 
-    // Select the shift to delete.
+
     await tester.tap(find.byTooltip('Delete shift'));
     await tester.pumpAndSettle();
 
-    // Confirm deletion.
+
     expect(find.text('Delete shift?'), findsOneWidget);
 
     await tester.tap(
@@ -884,7 +884,7 @@ testWidgets(
     );
     await tester.pumpAndSettle();
 
-    // The shift is saved, but reminder refresh fails.
+
     expect(
       find.text(
         'Shift saved, but reminders could not be updated.',
@@ -928,7 +928,7 @@ testWidgets('Cancelling shift deletion does not save changes', (
 
   await tester.pumpAndSettle();
 
-  // Open the delete shifts panel.
+
   final menu = find.byIcon(Icons.more_vert);
   await tester.ensureVisible(menu);
   await tester.tap(menu);
@@ -937,13 +937,13 @@ testWidgets('Cancelling shift deletion does not save changes', (
   await tester.tap(find.text('Delete shifts'));
   await tester.pumpAndSettle();
 
-  // Open the confirmation dialog.
+
   await tester.tap(find.byTooltip('Delete shift'));
   await tester.pumpAndSettle();
 
   expect(find.text('Delete shift?'), findsOneWidget);
 
-  // Cancel the deletion.
+
   await tester.tap(find.widgetWithText(TextButton, 'Cancel'));
   await tester.pumpAndSettle();
 

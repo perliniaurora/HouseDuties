@@ -7,7 +7,6 @@ final authServiceProvider = Provider<AuthService>((ref) {
   return AuthService();
 });
 
-// Listens to authentication and user profile changes.
 final authStateProvider = StreamProvider<User?>((ref) {
   final authService = ref.watch(authServiceProvider);
 

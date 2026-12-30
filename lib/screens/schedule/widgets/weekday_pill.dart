@@ -91,7 +91,7 @@ class WeekdayPill extends StatelessWidget {
                     ),
                   ),
                 const SizedBox(height: 5),
-                // Reserve identical space for every day, including empty days.
+   
                 SizedBox(
                   height: 24,
                   child: Column(

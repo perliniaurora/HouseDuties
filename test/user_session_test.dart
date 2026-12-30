@@ -301,7 +301,7 @@ void main() {
   Future<void> pumpAuthenticatedSession(WidgetTester tester) async {
     await tester.pump();
 
-    // Permette il completamento delle operazioni reali sul filesystem.
+
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 200));
     });
@@ -532,7 +532,7 @@ void main() {
 
       expect(container!.read(accountProfileProvider).name, 'Alessia');
 
-      // Ricostruisce UserSession senza modificare i dati del profilo.
+
       await tester.pumpWidget(
         createAuthenticatedTestApp(
           reminders: reminders,
@@ -546,7 +546,7 @@ void main() {
 
       await tester.pump();
 
-      // Il profilo deve rimanere invariato.
+   
       expect(container!.read(accountProfileProvider).name, 'Alessia');
       expect(
         container!.read(accountProfileProvider).email,
@@ -657,7 +657,6 @@ void main() {
 
       expect(settingsNotifier.refreshCalls, 0);
 
-      // Fa scattare il timer di 300 ms del calendario.
       await tester.pump(const Duration(milliseconds: 350));
 
       expect(settingsNotifier.refreshCalls, 1);
@@ -744,10 +743,10 @@ void main() {
         expect(reminders.scheduleDailyCalls, 1);
         expect(container, isNotNull);
 
-        // Smonta UserSession mentre scheduleDaily è ancora in attesa.
+
         await tester.pumpWidget(const SizedBox());
 
-        // Completa l'operazione dopo lo smontaggio.
+
         reminders.scheduleDailyCompleter!.complete();
 
         await tester.runAsync(() async {
@@ -789,7 +788,7 @@ void main() {
 
       final initialWeatherCalls = settingsNotifier.weatherRefreshCalls;
 
-      // Avanza il tempo simulato fino al timer periodico.
+
       await tester.pump(const Duration(minutes: 15));
 
       expect(
@@ -881,10 +880,9 @@ void main() {
         expect(settingsNotifier.refreshCalls, 1);
         expect(container, isNotNull);
 
-        // Smonta UserSession mentre il refresh è ancora in attesa.
         await tester.pumpWidget(const SizedBox());
 
-        // Completa il refresh dopo lo smontaggio.
+   
         settingsNotifier.refreshCompleter!.complete();
 
         await tester.runAsync(() async {
@@ -995,14 +993,14 @@ void main() {
 
     container!.read(homeGroupsProvider.notifier);
 
-    // Simula il caricamento di un gruppo.
+
     groupsNotifier.updateGroups([
       const HomeGroup(id: 'group-1', name: 'Casa', location: 'Jesi'),
     ]);
 
     await tester.pump();
 
-    // Lascia completare la pubblicazione asincrona.
+
     await tester.runAsync(() async {
       await Future<void>.delayed(const Duration(milliseconds: 50));
     });
@@ -1053,10 +1051,10 @@ void main() {
 
     expect(container, isNotNull);
 
-    // Ignora le eventuali pubblicazioni iniziali.
+
     sharingService.publishCalls = 0;
 
-    // Simula il ritorno dell'app in primo piano.
+
     tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
 
     await tester.pump();

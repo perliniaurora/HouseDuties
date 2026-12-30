@@ -26,7 +26,7 @@ class ShoppingGroupData {
         throw StateError('Invalid shopping product.');
       }
       final item = ShoppingItem.fromJson(Map<String, dynamic>.from(entry));
-      // Never silently erase a malformed financial record on the next save.
+
       if (entry['purchase'] != null && item.purchase == null) {
         throw StateError('Invalid purchase record.');
       }

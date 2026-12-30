@@ -158,8 +158,6 @@ Future<void> loadCalendar(
 
   await container.read(calendarGroupDataForGroupProvider(groupId).future);
 
-  // Keep the notifier subscribed for the duration of the test.
-  // The subscription is closed when the container is disposed.
   container.read(calendarScheduleProvider);
   subscription.close();
 }

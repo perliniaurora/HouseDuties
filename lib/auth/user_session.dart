@@ -29,7 +29,7 @@ class UserSession extends StatefulWidget {
   final IntroPreferences introPreferences;
   final ReminderService? reminderService;
 
-  // Allows tests to create a ProviderContainer with custom providers.
+
   final ProviderContainer Function(
     AppStorage storage,
     String uid,
@@ -164,7 +164,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
 
     if (!mounted) return;
 
-    // Restore local data for the authenticated user.
+
     final storage = await AppStorage.openForUser(uid);
 
     if (!mounted) return;
@@ -271,7 +271,7 @@ class _UserSessionState extends State<UserSession> with WidgetsBindingObserver {
         fireImmediately: true,
       );
 
-      // Refresh forecasts while the app is running.
+
       _weatherRefreshTimer?.cancel();
 
       _weatherRefreshTimer = Timer.periodic(

@@ -317,13 +317,13 @@ class GroupSyncService {
     });
   }
 
-  Stream<RoomTasksMap> watchCleaningTasks(String groupId) {
-    return _groupDoc(groupId).snapshots().map((snapshot) {
-      final data = snapshot.data();
-      if (data == null) throw StateError('Group not found.');
-      return CleaningTaskChanges.decodeRooms(data['cleaningTasks']);
-    });
-  }
+Stream<RoomTasksMap> watchCleaningTasks(String groupId) {
+  return _groupDoc(groupId).snapshots().map((snapshot) {
+    final data = snapshot.data();
+    if (data == null) throw StateError('Group not found.');
+    return CleaningTaskChanges.decodeRooms(data['cleaningTasks']);
+  });
+}
 
   Future<int> importSuggestedCleaningTasks(String groupId) =>
       _applyCleaningTaskSetup(groupId, CleaningTaskSetup.importSuggested);

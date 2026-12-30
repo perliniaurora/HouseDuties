@@ -64,7 +64,7 @@ void main() {
           );
 
           expect(await notifier.joinGroup('joined'), isTrue);
-          // No empty-name placeholder, no premature Home access.
+
           final before = container.read(homeGroupsProvider);
           expect(before.activeGroup?.id, alreadyMember ? 'old' : null);
           expect(before.groups.any((group) => group.id == 'joined'), isFalse);
@@ -81,19 +81,19 @@ void main() {
           );
           expect(container.read(homeGroupsProvider).activeGroup?.id, 'joined');
 
-          // A refresh must not revert the selected joined group.
+
           sync.events.add([if (alreadyMember) _old, _joined]);
           await _flush();
           expect(container.read(homeGroupsProvider).activeGroup?.id, 'joined');
 
-          // An unsuccessful invite never adds or selects a fake group.
+
           sync.acceptJoin = false;
           expect(await notifier.joinGroup('missing'), isFalse);
           expect(container.read(homeGroupsProvider).activeGroup?.id, 'joined');
         } finally {
           container.dispose();
           await sync.events.close();
-          // Wait for the queued writes issued by the notifier before cleanup.
+
           await storage.write('testComplete', true);
           await dir.delete(recursive: true);
         }

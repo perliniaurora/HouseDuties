@@ -81,8 +81,7 @@ void main() {
       expect(data['memberUids'], ['b']);
       expect(data['roommates'], ['Bianca']);
 
-      // FakeFirebaseFirestore merges nested maps instead of replacing them.
-      // Check the remaining avatar, but don't assert removed map keys here.
+
       expect((data['memberAvatars'] as Map)['b'], 'avatar:plum:pet');
 
       final absences = data['absences'] as Map;

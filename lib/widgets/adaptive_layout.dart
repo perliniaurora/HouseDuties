@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// All breakpoints use logical pixels and the actual available width.
+
 class AdaptiveLayout {
   AdaptiveLayout._();
 
@@ -18,7 +18,7 @@ class AdaptiveLayout {
   }) => width >= minWidth * 2 + gap ? 2 : 1;
 }
 
-/// A centered content area. Keep the surrounding Scaffold full-width.
+
 class AdaptiveContent extends StatelessWidget {
   final Widget child;
   final double maxWidth;
@@ -39,8 +39,7 @@ class AdaptiveContent extends StatelessWidget {
   );
 }
 
-/// Two independently sized sections in the same vertical scroll view.
-/// The widget tree remains stable when rotating or resizing a window.
+
 class AdaptivePanes extends StatelessWidget {
   final Widget first;
   final Widget second;
@@ -77,9 +76,6 @@ class AdaptivePanes extends StatelessWidget {
   }
 }
 
-/// Variable-height cards in responsive rows. Unlike a fixed-height grid,
-/// long task/product names and larger text sizes can expand each row.
-/// Only visible rows are laid out by the ListView.
 class AdaptiveCardList extends StatelessWidget {
   final List<Widget> header;
   final List<Widget> cards;

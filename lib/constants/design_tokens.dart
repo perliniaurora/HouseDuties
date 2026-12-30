@@ -57,7 +57,7 @@ class AppColors {
   static Color successContainerFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkSuccessContainer : successContainer;
 
-  // Use this stronger foreground rather than the lighter orange on white.
+
   static Color warningFor(Brightness brightness) =>
       brightness == Brightness.dark ? darkWarning : warning;
 

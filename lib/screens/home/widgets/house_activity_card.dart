@@ -42,7 +42,7 @@ class _HouseActivityCardState extends ConsumerState<HouseActivityCard> {
   ) {
     switch (activity.type) {
       case HouseActivityType.absenceAdded:
-        // Keep legacy events that do not contain effective dates.
+
         if (activity.effectiveDates.isEmpty) return true;
 
         return activity.effectiveDates.any(
@@ -50,7 +50,7 @@ class _HouseActivityCardState extends ConsumerState<HouseActivityCard> {
         );
 
       case HouseActivityType.cleaningCompleted:
-        // Keep legacy events without a date in their detail.
+
         final separator = activity.detail.lastIndexOf(' · ');
         if (separator < 0) return true;
 
@@ -107,8 +107,6 @@ class _HouseActivityCardState extends ConsumerState<HouseActivityCard> {
 
           final weekStart = ScheduleDates.startOfWeek(widget.now);
 
-          // If financial data is not available yet, keep purchase events
-          // visible rather than hiding them prematurely.
           final shoppingData = shopping.asData?.value;
           final hasOutstandingBalances = shoppingData == null
               ? true

@@ -50,7 +50,7 @@ void main() {
   );
 
   test('Hash collisions and larger households have distinct colours', () {
-    // All single character digits in the same modulo bucket, plus further IDs.
+
     final largeGroup = [
       for (var index = 0; index < 15; index++)
         GroupMember(uid: 'user${index * 10}', name: 'Member $index'),
